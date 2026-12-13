@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v8.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v9.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -145,6 +145,9 @@
       </button>
       <button onclick="switchTab('mlv8')" id="nav-mlv8" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">11</span><span>ML Alpha &amp; CPCV</span>
+      </button>
+      <button onclick="switchTab('micro')" id="nav-micro" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">12</span><span>Microstructure &amp; TCA</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -695,6 +698,94 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 12. v9.0 MARKET MICROSTRUCTURE, HAWKES PHYSICS & LIVE TCA ==================== -->
+      <section id="panel-micro" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">HRT / Jump / Tower Microstructure &amp; Execution Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Live L2 OFI, Stoikov Micro-Price, VPIN, C++17 Hawkes &amp; TCA</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="mc9-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <button onclick="loadMicroV9()" id="mc9-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v9.0 Micro Suite</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">VPIN TOXICITY CIRCUIT BREAKER</div>
+            <div id="mc9-vpin" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="mc9-vpin-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Pct Rank: -- · Gate: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">C++17 HAWKES BRANCHING (η = α/β)</div>
+            <div id="mc9-hawkes" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="mc9-hawkes-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">μ / α / β: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">KYLE'S LAMBDA (ILLIQUIDITY)</div>
+            <div id="mc9-kyle" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="mc9-as-spread" class="text-[10px] text-[#60A5FA] mt-0.5">Avellaneda-Stoikov Spread: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">LIVE EXECUTION TCA GRADE</div>
+            <div id="mc9-tca-grade" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="mc9-tca-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Arrival Slip: -- · VWAP Edge: --</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Live L2 Order Flow Imbalance &amp; Stoikov Micro-Price</span>
+              <span id="mc9-l2-meta" class="text-[#7E8594]">Kraken L2 · Alpaca IEX</span>
+            </div>
+            <div class="overflow-x-auto max-h-64">
+              <table class="w-full text-left mono text-[11px]">
+                <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1.5">SYM</th><th class="py-1.5">VENUE</th><th class="py-1.5 text-right">MID</th>
+                    <th class="py-1.5 text-right">MICRO-PRICE</th><th class="py-1.5 text-right">EDGE (bps)</th>
+                    <th class="py-1.5 text-right">ML-OFI</th><th class="py-1.5 text-right">FLOW</th>
+                  </tr>
+                </thead>
+                <tbody id="mc9-l2-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Avellaneda-Stoikov Optimal Market-Making Ladder</span>
+              <span id="mc9-ladder-meta" class="text-[#7E8594]">Inventory-Skewed Quotes</span>
+            </div>
+            <div class="overflow-x-auto max-h-64">
+              <table class="w-full text-left mono text-[11px]">
+                <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1.5">INV (q)</th><th class="py-1.5 text-right">RESERVATION</th>
+                    <th class="py-1.5 text-right">OPT BID</th><th class="py-1.5 text-right">OPT ASK</th>
+                    <th class="py-1.5 text-right">SKEW (bps)</th>
+                  </tr>
+                </thead>
+                <tbody id="mc9-ladder-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">VPIN Volume-Bucket Toxicity Series</span><span id="mc9-vpin-chart-meta" class="text-[#7E8594]">--</span></div>
+            <div id="mc9-vpin-chart" class="h-60 w-full"></div>
+          </div>
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Bouchaud Power-Law Transient Impact Propagator G(τ)</span><span id="mc9-prop-meta" class="text-[#7E8594]">--</span></div>
+            <div id="mc9-prop-chart" class="h-60 w-full"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -775,7 +866,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8'].forEach(t => {
+      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -789,6 +880,7 @@
       if (name === 'oms') { loadOMS(); loadWatchlists(); loadJournalAndAutopilot(); }
       if (name === 'frontier' && !window._frLoaded) { window._frLoaded = true; loadFrontierLab(); }
       if (name === 'mlv8' && !window._ml8Loaded) { window._ml8Loaded = true; loadMLv8(); }
+      if (name === 'micro' && !window._mc9Loaded) { window._mc9Loaded = true; loadMicroV9(); }
     }
 
     function actionStyle(a) {
@@ -1525,6 +1617,91 @@
 
       await Promise.allSettled(tasks);
       btn.textContent = 'Run v8.0 ML Suite'; btn.disabled = false;
+    }
+
+    // ── 12. v9.0 MICROSTRUCTURE, L2 OFI, VPIN, C++17 HAWKES & LIVE TCA ────────
+    async function loadMicroV9() {
+      const btn = document.getElementById('mc9-btn');
+      const sym = (document.getElementById('mc9-sym').value || 'SPY').trim().toUpperCase();
+      document.getElementById('mc9-sym').value = sym;
+      btn.textContent = 'Running...'; btn.disabled = true;
+
+      const tasks = [
+        fetch('/api/microstructure/v9/l2-ofi').then(r => r.json()).then(d => {
+          document.getElementById('mc9-l2-meta').textContent = `${d.n_venues_live} Live Venues · Avg |OFI| ${d.avg_abs_ofi}`;
+          document.getElementById('mc9-l2-body').innerHTML = (d.orderbooks || []).map(b => `
+            <tr class="hover:bg-[#11141B]">
+              <td class="py-1.5 font-semibold text-white">${b.symbol}</td>
+              <td class="py-1.5 text-[#7E8594]">${b.venue}</td>
+              <td class="py-1.5 text-right">$${b.mid}</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">$${b.micro_price}</td>
+              <td class="py-1.5 text-right ${b.micro_edge_bps>=0?'text-[#16C784]':'text-[#EA3943]'}">${b.micro_edge_bps>=0?'+':''}${b.micro_edge_bps}</td>
+              <td class="py-1.5 text-right ${b.ml_ofi>=0?'text-[#16C784]':'text-[#EA3943]'}">${b.ml_ofi}</td>
+              <td class="py-1.5 text-right text-[10px] ${b.pressure==='AGGRESSIVE_BID'?'text-[#16C784]':(b.pressure==='AGGRESSIVE_ASK'?'text-[#EA3943]':'text-[#9CA3AF]')}">${b.pressure.replaceAll('_',' ')}</td>
+            </tr>`).join('');
+        }).catch(() => {}),
+
+        fetch(`/api/microstructure/v9/vpin-hawkes/${sym}`).then(r => r.json()).then(v => {
+          const vEl = document.getElementById('mc9-vpin');
+          vEl.className = `text-base font-semibold mt-1 ${v.circuit_breaker==='SAFE_LIQUIDITY'?'text-[#16C784]':(v.circuit_breaker==='ELEVATED_TOXICITY'?'text-[#D4AF37]':'text-[#EA3943]')}`;
+          vEl.textContent = `${sym}: VPIN ${v.vpin} (${v.circuit_breaker.replaceAll('_',' ')})`;
+          document.getElementById('mc9-vpin-meta').textContent = `Pct Rank: ${v.vpin_percentile}% · Shocks: ${v.hawkes.n_shock_events}`;
+
+          const hEl = document.getElementById('mc9-hawkes');
+          hEl.className = `text-base font-semibold mt-1 ${v.hawkes.is_critical?'text-[#EA3943]':'text-[#D4AF37]'}`;
+          hEl.textContent = `η = ${v.hawkes.branching_ratio} (${v.hawkes.is_critical?'CRITICAL CASCADE':'STABLE'})`;
+          document.getElementById('mc9-hawkes-meta').textContent = `μ=${v.hawkes.mu} · α=${v.hawkes.alpha} · β=${v.hawkes.beta}`;
+
+          document.getElementById('mc9-kyle').textContent = `${v.kyle_lambda_bps_per_10m} bps / $10M`;
+          document.getElementById('mc9-vpin-chart-meta').textContent = `${sym} Last ${v.vpin_series.length} Volume Buckets`;
+          Plotly.newPlot('mc9-vpin-chart', [{
+            x: v.vpin_series.map((_,i)=>`B${i+1}`), y: v.vpin_series,
+            type: 'scatter', mode: 'lines+markers', fill: 'tozeroy',
+            line: { color: '#D4AF37', width: 2 }, fillcolor: 'rgba(212,175,55,0.12)'
+          }], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:30,l:38,r:10},
+            shapes:[{type:'line',x0:0,x1:1,xref:'paper',y0:0.62,y1:0.62,line:{color:'#EA3943',dash:'dot',width:1.5}}],
+            xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029',title:'VPIN'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch('/api/microstructure/v9/avellaneda-stoikov', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({spot:150, daily_vol:0.022, risk_aversion_gamma:0.15, order_intensity_kappa:1.5, order_shares:25000})
+        }).then(r => r.json()).then(a => {
+          document.getElementById('mc9-as-spread').textContent = `A-S Spread: $${a.optimal_spread_dollars} (${a.optimal_spread_bps} bps)`;
+          document.getElementById('mc9-ladder-meta').textContent = `Spot $${a.spot} · Opt Spread ${a.optimal_spread_bps} bps`;
+          document.getElementById('mc9-ladder-body').innerHTML = (a.quote_ladder || []).map(row => `
+            <tr class="${row.inventory_q===0?'bg-[#11141B]':''}">
+              <td class="py-1.5 font-semibold ${row.inventory_q>0?'text-[#16C784]':(row.inventory_q<0?'text-[#EA3943]':'text-[#D4AF37]')}">${row.inventory_q>0?'+':''}${row.inventory_q}</td>
+              <td class="py-1.5 text-right text-white">$${row.reservation_price}</td>
+              <td class="py-1.5 text-right text-[#16C784]">$${row.opt_bid}</td>
+              <td class="py-1.5 text-right text-[#EA3943]">$${row.opt_ask}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${row.skew_bps>=0?'+':''}${row.skew_bps}</td>
+            </tr>`).join('');
+
+          const p = a.propagator;
+          document.getElementById('mc9-prop-meta').textContent = `Init ${p.initial_impact_bps} bps → 60m ${p.residual_60m_bps} bps (${p.reversion_pct}% reversion)`;
+          Plotly.newPlot('mc9-prop-chart', [{
+            x: p.minutes.map(m => `${m}m`), y: p.impact_bps,
+            type: 'scatter', mode: 'lines+markers', fill: 'tozeroy',
+            line: { color: '#60A5FA', width: 2.5 }, fillcolor: 'rgba(96,165,250,0.12)'
+          }], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:30,l:42,r:10},
+            xaxis:{gridcolor:'#1C2029',title:'Elapsed Time'}, yaxis:{gridcolor:'#1C2029',title:'Impact (bps)'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch('/api/microstructure/v9/tca').then(r => r.json()).then(t => {
+          document.getElementById('mc9-tca-grade').textContent = `Grade ${t.execution_grade} (${t.n_fills} Fills)`;
+          document.getElementById('mc9-tca-meta').textContent = `Slip ${t.avg_arrival_slippage_bps} bps · VWAP Edge ${t.vwap_outperformance_bps>=0?'+':''}${t.vwap_outperformance_bps} bps`;
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Run v9.0 Micro Suite'; btn.disabled = false;
     }
 
     loadMacroBoot();

@@ -33,6 +33,12 @@ from src_python.institutional_ml_v8 import (
     run_cpcv_dsr_pbo,
 )
 from src_python.macro_regime_ensemble import evaluate_macro_regime_gate, run_macro_gated_5d_ensemble
+from src_python.microstructure_v9 import (
+    compute_avellaneda_stoikov_and_propagator,
+    compute_live_l2_ofi_and_microprice,
+    compute_live_tca_tearsheet,
+    compute_vpin_kyle_and_hawkes,
+)
 from src_python.neural_greeks import NeuralGreeksCalculator
 from src_python.oms_engine import OMS_ENGINE
 from src_python.portfolio_optimizer import optimize_institutional_portfolio
@@ -46,8 +52,8 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v8.0 — Institutional Quant Terminal API",
-    version="8.0.0",
+    title="ArbitrageFree-PINN v9.0 — Institutional Quant Terminal API",
+    version="9.0.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
@@ -625,6 +631,45 @@ def get_v8_factors(prefer_live: bool = True):
         300.0,
         lambda: compute_cross_sectional_7factor_neutralizer(prefer_live=prefer_live),
     )
+
+
+@app.get("/api/microstructure/v9/l2-ofi")
+def get_v9_l2_ofi():
+    return _ttl_cached("v9_l2_ofi", 5.0, compute_live_l2_ofi_and_microprice)
+
+
+@app.get("/api/microstructure/v9/vpin-hawkes/{symbol}")
+def get_v9_vpin_hawkes(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v9_vpin:{sym}:{prefer_live}",
+        180.0,
+        lambda: compute_vpin_kyle_and_hawkes(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+class AvellanedaStoikovRequest(BaseModel):
+    spot: float = Field(150.0, gt=0)
+    daily_vol: float = Field(0.022, gt=0.001, le=0.25)
+    risk_aversion_gamma: float = Field(0.15, gt=0.001, le=5.0)
+    order_intensity_kappa: float = Field(1.5, gt=0.05, le=20.0)
+    order_shares: int = Field(25000, ge=100)
+
+
+@app.post("/api/microstructure/v9/avellaneda-stoikov")
+def post_v9_avellaneda_stoikov(req: AvellanedaStoikovRequest):
+    return compute_avellaneda_stoikov_and_propagator(
+        spot=req.spot,
+        daily_vol=req.daily_vol,
+        risk_aversion_gamma=req.risk_aversion_gamma,
+        order_intensity_kappa=req.order_intensity_kappa,
+        order_shares=req.order_shares,
+    )
+
+
+@app.get("/api/microstructure/v9/tca")
+def get_v9_tca():
+    return _ttl_cached("v9_tca", 15.0, compute_live_tca_tearsheet)
 
 
 @app.websocket("/ws/stream")

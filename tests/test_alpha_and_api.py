@@ -245,3 +245,30 @@ def test_v8_meta_labeling_cpcv_and_7factor_neutralizer():
     assert fac["beta_neutralized"] is True
     assert fac["top_long"] != fac["top_short"]
 
+
+def test_v9_microstructure_hawkes_vpin_and_tca():
+    import quant_math
+    from src_python.microstructure_v9 import (
+        compute_avellaneda_stoikov_and_propagator,
+        compute_live_tca_tearsheet,
+        compute_vpin_kyle_and_hawkes,
+    )
+    cpp = quant_math.AnalyticalPricingEngine()
+    hk = cpp.fit_hawkes_exponential([0.0, 0.1, 0.12, 0.15, 0.19, 1.5, 1.52, 1.55, 1.58, 3.0, 3.03, 3.05, 3.08])
+    assert 0.0 < hk.branching_ratio < 1.0
+    assert hk.mu > 0.0 and hk.beta > 0.0
+
+    vh = compute_vpin_kyle_and_hawkes("SPY", prefer_live=False)
+    assert 0.0 <= vh["vpin"] <= 1.0
+    assert vh["circuit_breaker"] in {"SAFE_LIQUIDITY", "ELEVATED_TOXICITY", "HALT_ENTRIES_CRITICAL"}
+    assert 0.0 < vh["hawkes"]["branching_ratio"] < 1.0
+
+    as_res = compute_avellaneda_stoikov_and_propagator(spot=150.0, daily_vol=0.022)
+    assert as_res["optimal_spread_dollars"] > 0.0
+    assert len(as_res["quote_ladder"]) == 7
+    assert as_res["propagator"]["impact_bps"][0] > as_res["propagator"]["impact_bps"][-1]
+
+    tca = compute_live_tca_tearsheet()
+    assert tca["execution_grade"] in {"A+", "A", "B", "C"}
+
+

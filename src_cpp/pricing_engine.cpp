@@ -462,6 +462,87 @@ public:
         return std::exp(-r * T) * (payoff_sum / static_cast<double>(2 * half_paths));
     }
 
+    // C++17 O(N) Recursive Exponential-Kernel Hawkes Process MLE:
+    //   lambda(t) = mu + sum_{t_i < t} alpha * exp(-beta * (t - t_i))
+    //   Branching ratio eta = alpha / beta -> 1.0 signals endogenous cascade criticality.
+    struct HawkesFitResult {
+        double mu;
+        double alpha;
+        double beta;
+        double branching_ratio;
+        double log_likelihood;
+        bool is_critical;
+    };
+
+    HawkesFitResult fit_hawkes_exponential(const std::vector<double>& timestamps) const {
+        HawkesFitResult best{0.5, 0.2, 1.0, 0.2, -1e18, false};
+        const size_t n = timestamps.size();
+        if (n < 6) return best;
+
+        const double t0 = timestamps.front();
+        const double T = std::max(1e-6, timestamps.back() - t0);
+        std::vector<double> ts(n);
+        for (size_t i = 0; i < n; ++i) ts[i] = timestamps[i] - t0;
+
+        const double mean_rate = static_cast<double>(n) / T;
+
+        auto eval_ll = [&](double mu, double eta, double beta) -> double {
+            if (mu <= 1e-8 || eta <= 1e-6 || eta >= 0.995 || beta <= 1e-6) return -1e18;
+            const double alpha = eta * beta;
+            double R = 0.0;
+            double sum_log = 0.0;
+            double comp = mu * T;
+            for (size_t i = 0; i < n; ++i) {
+                if (i > 0) {
+                    double dt = std::max(0.0, ts[i] - ts[i - 1]);
+                    R = std::exp(-beta * dt) * (1.0 + R);
+                }
+                double lam = mu + alpha * R;
+                if (lam <= 1e-12) return -1e18;
+                sum_log += std::log(lam);
+                comp += eta * (1.0 - std::exp(-beta * (T - ts[i])));
+            }
+            return sum_log - comp;
+        };
+
+        // Fast coarse grid search over (eta, beta_scale) with exact mean-rate constraint mu = mean_rate * (1 - eta)
+        const double etas[13] = {0.05, 0.12, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.78, 0.85, 0.90, 0.94, 0.97};
+        const double bmults[8] = {0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0};
+        for (double eta : etas) {
+            double mu = std::max(1e-5, mean_rate * (1.0 - eta));
+            for (double bm : bmults) {
+                double beta = std::max(1e-4, mean_rate * bm);
+                double ll = eval_ll(mu, eta, beta);
+                if (ll > best.log_likelihood) {
+                    best = {mu, eta * beta, beta, eta, ll, eta >= 0.75};
+                }
+            }
+        }
+
+        // Local coordinate refinement around best (mu, eta, beta)
+        double step_eta = 0.04, step_beta = best.beta * 0.25, step_mu = best.mu * 0.2;
+        for (int iter = 0; iter < 12; ++iter) {
+            double cur_eta = best.branching_ratio;
+            for (double d_eta : {-step_eta, 0.0, step_eta}) {
+                for (double d_beta : {-step_beta, 0.0, step_beta}) {
+                    for (double d_mu : {-step_mu, 0.0, step_mu}) {
+                        double ne = std::clamp(cur_eta + d_eta, 0.02, 0.985);
+                        double nb = std::max(1e-4, best.beta + d_beta);
+                        double nm = std::max(1e-6, best.mu + d_mu);
+                        double ll = eval_ll(nm, ne, nb);
+                        if (ll > best.log_likelihood) {
+                            best = {nm, ne * nb, nb, ne, ll, ne >= 0.75};
+                        }
+                    }
+                }
+            }
+            step_eta *= 0.6;
+            step_beta *= 0.6;
+            step_mu *= 0.6;
+        }
+        return best;
+    }
+
     // Static No-Arbitrage Auditor on a 2D call price grid [n_maturities x n_strikes]
     ArbitrageAuditResult audit_surface_arbitrage(
         const std::vector<double>& strikes,
@@ -516,7 +597,7 @@ public:
 };
 
 PYBIND11_MODULE(quant_math, m) {
-    m.doc() = "Institutional C++17 pricing, American PDE, multi-core batch, Greeks, IV, Heston/SABR, and arbitrage audit engine";
+    m.doc() = "Institutional C++17 pricing, American PDE, multi-core batch, Greeks, IV, Heston/SABR/rBergomi, Hawkes MLE, and arbitrage audit engine";
 
     py::class_<OptionGreeks>(m, "OptionGreeks")
         .def_readonly("price", &OptionGreeks::price)
@@ -544,6 +625,14 @@ PYBIND11_MODULE(quant_math, m) {
         .def_readonly("max_butterfly_violation", &ArbitrageAuditResult::max_butterfly_violation)
         .def_readonly("max_monotonicity_violation", &ArbitrageAuditResult::max_monotonicity_violation)
         .def_readonly("is_arbitrage_free", &ArbitrageAuditResult::is_arbitrage_free);
+
+    py::class_<AnalyticalPricingEngine::HawkesFitResult>(m, "HawkesFitResult")
+        .def_readonly("mu", &AnalyticalPricingEngine::HawkesFitResult::mu)
+        .def_readonly("alpha", &AnalyticalPricingEngine::HawkesFitResult::alpha)
+        .def_readonly("beta", &AnalyticalPricingEngine::HawkesFitResult::beta)
+        .def_readonly("branching_ratio", &AnalyticalPricingEngine::HawkesFitResult::branching_ratio)
+        .def_readonly("log_likelihood", &AnalyticalPricingEngine::HawkesFitResult::log_likelihood)
+        .def_readonly("is_critical", &AnalyticalPricingEngine::HawkesFitResult::is_critical);
 
     py::class_<AnalyticalPricingEngine>(m, "AnalyticalPricingEngine")
         .def(py::init<>())
@@ -573,6 +662,8 @@ PYBIND11_MODULE(quant_math, m) {
              py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"),
              py::arg("xi0") = 0.04, py::arg("eta") = 1.9, py::arg("rho") = -0.75, py::arg("H") = 0.10,
              py::arg("n_paths") = 6000, py::arg("n_steps") = 32)
+        .def("fit_hawkes_exponential", &AnalyticalPricingEngine::fit_hawkes_exponential,
+             py::arg("timestamps"))
         .def("audit_surface_arbitrage", &AnalyticalPricingEngine::audit_surface_arbitrage,
              py::arg("strikes"), py::arg("maturities"), py::arg("call_prices"), py::arg("tol") = 1e-6);
 }
