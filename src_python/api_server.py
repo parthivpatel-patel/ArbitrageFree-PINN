@@ -1,10 +1,11 @@
+import asyncio
 import time
 from pathlib import Path
 from typing import Optional
 
 import numpy as np
 import torch
-from fastapi import FastAPI
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -12,6 +13,8 @@ from pydantic import BaseModel, Field
 import quant_math
 from src_python.alpha_engine import InstitutionalAlphaEngine
 from src_python.dupire_and_scanner import calibrate_live_chain_and_scan
+from src_python.fundamentals_and_ml import get_candlestick_and_ridge_alpha, get_fundamentals_and_sec_filings
+from src_python.gex_and_payoff import compute_dealer_gex_and_skew, compute_strategy_payoff_heatmap
 from src_python.historical_backtest import InstitutionalBacktester
 from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
 from src_python.neural_greeks import NeuralGreeksCalculator
@@ -127,6 +130,7 @@ class OrderRequest(BaseModel):
     pt2: float
     algo: str = "TWAP"
     slices: int = 4
+    route_to_alpaca: bool = False
 
 
 class KillSwitchRequest(BaseModel):
@@ -348,6 +352,11 @@ def get_oms_blotter():
     return OMS_ENGINE.get_blotter()
 
 
+@app.get("/api/oms/alpaca")
+def get_alpaca_account():
+    return OMS_ENGINE.get_alpaca_paper_account()
+
+
 @app.post("/api/oms/order")
 def submit_oms_order(req: OrderRequest):
     return OMS_ENGINE.submit_order(
@@ -361,12 +370,64 @@ def submit_oms_order(req: OrderRequest):
         pt2=req.pt2,
         algo=req.algo,
         slices=req.slices,
+        route_to_alpaca=getattr(req, "route_to_alpaca", False),
     )
 
 
 @app.post("/api/oms/killswitch")
 def toggle_oms_killswitch(req: KillSwitchRequest):
     return OMS_ENGINE.toggle_kill_switch(req.active)
+
+
+class PayoffRequest(BaseModel):
+    spot: float = Field(100.0, gt=0)
+    iv: float = Field(0.25, gt=0.01, le=2.5)
+    rate: float = Field(0.045, ge=-0.05, le=0.25)
+    days_to_expiry: int = Field(30, ge=2, le=365)
+    strategy: str = "iron_condor"
+
+
+@app.get("/api/gex/{symbol}")
+def get_dealer_gex(symbol: str, prefer_live: bool = True):
+    return compute_dealer_gex_and_skew(symbol=symbol, prefer_live=prefer_live)
+
+
+@app.post("/api/payoff/heatmap")
+def get_payoff_heatmap(req: PayoffRequest):
+    return compute_strategy_payoff_heatmap(
+        spot=req.spot, iv=req.iv, rate=req.rate, days_to_expiry=req.days_to_expiry, strategy=req.strategy
+    )
+
+
+@app.get("/api/candles/{symbol}")
+def get_candles_and_ml(symbol: str, prefer_live: bool = True):
+    return get_candlestick_and_ridge_alpha(symbol=symbol, prefer_live=prefer_live)
+
+
+@app.get("/api/fundamentals/{symbol}")
+def get_symbol_fundamentals(symbol: str):
+    return get_fundamentals_and_sec_filings(symbol=symbol)
+
+
+@app.websocket("/ws/stream")
+async def live_telemetry_websocket(ws: WebSocket):
+    """Real-time WebSocket pushing live 24/7 Kraken/Coinbase L2 orderbooks & macro pulse every 3s."""
+    await ws.accept()
+    try:
+        while True:
+            # Force fresh L2 read for live ticking orderbook
+            INSTITUTIONAL_FEEDS._cache.pop("crypto_l2", None)
+            crypto = INSTITUTIONAL_FEEDS.get_crypto_l2_orderbooks()
+            await ws.send_json({
+                "type": "l2_tick",
+                "timestamp_utc": crypto["timestamp_utc"],
+                "orderbooks": crypto["orderbooks"],
+            })
+            await asyncio.sleep(3.0)
+    except WebSocketDisconnect:
+        return
+    except Exception:
+        return
 
 
 @app.get("/api/calibrate/sabr")

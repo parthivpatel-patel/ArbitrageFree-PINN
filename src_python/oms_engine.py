@@ -1,7 +1,10 @@
-import os
+import json
 import sqlite3
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
+
+from src_python.env_config import get_env
 
 
 DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "oms_blotter.db"
@@ -9,14 +12,15 @@ DEFAULT_DB_PATH = Path(__file__).resolve().parent.parent / "data" / "oms_blotter
 
 class InstitutionalOMSEngine:
     """
-    Institutional Paper-Trading Order Management & Execution System (OMS/EMS) with:
+    Institutional Paper-Trading Order Management & Execution System (OMS/EMS):
     1. Pre-Trade Risk Gate:
-       - Daily Max-Loss Kill-Switch (halts trading if daily drawdown exceeds limit)
-       - Fat-Finger Price Collar (rejects limit prices > 3.5% away from spot)
-       - Single-Name Concentration Cap (<= 15% of NAV)
+       - Daily Max-Loss Kill-Switch
+       - Fat-Finger Price Collar (+/-3.5% from spot)
+       - Single-Name Concentration Cap (<= 15% NAV)
        - Gross Leverage Cap (<= 1.5x NAV)
-    2. TWAP Execution Slicer (splits parent order into child slices with market-impact slippage)
-    3. Persistent SQLite Order Blotter & Position Ledger
+    2. Optional Real Alpaca Paper Trading API Routing (`paper-api.alpaca.markets/v2/orders`)
+       with live Bracket Orders (Entry + Stop-Loss + Take-Profit) & Live Account/Positions Sync
+    3. Persistent SQLite Order Blotter & TWAP Execution Slicer
     """
 
     def __init__(self, db_path: str | Path = DEFAULT_DB_PATH, nav: float = 1_000_000.0):
@@ -54,6 +58,53 @@ class InstitutionalOMSEngine:
             """)
             conn.commit()
 
+    def _alpaca_request(self, path: str, method: str = "GET", payload: dict | None = None) -> dict | list | None:
+        key = get_env("APCA_API_KEY_ID")
+        secret = get_env("APCA_API_SECRET_KEY")
+        if not (key and secret):
+            return None
+        url = f"https://paper-api.alpaca.markets/v2{path}"
+        headers = {
+            "APCA-API-KEY-ID": key,
+            "APCA-API-SECRET-KEY": secret,
+            "Content-Type": "application/json",
+            "User-Agent": "ArbitrageFree-PINN/4.0",
+        }
+        data_bytes = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(url, data=data_bytes, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=4.0) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            return None
+
+    def get_alpaca_paper_account(self) -> dict:
+        acct = self._alpaca_request("/account")
+        if not isinstance(acct, dict) or "equity" not in acct:
+            return {"connected": False, "equity": self.nav, "buying_power": self.nav, "positions": []}
+        pos_raw = self._alpaca_request("/positions")
+        positions = []
+        if isinstance(pos_raw, list):
+            for p in pos_raw[:20]:
+                positions.append({
+                    "symbol": p.get("symbol"),
+                    "qty": float(p.get("qty", 0)),
+                    "avg_entry": round(float(p.get("avg_entry_price", 0)), 2),
+                    "current_price": round(float(p.get("current_price", 0)), 2),
+                    "market_value": round(float(p.get("market_value", 0)), 2),
+                    "unrealized_pl": round(float(p.get("unrealized_pl", 0)), 2),
+                    "unrealized_plpc": round(float(p.get("unrealized_plpc", 0)) * 100.0, 2),
+                })
+        return {
+            "connected": True,
+            "account_status": acct.get("status", "ACTIVE"),
+            "equity": round(float(acct.get("equity", self.nav)), 2),
+            "cash": round(float(acct.get("cash", 0)), 2),
+            "buying_power": round(float(acct.get("buying_power", 0)), 2),
+            "day_pnl": round(float(acct.get("equity", 0)) - float(acct.get("last_equity", acct.get("equity", 0))), 2),
+            "positions": positions,
+        }
+
     def toggle_kill_switch(self, active: bool) -> dict:
         self.kill_switch_active = bool(active)
         return {"kill_switch_active": self.kill_switch_active}
@@ -61,12 +112,10 @@ class InstitutionalOMSEngine:
     def get_blotter(self, limit: int = 25) -> dict:
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
-            rows = conn.execute(
-                "SELECT * FROM orders ORDER BY id DESC LIMIT ?", (int(limit),)
-            ).fetchall()
+            rows = conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
             orders = [dict(r) for r in rows]
 
-        filled = [o for o in orders if o["status"] == "FILLED"]
+        filled = [o for o in orders if o["status"] in ("FILLED", "ALPACA_ACCEPTED")]
         gross_notional = sum(abs(o["notional"]) for o in filled)
         net_notional = sum(o["notional"] if o["side"] == "BUY" else -o["notional"] for o in filled)
 
@@ -92,13 +141,13 @@ class InstitutionalOMSEngine:
         pt2: float,
         algo: str = "TWAP",
         slices: int = 4,
+        route_to_alpaca: bool = False,
     ) -> dict:
         symbol = symbol.upper()
         side = side.upper()
         notional = float(quantity) * float(limit_price)
         now_str = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
-        # --- PRE-TRADE RISK GATE ---
         status = "FILLED"
         risk_note = "PASSED ALL PRE-TRADE RISK CHECKS"
 
@@ -120,10 +169,28 @@ class InstitutionalOMSEngine:
                 status = "REJECTED"
                 risk_note = f"BLOCKED: Gross leverage would exceed {self.max_gross_leverage}x cap"
 
-        # Simulate TWAP execution fill price (minimal 1.5 bps impact across child slices)
+        # Optional Real Alpaca Paper Bracket Order Routing (Entry + SL + PT)
+        if status == "FILLED" and route_to_alpaca:
+            alp_payload = {
+                "symbol": symbol,
+                "qty": str(int(quantity)),
+                "side": side.lower(),
+                "type": "market",
+                "time_in_force": "day",
+                "order_class": "bracket",
+                "take_profit": {"limit_price": str(round(float(pt2), 2))},
+                "stop_loss": {"stop_price": str(round(float(stop_loss), 2))},
+            }
+            alp_resp = self._alpaca_request("/orders", method="POST", payload=alp_payload)
+            if isinstance(alp_resp, dict) and alp_resp.get("id"):
+                status = "ALPACA_ACCEPTED"
+                risk_note = f"ALPACA PAPER BRACKET #{alp_resp['id'][:8]} (SL ${stop_loss:.2f} / PT ${pt2:.2f})"
+            else:
+                risk_note = "PASSED RISK GATE · SIMULATED FILL (Alpaca paper market closed/unavailable)"
+
         impact_bps = 1.5 / max(1, slices ** 0.5)
         sign = 1.0 if side == "BUY" else -1.0
-        fill_price = round(limit_price * (1.0 + sign * impact_bps / 10_000.0), 3) if status == "FILLED" else 0.0
+        fill_price = round(limit_price * (1.0 + sign * impact_bps / 10_000.0), 3) if status != "REJECTED" else 0.0
 
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.execute(

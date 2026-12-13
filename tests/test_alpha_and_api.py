@@ -119,3 +119,22 @@ def test_env_config_provider_status():
     assert isinstance(status, dict)
     for k, v in status.items():
         assert isinstance(v, bool)
+
+
+def test_dealer_gex_and_payoff_heatmap():
+    from src_python.gex_and_payoff import compute_dealer_gex_and_skew, compute_strategy_payoff_heatmap
+    gex = compute_dealer_gex_and_skew("SPY", prefer_live=False)
+    assert gex["call_wall"] > 0
+    assert gex["put_wall"] > 0
+    assert len(gex["strike_profile"]) > 5
+
+    hm = compute_strategy_payoff_heatmap(spot=100.0, iv=0.25, strategy="iron_condor")
+    assert len(hm["pnl_matrix"]) == 9
+    assert len(hm["pnl_matrix"][0]) == 13
+
+
+def test_candlesticks_and_ridge_ml():
+    from src_python.fundamentals_and_ml import get_candlestick_and_ridge_alpha
+    res = get_candlestick_and_ridge_alpha("NVDA", prefer_live=False)
+    assert len(res["candles"]) >= 60
+    assert "predicted_5d_return_pct" in res["ridge_ml"]

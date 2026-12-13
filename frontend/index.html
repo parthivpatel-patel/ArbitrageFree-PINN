@@ -1,299 +1,523 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ArbitrageFree-PINN v3.0 | Institutional Quant Terminal</title>
+  <title>ARBITRAGEFREE // PINN — Institutional Quantitative Workstation</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', system-ui, sans-serif;
-      background: radial-gradient(circle at top right, #0f1b33 0%, #070b14 55%, #05080f 100%);
-      color: #e2e8f0;
-      min-height: 100vh;
+    :root {
+      --bg-void: #07080A;
+      --bg-panel: #0C0E12;
+      --bg-inset: #11141B;
+      --border-hair: #1C2029;
+      --border-strong: #2A303E;
+      --ink-primary: #F2F1EC;
+      --ink-muted: #7E8594;
+      --gold: #D4AF37;
+      --gold-soft: rgba(212, 175, 55, 0.12);
+      --jade: #16C784;
+      --crimson: #EA3943;
+      --steel: #60A5FA;
     }
-    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
-    .glass { background: rgba(14, 21, 37, 0.80); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.14); }
-    .glass-hover:hover { border-color: rgba(56, 189, 248, 0.45); box-shadow: 0 0 24px rgba(14, 165, 233, 0.12); }
-    .tab-active { background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.24)); border-color: rgba(56, 189, 248, 0.6); color: #f8fafc; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      background-color: var(--bg-void);
+      color: var(--ink-primary);
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif { font-family: 'Instrument Serif', Georgia, serif; }
+    .mono { font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums; }
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+    }
+    .panel-inset {
+      background: var(--bg-inset);
+      border: 1px solid var(--border-hair);
+    }
+    .nav-item {
+      border-left: 2px solid transparent;
+      color: var(--ink-muted);
+      transition: all 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-item:hover { color: var(--ink-primary); background: rgba(255,255,255,0.025); }
+    .nav-active {
+      border-left-color: var(--gold);
+      color: var(--ink-primary);
+      background: linear-gradient(90deg, rgba(212,175,55,0.09) 0%, transparent 100%);
+    }
+    .ticket-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-hair);
+      transition: border-color 160ms ease, transform 160ms ease;
+    }
+    .ticket-card:hover { border-color: rgba(212,175,55,0.45); transform: translateY(-1px); }
+    @keyframes flashGreen { 0% { background: rgba(22,199,132,0.28); } 100% { background: transparent; } }
+    @keyframes flashRed { 0% { background: rgba(234,57,67,0.28); } 100% { background: transparent; } }
+    .tick-up { animation: flashGreen 700ms ease-out; }
+    .tick-down { animation: flashRed 700ms ease-out; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #07080A; }
+    ::-webkit-scrollbar-thumb { background: #222733; }
   </style>
 </head>
-<body class="antialiased selection:bg-sky-500/30">
-  <header class="sticky top-0 z-40 glass border-b border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center font-bold text-slate-950 mono text-sm">AF</div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">ArbitrageFree-PINN</h1>
-            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 mono">v3.0 Live Institutional</span>
-          </div>
-          <p class="text-xs text-slate-400">Live Market Feeds · C++17 American/Heston/Parallel · Dupire PINN · Ledoit-Wolf · OMS Kill-Switch</p>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP ARCHITECTURAL MASTHEAD -->
+  <header class="sticky top-0 z-40 bg-[#07080A]/95 backdrop-blur border-b border-[#1C2029]">
+    <div class="px-5 h-12 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <div class="flex items-baseline gap-2">
+          <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v4.0</span>
+        </div>
+        <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
+        <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
+          <span>SOFR --</span><span>2Y --</span><span>10Y --</span><span>VIX --</span>
         </div>
       </div>
-      <div class="flex items-center gap-2 text-xs mono">
-        <span id="feed-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-emerald-400">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          LIVE FEED
-        </span>
-        <span id="latency-pill" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-sky-300">C++17 Multi-Core</span>
+
+      <div class="flex items-center gap-3">
+        <!-- Global Ctrl+K Trigger -->
+        <button onclick="openCmdPalette()" class="flex items-center gap-3 px-3 py-1 bg-[#11141B] hover:bg-[#171B24] border border-[#2A303E] text-xs text-[#9CA3AF] transition">
+          <span class="text-[#F2F1EC]">Search 10,354 US Equities &amp; ETFs</span>
+          <kbd class="mono text-[10px] px-1.5 py-0.5 bg-[#07080A] border border-[#2A303E] text-[#D4AF37]">Ctrl K</kbd>
+        </button>
+
+        <div id="ws-indicator" class="hidden sm:flex items-center gap-1.5 mono text-[10px] uppercase tracking-wider px-2.5 py-1 border border-[#1C2029] text-[#16C784]">
+          <span class="w-1.5 h-1.5 rounded-full bg-[#16C784] animate-pulse"></span>
+          <span>L2 STREAM</span>
+        </div>
       </div>
     </div>
 
-    <div id="macro-tape" class="max-w-7xl mx-auto px-4 sm:px-6 pb-2 flex flex-wrap items-center gap-3 text-[11px] mono text-slate-300 border-b border-slate-800/60 mb-2">
-      <span class="text-sky-400 font-semibold">FRED MACRO:</span>
-      <span id="tape-rates">Loading SOFR / 2Y / 10Y / VIX...</span>
-      <span class="text-slate-600">|</span>
-      <span class="text-amber-300 font-semibold">24/7 CRYPTO L2:</span>
-      <span id="tape-crypto">Loading Kraken/Coinbase OBI...</span>
-    </div>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 flex gap-2 overflow-x-auto">
-      <button onclick="switchTab('alpha')" id="tab-alpha" class="tab-btn tab-active px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">1. Live Alpha Desk (SL/PT)</button>
-      <button onclick="switchTab('scanner')" id="tab-scanner" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">2. Live Dupire PINN & Vol Arb</button>
-      <button onclick="switchTab('walkforward')" id="tab-walkforward" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">3. Walk-Forward & IC Decay</button>
-      <button onclick="switchTab('portfolio')" id="tab-portfolio" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">4. Ledoit-Wolf Optimizer</button>
-      <button onclick="switchTab('pricer')" id="tab-pricer" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">5. C++17 American & Heston</button>
-      <button onclick="switchTab('oms')" id="tab-oms" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 text-slate-300 whitespace-nowrap">6. OMS Blotter & Kill-Switch</button>
+    <!-- LIVE 24/7 WEBSOCKET L2 CRYPTO & MACRO SUB-TAPE -->
+    <div class="px-5 h-7 border-t border-[#1C2029]/80 bg-[#090B0F] flex items-center justify-between text-[11px] mono overflow-x-auto gap-6">
+      <div id="ws-crypto-tape" class="flex items-center gap-5 whitespace-nowrap text-[#9CA3AF]">
+        <span class="text-[#D4AF37] tracking-wider">24/7 L2 BOOK</span>
+        <span>Connecting WebSocket...</span>
+      </div>
+      <div id="market-status-tape" class="whitespace-nowrap text-[#7E8594]">US EQUITIES: --</div>
     </div>
   </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-    <!-- ==================== 1. LIVE ALPHA SIGNAL DESK ==================== -->
-    <section id="panel-alpha" class="space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div class="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="glass rounded-xl p-4"><div class="text-[11px] uppercase text-slate-400">Top Pick</div><div id="kpi-top-pick" class="text-2xl font-bold text-white mono mt-1">--</div><div id="kpi-top-action" class="text-xs text-emerald-400 mt-0.5">Scanning live...</div></div>
-          <div class="glass rounded-xl p-4"><div class="text-[11px] uppercase text-slate-400">Long Signals</div><div id="kpi-longs" class="text-2xl font-bold text-emerald-400 mono mt-1">0</div><div class="text-xs text-slate-400 mt-0.5">Actionable Longs</div></div>
-          <div class="glass rounded-xl p-4"><div class="text-[11px] uppercase text-slate-400">Short Signals</div><div id="kpi-shorts" class="text-2xl font-bold text-rose-400 mono mt-1">0</div><div class="text-xs text-slate-400 mt-0.5">Actionable Shorts</div></div>
-          <div class="glass rounded-xl p-4"><div class="text-[11px] uppercase text-slate-400">Live Data Feed</div><div id="kpi-source" class="text-sm font-bold text-sky-400 mono mt-2">--</div><div class="text-xs text-slate-400 mt-0.5">Yahoo + RSS News</div></div>
-        </div>
-        <div class="lg:col-span-4 glass rounded-xl p-4 flex flex-col justify-between gap-2.5">
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="text-[11px] text-slate-400 block mb-1">Capital ($)</label><input id="alpha-capital" type="number" value="1000000" step="50000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mono text-white" /></div>
-            <div><label class="text-[11px] text-slate-400 block mb-1">Risk / Trade (%)</label><input id="alpha-risk" type="number" value="1.0" step="0.25" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mono text-white" /></div>
+  <!-- WORKSTATION BODY (SIDEBAR RAIL + CANVAS) -->
+  <div class="flex-1 flex flex-col md:flex-row">
+    <!-- LEFT INSTITUTIONAL RAIL -->
+    <aside class="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-[#1C2029] bg-[#090B0E] flex md:flex-col overflow-x-auto">
+      <div class="hidden md:block px-4 pt-4 pb-2 text-[10px] mono uppercase tracking-[0.18em] text-[#5B6270]">Execution Desks</div>
+      <button onclick="switchTab('alpha')" id="nav-alpha" class="nav-item nav-active px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">01</span><span>Alpha &amp; Candlesticks</span>
+      </button>
+      <button onclick="switchTab('gex')" id="nav-gex" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">02</span><span>Dealer GEX &amp; Payoff</span>
+      </button>
+      <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">03</span><span>Dupire PINN &amp; Vol Arb</span>
+      </button>
+      <button onclick="switchTab('walkforward')" id="nav-walkforward" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">04</span><span>Walk-Forward &amp; IC</span>
+      </button>
+      <button onclick="switchTab('portfolio')" id="nav-portfolio" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">05</span><span>Ledoit-Wolf Optimizer</span>
+      </button>
+      <button onclick="switchTab('pricer')" id="nav-pricer" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">06</span><span>C++17 American PDE</span>
+      </button>
+      <button onclick="switchTab('oms')" id="nav-oms" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">07</span><span>OMS &amp; Live L2 Depth</span>
+      </button>
+
+      <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
+        <div class="mono text-[#9CA3AF] mb-1">PROVIDERS ACTIVE</div>
+        <div>FRED · Alpaca IEX · Finnhub · Polygon · Alpha Vantage · SEC EDGAR · Kraken L2</div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WORKSPACE -->
+    <main class="flex-1 p-5 lg:p-7 overflow-y-auto space-y-6 max-w-[1600px]">
+
+      <!-- ==================== 01. ALPHA & TRADINGVIEW CANDLESTICKS ==================== -->
+      <section id="panel-alpha" class="space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Systematic Equity &amp; Volatility Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Live Alpha Execution &amp; Trade Structuring</h2>
           </div>
-          <div class="flex gap-2">
-            <select id="alpha-filter" onchange="renderAlphaViews()" class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex items-center gap-1.5 panel-inset px-2.5 py-1.5">
+              <span class="text-[#7E8594] text-[10px] mono">NAV $</span>
+              <input id="alpha-capital" type="number" value="1000000" step="50000" class="w-24 bg-transparent mono text-white outline-none text-xs" />
+            </div>
+            <div class="flex items-center gap-1.5 panel-inset px-2.5 py-1.5">
+              <span class="text-[#7E8594] text-[10px] mono">RISK %</span>
+              <input id="alpha-risk" type="number" value="1.0" step="0.25" class="w-12 bg-transparent mono text-white outline-none text-xs" />
+            </div>
+            <select id="alpha-filter" onchange="renderAlphaViews()" class="panel-inset px-2.5 py-1.5 text-xs text-[#F2F1EC] outline-none">
               <option value="ALL">All Signals</option><option value="LONG">Longs Only</option><option value="SHORT">Shorts Only</option>
             </select>
-            <button onclick="loadAlpha()" class="px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">Refresh Live</button>
+            <button onclick="loadAlpha()" class="px-3.5 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-semibold text-xs tracking-wide transition">RESCAN DESK</button>
           </div>
         </div>
-      </div>
 
-      <!-- Universal US Market Ticker Search (All 10,000+ NYSE/NASDAQ/AMEX Stocks & ETFs) -->
-      <div class="glass rounded-xl p-3.5 flex flex-wrap items-center gap-3 relative z-30">
-        <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 mono">ALL US STOCKS:</span>
-        <div class="relative flex-1 min-w-[240px]">
-          <input id="alpha-us-search" type="text" autocomplete="off"
-            placeholder="Search ANY US stock or ETF (e.g., PLTR, GS, COIN, NFLX, UNH, SMCI, IWM, ARM)..."
-            oninput="handleSymbolSearch('alpha-us-search', 'alpha-us-dropdown', selectAlphaCustomSymbol)"
-            onkeydown="if(event.key==='Enter'){analyzeCustomAlpha();}"
-            class="w-full bg-slate-900/95 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-1.5 text-xs mono text-white outline-none" />
-          <div id="alpha-us-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-h-60 overflow-y-auto z-50 divide-y divide-slate-800/80 text-xs"></div>
+        <!-- KPI STRIP -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Top Conviction</div><div id="kpi-top-pick" class="mono text-2xl font-semibold text-white mt-1">--</div><div id="kpi-top-action" class="mono text-[11px] text-[#16C784] mt-0.5">Scanning live...</div></div>
+          <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Actionable Longs</div><div id="kpi-longs" class="mono text-2xl font-semibold text-[#16C784] mt-1">0</div><div class="text-[11px] text-[#7E8594] mt-0.5">ATR + Half-Kelly Sized</div></div>
+          <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Actionable Shorts</div><div id="kpi-shorts" class="mono text-2xl font-semibold text-[#EA3943] mt-1">0</div><div class="text-[11px] text-[#7E8594] mt-0.5">3.0:1 Target Floor</div></div>
+          <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Primary Feed</div><div id="kpi-source" class="mono text-sm font-semibold text-[#D4AF37] mt-2">--</div><div class="text-[11px] text-[#7E8594] mt-0.5">Alpaca / Yahoo / Finnhub</div></div>
         </div>
-        <button id="alpha-custom-btn" onclick="analyzeCustomAlpha()" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-slate-950 font-bold text-xs whitespace-nowrap">
-          Analyze Any US Stock (SL / PT)
-        </button>
-      </div>
 
-      <div id="alpha-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-
-      <div id="alpha-detail" class="hidden glass rounded-2xl p-5 border-sky-500/40">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h3 id="detail-title" class="text-xl font-bold text-white mono">--</h3>
-              <span id="detail-action" class="px-2.5 py-0.5 rounded-full text-xs font-bold mono">--</span>
-              <span id="detail-regime" class="px-2 py-0.5 rounded text-[11px] bg-slate-800 text-slate-300 mono">--</span>
+        <!-- DEEP-DIVE WORKBENCH (TRADINGVIEW CANDLESTICKS + FUNDAMENTALS + SEC 8-K + RIDGE ML) -->
+        <div id="alpha-detail" class="hidden panel p-5 space-y-5 border-[#D4AF37]/40">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C2029] pb-4">
+            <div>
+              <div class="flex items-center gap-3">
+                <h3 id="detail-title" class="serif text-2xl text-white">--</h3>
+                <span id="detail-action" class="mono text-[11px] font-semibold px-2.5 py-0.5">--</span>
+                <span id="detail-regime" class="mono text-[10px] px-2 py-0.5 bg-[#11141B] border border-[#1C2029] text-[#9CA3AF]">--</span>
+                <span id="detail-ml-badge" class="mono text-[10px] px-2 py-0.5 bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37]">Ridge ML 5d: --</span>
+              </div>
+              <p id="detail-timing" class="mono text-xs text-[#9CA3AF] mt-1.5">--</p>
             </div>
-            <p id="detail-timing" class="text-sm text-sky-300 mt-1">--</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button id="detail-send-oms" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Send TWAP Order to OMS</button>
-            <button onclick="document.getElementById('alpha-detail').classList.add('hidden')" class="text-xs text-slate-400 px-2.5 py-1.5 rounded border border-slate-700">Close</button>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-4">
-          <div class="lg:col-span-7"><div id="detail-price-chart" class="h-64 w-full"></div></div>
-          <div class="lg:col-span-5 space-y-3">
-            <div class="grid grid-cols-2 gap-2 mono text-xs">
-              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2.5"><div class="text-slate-400 text-[10px]">ENTRY</div><div id="detail-entry" class="text-base font-bold text-white">--</div></div>
-              <div class="bg-rose-950/30 border border-rose-500/30 rounded-lg p-2.5"><div class="text-rose-300 text-[10px]">STOP-LOSS</div><div id="detail-sl" class="text-base font-bold text-rose-400">--</div></div>
-              <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-lg p-2.5"><div class="text-emerald-300 text-[10px]">TARGET 1</div><div id="detail-pt1" class="text-base font-bold text-emerald-400">--</div></div>
-              <div class="bg-emerald-950/40 border border-emerald-400/40 rounded-lg p-2.5"><div class="text-emerald-200 text-[10px]">TARGET 2</div><div id="detail-pt2" class="text-base font-bold text-emerald-300">--</div></div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="detail-send-sim" class="px-3 py-1.5 bg-[#11141B] hover:bg-[#1A1F2B] border border-[#2A303E] text-white mono text-xs transition">Sim TWAP</button>
+              <button id="detail-send-alpaca" class="px-3.5 py-1.5 bg-[#16C784] hover:bg-[#19DC92] text-[#07080A] font-bold mono text-xs transition">Route Alpaca Paper Bracket</button>
+              <button onclick="document.getElementById('alpha-detail').classList.add('hidden')" class="px-2.5 py-1.5 text-xs text-[#7E8594] hover:text-white border border-[#1C2029]">✕</button>
             </div>
-            <div id="detail-factor-chart" class="h-32 w-full"></div>
-            <div id="detail-news" class="text-[11px] text-slate-300 space-y-1 bg-slate-900/70 rounded-lg p-2.5 border border-slate-800"></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- TradingView Lightweight Candlestick Chart -->
+            <div class="lg:col-span-8 space-y-2">
+              <div class="flex items-center justify-between text-[11px] mono text-[#7E8594]">
+                <span>CANDLESTICKS · EMA 9 / 21 / 50 · ENTRY / STOP-LOSS / PT1 / PT2 ZONES</span>
+                <span id="candle-source">--</span>
+              </div>
+              <div id="tv-candle-chart" class="h-[340px] w-full panel-inset"></div>
+            </div>
+
+            <!-- Execution Ladder + Fundamentals + SEC 8-K -->
+            <div class="lg:col-span-4 space-y-3">
+              <div class="grid grid-cols-2 gap-2 mono text-xs">
+                <div class="panel-inset p-3"><div class="text-[9px] text-[#7E8594]">EXACT ENTRY</div><div id="detail-entry" class="text-base font-semibold text-white mt-0.5">--</div></div>
+                <div class="panel-inset p-3 border-[#EA3943]/30"><div class="text-[9px] text-[#EA3943]">STOP-LOSS (SL)</div><div id="detail-sl" class="text-base font-semibold text-[#EA3943] mt-0.5">--</div></div>
+                <div class="panel-inset p-3 border-[#16C784]/30"><div class="text-[9px] text-[#16C784]">TARGET 1 (PT1)</div><div id="detail-pt1" class="text-base font-semibold text-[#16C784] mt-0.5">--</div></div>
+                <div class="panel-inset p-3 border-[#16C784]/50"><div class="text-[9px] text-[#16C784]">TARGET 2 (PT2)</div><div id="detail-pt2" class="text-base font-semibold text-[#16C784] mt-0.5">--</div></div>
+              </div>
+
+              <div id="detail-fundamentals" class="panel-inset p-3 text-[11px] mono space-y-1.5">
+                <div class="text-[10px] text-[#D4AF37] uppercase tracking-wider">Alpha Vantage Fundamentals &amp; SEC EDGAR</div>
+                <div class="text-[#7E8594]">Loading valuation multiples &amp; filings...</div>
+              </div>
+
+              <div id="detail-news" class="panel-inset p-3 text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="glass rounded-xl overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-slate-900/80 text-slate-400 uppercase text-[10px]">
-            <tr><th class="px-4 py-3">Symbol</th><th class="px-3 py-3">Action</th><th class="px-3 py-3 text-right">Spot</th><th class="px-3 py-3 text-right">Entry</th><th class="px-3 py-3 text-right">SL</th><th class="px-3 py-3 text-right">PT1 / PT2</th><th class="px-3 py-3 text-right">NLP</th><th class="px-3 py-3 text-right">Size</th><th class="px-3 py-3 text-right">Conv</th></tr>
-          </thead>
-          <tbody id="alpha-table-body" class="divide-y divide-slate-800/70 mono"></tbody>
-        </table>
-      </div>
-    </section>
+        <!-- HIGH-CONVICTION TRADE TICKETS -->
+        <div id="alpha-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
-    <!-- ==================== 2. LIVE DUPIRE PINN & VOL ARB SCANNER ==================== -->
-    <section id="panel-scanner" class="hidden space-y-6">
-      <div class="glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs relative z-30">
-        <div class="flex flex-wrap items-center gap-3 flex-1">
-          <label class="text-slate-400 whitespace-nowrap">Any US Options Ticker:</label>
-          <div class="relative w-64">
-            <input id="scan-sym" type="text" value="SPY" autocomplete="off"
-              placeholder="Type any US ticker (PLTR, GS, QQQ...)"
-              oninput="handleSymbolSearch('scan-sym', 'scan-us-dropdown', selectScannerSymbol)"
-              onkeydown="if(event.key==='Enter'){document.getElementById('scan-us-dropdown').classList.add('hidden'); runLiveScanner();}"
-              class="w-full bg-slate-900 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-1.5 mono text-white uppercase outline-none" />
-            <div id="scan-us-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-h-60 overflow-y-auto z-50 divide-y divide-slate-800/80 text-xs"></div>
-          </div>
-          <button id="scan-btn" onclick="runLiveScanner()" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold whitespace-nowrap">Calibrate Live Chain & Scan Arb</button>
-        </div>
-        <div id="scan-meta" class="mono text-slate-300">Search any of 10,000+ US-listed stocks & ETFs</div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-7 glass rounded-xl p-4">
-          <h3 class="text-sm font-semibold text-white mb-2">3D Dupire Local Volatility Surface (Exact PINN Autograd)</h3>
-          <div id="dupire-3d-chart" class="h-[420px] w-full"></div>
-        </div>
-        <div class="lg:col-span-5 glass rounded-xl p-4 overflow-x-auto">
-          <h3 class="text-sm font-semibold text-white mb-2">Live Options Mispricing Scanner (PINN Fair vs. Bid/Ask)</h3>
-          <table class="w-full text-left text-xs mono">
-            <thead class="text-slate-400 text-[10px] uppercase border-b border-slate-800">
-              <tr><th class="py-2">Contract</th><th class="py-2 text-right">Bid/Ask</th><th class="py-2 text-right">PINN</th><th class="py-2 text-right">Edge</th><th class="py-2 text-right">Signal</th></tr>
+        <!-- INSTITUTIONAL SCREENER MATRIX -->
+        <div class="panel overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-[#090B0F] text-[#7E8594] mono uppercase text-[10px] border-b border-[#1C2029]">
+              <tr><th class="px-4 py-3">Symbol</th><th class="px-3 py-3">Signal</th><th class="px-3 py-3 text-right">Spot</th><th class="px-3 py-3 text-right">Entry</th><th class="px-3 py-3 text-right">Stop-Loss</th><th class="px-3 py-3 text-right">PT1 / PT2</th><th class="px-3 py-3 text-right">NLP</th><th class="px-3 py-3 text-right">Shares</th><th class="px-3 py-3 text-right">Conv</th></tr>
             </thead>
-            <tbody id="scanner-opp-body" class="divide-y divide-slate-800/70"></tbody>
+            <tbody id="alpha-table-body" class="divide-y divide-[#1C2029] mono"></tbody>
           </table>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ==================== 3. WALK-FORWARD ALPHA BACKTESTER ==================== -->
-    <section id="panel-walkforward" class="hidden space-y-6">
-      <div class="glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex items-center gap-3">
-          <label class="text-slate-400">Holding Horizon (Days):</label>
-          <input id="wf-horizon" type="number" value="10" min="3" max="25" class="w-20 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 mono text-white" />
-          <button id="wf-btn" onclick="runWalkForward()" class="px-4 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold">Run Purged Walk-Forward Validation</button>
-        </div>
-        <span id="wf-sources" class="mono text-slate-400">Zero Look-Ahead Bias</span>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mono">
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">TOTAL RETURN</div><div id="wf-ret" class="text-xl font-bold text-emerald-400 mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">SHARPE / DEFLATED</div><div id="wf-sharpe" class="text-xl font-bold text-white mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">TRADE WIN RATE</div><div id="wf-win" class="text-xl font-bold text-sky-400 mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">PROFIT FACTOR</div><div id="wf-pf" class="text-xl font-bold text-indigo-300 mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">MAX DRAWDOWN</div><div id="wf-mdd" class="text-xl font-bold text-rose-400 mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">10D MEAN IC</div><div id="wf-ic" class="text-xl font-bold text-amber-300 mt-1">--</div></div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-8 glass rounded-xl p-4"><h3 class="text-xs font-semibold uppercase text-slate-300 mb-2">Out-of-Sample Walk-Forward Equity Curve</h3><div id="wf-eq-chart" class="h-72 w-full"></div></div>
-        <div class="lg:col-span-4 glass rounded-xl p-4"><h3 class="text-xs font-semibold uppercase text-slate-300 mb-2">Alpha Decay (IC across Horizons)</h3><div id="wf-ic-chart" class="h-72 w-full"></div></div>
-      </div>
-    </section>
-
-    <!-- ==================== 4. LEDOIT-WOLF PORTFOLIO OPTIMIZER ==================== -->
-    <section id="panel-portfolio" class="hidden space-y-6">
-      <div class="glass rounded-xl p-4 flex flex-wrap items-center gap-3 text-xs">
-        <label class="text-slate-400">Optimization Mode:</label>
-        <select id="opt-mode" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white">
-          <option value="beta_neutral">Beta-Neutral Long/Short (Market Neutral)</option>
-          <option value="risk_parity">Equal Risk Contribution (Risk Parity)</option>
-          <option value="max_sharpe">Max-Sharpe Alpha Tilted (Long-Only)</option>
-        </select>
-        <button onclick="runOptimizer()" class="px-4 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white font-semibold">Optimize Portfolio (Ledoit-Wolf)</button>
-        <span id="opt-shrink" class="mono text-slate-400 ml-auto">--</span>
-      </div>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mono">
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">PORTFOLIO BETA (SPY)</div><div id="opt-beta" class="text-xl font-bold text-emerald-400 mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">EXPECTED VOL</div><div id="opt-vol" class="text-xl font-bold text-sky-400 mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">NET EXPOSURE</div><div id="opt-net" class="text-xl font-bold text-white mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">GROSS EXPOSURE</div><div id="opt-gross" class="text-xl font-bold text-indigo-300 mt-1">--</div></div>
-        <div class="glass rounded-xl p-3.5"><div class="text-[10px] text-slate-400">DIVERSIFICATION</div><div id="opt-div" class="text-xl font-bold text-amber-300 mt-1">--</div></div>
-      </div>
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-6 glass rounded-xl p-4"><h3 class="text-xs font-semibold uppercase text-slate-300 mb-2">Optimal Weights (%)</h3><div id="opt-weights-chart" class="h-80 w-full"></div></div>
-        <div class="lg:col-span-6 glass rounded-xl p-4"><h3 class="text-xs font-semibold uppercase text-slate-300 mb-2">Ledoit-Wolf Shrinkage Correlation Matrix</h3><div id="opt-corr-chart" class="h-80 w-full"></div></div>
-      </div>
-    </section>
-
-    <!-- ==================== 5. C++17 AMERICAN / EUROPEAN / HESTON PRICER ==================== -->
-    <section id="panel-pricer" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-4 glass rounded-xl p-5 space-y-3 text-xs">
-          <h3 class="text-sm font-semibold text-white">C++17 Contract Parameters</h3>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div><label class="text-slate-400 block mb-1">Spot (S)</label><input id="pr-spot" type="number" value="100" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 mono text-white" /></div>
-            <div><label class="text-slate-400 block mb-1">Strike (K)</label><input id="pr-strike" type="number" value="100" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 mono text-white" /></div>
-            <div><label class="text-slate-400 block mb-1">Maturity (T)</label><input id="pr-mat" type="number" value="1.0" step="0.05" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 mono text-white" /></div>
-            <div><label class="text-slate-400 block mb-1">Rate (r)</label><input id="pr-rate" type="number" value="0.05" step="0.005" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 mono text-white" /></div>
-            <div><label class="text-slate-400 block mb-1">Vol (σ)</label><input id="pr-vol" type="number" value="0.25" step="0.01" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 mono text-white" /></div>
-            <div><label class="text-slate-400 block mb-1">Type</label><select id="pr-type" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white"><option value="false">American/Euro Put</option><option value="true">American/Euro Call</option></select></div>
+      <!-- ==================== 02. DEALER GEX & MULTI-LEG PAYOFF HEATMAP ==================== -->
+      <section id="panel-gex" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Options Market-Maker Positioning</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Dealer Gamma Exposure (GEX), Walls &amp; Payoff Matrix</h2>
           </div>
-          <button onclick="runPricer()" class="w-full py-2 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold">Run C++17 American PDE & 50k Parallel Batch</button>
-        </div>
-        <div class="lg:col-span-8 space-y-4">
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mono">
-            <div class="glass rounded-xl p-4"><div class="text-[10px] text-slate-400">AMERICAN (PSOR PDE)</div><div id="out-am" class="text-2xl font-bold text-emerald-400 mt-1">--</div><div id="out-eep" class="text-[11px] text-slate-400 mt-0.5">Early Ex: --</div></div>
-            <div class="glass rounded-xl p-4"><div class="text-[10px] text-slate-400">EUROPEAN BS</div><div id="out-bs" class="text-2xl font-bold text-white mt-1">--</div><div id="out-ivrt" class="text-[11px] text-sky-400 mt-0.5">IV RT: --</div></div>
-            <div class="glass rounded-xl p-4"><div class="text-[10px] text-slate-400">HESTON STOCH VOL</div><div id="out-heston" class="text-2xl font-bold text-sky-400 mt-1">--</div><div class="text-[11px] text-slate-400 mt-0.5">Little Trap</div></div>
-            <div class="glass rounded-xl p-4"><div class="text-[10px] text-slate-400">50K PARALLEL C++</div><div id="out-ns" class="text-2xl font-bold text-indigo-300 mt-1">--</div><div id="out-batch" class="text-[11px] text-slate-400 mt-0.5">--</div></div>
-          </div>
-          <div class="glass rounded-xl p-4 grid grid-cols-3 sm:grid-cols-7 gap-2 mono text-xs">
-            <div class="bg-slate-900 rounded p-2.5"><div class="text-[9px] text-slate-400">DELTA</div><div id="g-delta" class="font-bold text-white">--</div></div>
-            <div class="bg-slate-900 rounded p-2.5"><div class="text-[9px] text-slate-400">GAMMA</div><div id="g-gamma" class="font-bold text-sky-400">--</div></div>
-            <div class="bg-slate-900 rounded p-2.5"><div class="text-[9px] text-slate-400">VEGA</div><div id="g-vega" class="font-bold text-emerald-400">--</div></div>
-            <div class="bg-slate-900 rounded p-2.5"><div class="text-[9px] text-slate-400">THETA/D</div><div id="g-theta" class="font-bold text-rose-400">--</div></div>
-            <div class="bg-slate-900 rounded p-2.5"><div class="text-[9px] text-slate-400">RHO</div><div id="g-rho" class="font-bold text-slate-200">--</div></div>
-            <div class="bg-slate-900 rounded p-2.5"><div class="text-[9px] text-slate-400">VANNA</div><div id="g-vanna" class="font-bold text-indigo-300">--</div></div>
-            <div class="bg-slate-900 rounded p-2.5"><div class="text-[9px] text-slate-400">VOLGA</div><div id="g-volga" class="font-bold text-amber-300">--</div></div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="gex-sym" type="text" value="SPY" class="w-28 panel-inset px-3 py-1.5 mono uppercase text-white outline-none" />
+            <button id="gex-btn" onclick="loadGEX()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Compute GEX</button>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- ==================== 6. OMS BLOTTER & KILL-SWITCH ==================== -->
-    <section id="panel-oms" class="hidden space-y-6">
-      <div class="glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="flex items-center gap-6 mono text-xs">
-          <div><span class="text-slate-400 block text-[10px]">GROSS NOTIONAL</span><strong id="oms-gross" class="text-lg text-white">$0</strong></div>
-          <div><span class="text-slate-400 block text-[10px]">NET EXPOSURE</span><strong id="oms-net" class="text-lg text-sky-400">$0</strong></div>
-          <div><span class="text-slate-400 block text-[10px]">GROSS LEVERAGE</span><strong id="oms-lev" class="text-lg text-indigo-300">0.00x</strong></div>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mono">
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">NET GAMMA (GEX)</div><div id="gex-net" class="text-xl font-semibold text-white mt-1">--</div><div id="gex-regime" class="text-[10px] text-[#D4AF37] mt-0.5">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">CALL WALL (RESIST)</div><div id="gex-callwall" class="text-xl font-semibold text-[#16C784] mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">PUT WALL (SUPPORT)</div><div id="gex-putwall" class="text-xl font-semibold text-[#EA3943] mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">ZERO-GAMMA FLIP</div><div id="gex-flip" class="text-xl font-semibold text-[#60A5FA] mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">25D SKEW / TERM</div><div id="gex-skew" class="text-xl font-semibold text-white mt-1">--</div><div id="gex-term" class="text-[10px] text-[#9CA3AF] mt-0.5">--</div></div>
         </div>
-        <button id="kill-btn" onclick="toggleKillSwitch()" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs mono">
-          KILL-SWITCH: ARMED (OFF)
-        </button>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel p-4">
+            <div class="mono text-[11px] uppercase text-[#7E8594] mb-2">Net Dealer Gamma Exposure by Strike ($M per 1% Spot Move)</div>
+            <div id="gex-bar-chart" class="h-[360px] w-full"></div>
+          </div>
+          <div class="lg:col-span-5 panel p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="mono text-[11px] uppercase text-[#7E8594]">2D Strategy Payoff Heatmap (Spot × Vol)</span>
+              <select id="payoff-strat" onchange="loadPayoffHeatmap()" class="panel-inset px-2 py-1 text-[11px] mono text-white">
+                <option value="iron_condor">Iron Condor</option>
+                <option value="long_straddle">Long Straddle</option>
+                <option value="bull_call_spread">Bull Call Spread</option>
+                <option value="short_strangle">Short Strangle</option>
+              </select>
+            </div>
+            <div id="payoff-heatmap-chart" class="h-[340px] w-full"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 03. DUPIRE PINN & VOL ARB SCANNER ==================== -->
+      <section id="panel-scanner" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Physics-Informed Neural Surface</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Dupire Local Volatility &amp; Live Mispricing Scanner</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="scan-sym" type="text" value="SPY" class="w-28 panel-inset px-3 py-1.5 mono uppercase text-white outline-none" />
+            <button id="scan-btn" onclick="runLiveScanner()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Calibrate Live PINN</button>
+          </div>
+        </div>
+        <div id="scan-meta" class="panel-inset px-4 py-2.5 mono text-xs text-[#9CA3AF]">Enter any of 10,354 US-listed tickers (or press Ctrl+K) to calibrate.</div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel p-4"><div id="dupire-3d-chart" class="h-[430px] w-full"></div></div>
+          <div class="lg:col-span-5 panel p-4 overflow-x-auto">
+            <div class="mono text-[11px] uppercase text-[#7E8594] mb-2">PINN Fair Value vs. Live Bid/Ask Edge</div>
+            <table class="w-full text-left text-xs mono">
+              <thead class="text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                <tr><th class="py-2">Contract</th><th class="py-2 text-right">Bid/Ask</th><th class="py-2 text-right">PINN</th><th class="py-2 text-right">Edge</th><th class="py-2 text-right">Action</th></tr>
+              </thead>
+              <tbody id="scanner-opp-body" class="divide-y divide-[#1C2029]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 04. WALK-FORWARD & IC DECAY ==================== -->
+      <section id="panel-walkforward" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Out-of-Sample Statistical Audit</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Purged Walk-Forward Backtester &amp; Alpha Decay</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="mono text-[#7E8594]">HORIZON (D)</span>
+            <input id="wf-horizon" type="number" value="5" min="1" max="25" class="w-16 panel-inset px-2.5 py-1.5 mono text-white" />
+            <button id="wf-btn" onclick="runWalkForward()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Validation</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mono">
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">RETURN</div><div id="wf-ret" class="text-xl font-semibold text-[#16C784] mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">SHARPE / DEFL</div><div id="wf-sharpe" class="text-xl font-semibold text-white mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">WIN RATE</div><div id="wf-win" class="text-xl font-semibold text-[#60A5FA] mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">PROFIT FACTOR</div><div id="wf-pf" class="text-xl font-semibold text-[#D4AF37] mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">MAX DD</div><div id="wf-mdd" class="text-xl font-semibold text-[#EA3943] mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">5D MEAN IC</div><div id="wf-ic" class="text-xl font-semibold text-[#16C784] mt-1">--</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 panel p-4"><div id="wf-eq-chart" class="h-72 w-full"></div></div>
+          <div class="lg:col-span-4 panel p-4"><div id="wf-ic-chart" class="h-72 w-full"></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 05. LEDOIT-WOLF OPTIMIZER ==================== -->
+      <section id="panel-portfolio" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Cross-Asset Risk Construction</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Ledoit-Wolf Shrinkage Portfolio Optimizer</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <select id="opt-mode" class="panel-inset px-3 py-1.5 text-white">
+              <option value="beta_neutral">Beta-Neutral Long/Short</option>
+              <option value="risk_parity">Equal Risk Contribution (ERC)</option>
+              <option value="max_sharpe">Max-Sharpe Alpha Tilted</option>
+            </select>
+            <button onclick="runOptimizer()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Optimize Book</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mono">
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">BETA (SPY)</div><div id="opt-beta" class="text-xl font-semibold text-[#16C784] mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">ANN VOL</div><div id="opt-vol" class="text-xl font-semibold text-[#60A5FA] mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">NET / GROSS</div><div id="opt-net" class="text-xl font-semibold text-white mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">DIVERSIFICATION</div><div id="opt-div" class="text-xl font-semibold text-[#D4AF37] mt-1">--</div></div>
+          <div class="panel p-3.5"><div class="text-[10px] text-[#7E8594]">LW SHRINKAGE</div><div id="opt-shrink" class="text-xl font-semibold text-[#9CA3AF] mt-1">--</div></div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4"><div id="opt-weights-chart" class="h-80 w-full"></div></div>
+          <div class="lg:col-span-6 panel p-4"><div id="opt-corr-chart" class="h-80 w-full"></div></div>
+        </div>
+      </section>
+
+      <!-- ==================== 06. C++17 AMERICAN PDE & HESTON ==================== -->
+      <section id="panel-pricer" class="hidden space-y-6">
+        <div class="border-b border-[#1C2029] pb-4">
+          <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Low-Latency C++17 pybind11 Kernel</div>
+          <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">American Crank-Nicolson PSOR PDE, Heston &amp; Parallel Batching</h2>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-4 panel p-5 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="text-[#7E8594] mono text-[10px] block mb-1">SPOT (S)</label><input id="pr-spot" type="number" value="100" class="w-full panel-inset px-2.5 py-1.5 mono text-white" /></div>
+              <div><label class="text-[#7E8594] mono text-[10px] block mb-1">STRIKE (K)</label><input id="pr-strike" type="number" value="100" class="w-full panel-inset px-2.5 py-1.5 mono text-white" /></div>
+              <div><label class="text-[#7E8594] mono text-[10px] block mb-1">MATURITY (T)</label><input id="pr-mat" type="number" value="1.0" step="0.05" class="w-full panel-inset px-2.5 py-1.5 mono text-white" /></div>
+              <div><label class="text-[#7E8594] mono text-[10px] block mb-1">RATE (r)</label><input id="pr-rate" type="number" value="0.045" step="0.005" class="w-full panel-inset px-2.5 py-1.5 mono text-white" /></div>
+              <div><label class="text-[#7E8594] mono text-[10px] block mb-1">VOL (σ)</label><input id="pr-vol" type="number" value="0.25" step="0.01" class="w-full panel-inset px-2.5 py-1.5 mono text-white" /></div>
+              <div><label class="text-[#7E8594] mono text-[10px] block mb-1">TYPE</label><select id="pr-type" class="w-full panel-inset px-2.5 py-1.5 text-white"><option value="false">American/Euro Put</option><option value="true">American/Euro Call</option></select></div>
+            </div>
+            <button onclick="runPricer()" class="w-full py-2 bg-[#D4AF37] text-[#07080A] font-semibold">Evaluate C++17 Kernel</button>
+          </div>
+          <div class="lg:col-span-8 space-y-4">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mono">
+              <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">AMERICAN PDE</div><div id="out-am" class="text-2xl font-semibold text-[#16C784] mt-1">--</div><div id="out-eep" class="text-[11px] text-[#7E8594] mt-0.5">--</div></div>
+              <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">EUROPEAN BS</div><div id="out-bs" class="text-2xl font-semibold text-white mt-1">--</div><div id="out-ivrt" class="text-[11px] text-[#60A5FA] mt-0.5">--</div></div>
+              <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">HESTON FFT</div><div id="out-heston" class="text-2xl font-semibold text-[#D4AF37] mt-1">--</div></div>
+              <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">50K PARALLEL</div><div id="out-ns" class="text-2xl font-semibold text-white mt-1">--</div><div id="out-batch" class="text-[11px] text-[#7E8594] mt-0.5">--</div></div>
+            </div>
+            <div class="panel p-4 grid grid-cols-3 sm:grid-cols-7 gap-2 mono text-xs">
+              <div class="panel-inset p-2.5"><div class="text-[9px] text-[#7E8594]">DELTA</div><div id="g-delta" class="font-semibold text-white">--</div></div>
+              <div class="panel-inset p-2.5"><div class="text-[9px] text-[#7E8594]">GAMMA</div><div id="g-gamma" class="font-semibold text-[#60A5FA]">--</div></div>
+              <div class="panel-inset p-2.5"><div class="text-[9px] text-[#7E8594]">VEGA</div><div id="g-vega" class="font-semibold text-[#16C784]">--</div></div>
+              <div class="panel-inset p-2.5"><div class="text-[9px] text-[#7E8594]">THETA/D</div><div id="g-theta" class="font-semibold text-[#EA3943]">--</div></div>
+              <div class="panel-inset p-2.5"><div class="text-[9px] text-[#7E8594]">RHO</div><div id="g-rho" class="font-semibold text-white">--</div></div>
+              <div class="panel-inset p-2.5"><div class="text-[9px] text-[#7E8594]">VANNA</div><div id="g-vanna" class="font-semibold text-[#D4AF37]">--</div></div>
+              <div class="panel-inset p-2.5"><div class="text-[9px] text-[#7E8594]">VOLGA</div><div id="g-volga" class="font-semibold text-[#9CA3AF]">--</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 07. OMS BLOTTER, ALPACA PAPER ACCOUNT & LIVE L2 ==================== -->
+      <section id="panel-oms" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Execution Management &amp; Risk Gate</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Alpaca Paper Account, Order Blotter &amp; Live L2 Depth</h2>
+          </div>
+          <button id="kill-btn" onclick="toggleKillSwitch()" class="px-4 py-2 mono text-xs font-bold border border-[#16C784]/40 text-[#16C784] bg-[#11141B]">
+            KILL-SWITCH: ARMED (OFF)
+          </button>
+        </div>
+
+        <!-- LIVE ALPACA PAPER ACCOUNT BAR -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mono">
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">ALPACA PAPER STATUS</div><div id="alp-status" class="text-sm font-semibold text-[#D4AF37] mt-1.5">Syncing...</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">ACCOUNT EQUITY</div><div id="alp-equity" class="text-xl font-semibold text-white mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">BUYING POWER</div><div id="alp-bp" class="text-xl font-semibold text-[#60A5FA] mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">DAY PNL</div><div id="alp-pnl" class="text-xl font-semibold text-[#16C784] mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">OMS GROSS LEV</div><div id="oms-lev" class="text-xl font-semibold text-white mt-1">0.00x</div></div>
+        </div>
+
+        <!-- LIVE L2 ORDERBOOK DEPTH CARDS -->
+        <div id="l2-depth-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mono text-xs"></div>
+
+        <!-- ORDER BLOTTER -->
+        <div class="panel overflow-x-auto">
+          <table class="w-full text-left text-xs mono">
+            <thead class="bg-[#090B0F] text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+              <tr><th class="px-3 py-2.5">UTC</th><th class="px-3 py-2.5">Sym</th><th class="px-3 py-2.5">Side</th><th class="px-3 py-2.5 text-right">Qty</th><th class="px-3 py-2.5 text-right">Fill</th><th class="px-3 py-2.5 text-right">SL / PT2</th><th class="px-3 py-2.5">Algo</th><th class="px-3 py-2.5">Status</th><th class="px-3 py-2.5">Risk Gate</th></tr>
+            </thead>
+            <tbody id="oms-body" class="divide-y divide-[#1C2029]"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- GLOBAL CTRL+K COMMAND PALETTE MODAL (10,354 US EQUITIES & ETFs) -->
+  <div id="cmd-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-start justify-center pt-20 px-4" onclick="if(event.target===this) closeCmdPalette()">
+    <div class="w-full max-w-xl bg-[#0C0E12] border border-[#2A303E] shadow-2xl">
+      <div class="flex items-center border-b border-[#1C2029] px-4 py-3 gap-3">
+        <span class="mono text-xs text-[#D4AF37]">⌘K</span>
+        <input id="cmd-input" type="text" autocomplete="off"
+          placeholder="Search any of 10,354 US stocks or ETFs (e.g., PLTR, GS, COIN, NVDA, IWM)..."
+          oninput="searchCommandPalette()"
+          class="flex-1 bg-transparent text-sm text-white mono outline-none" />
+        <button onclick="closeCmdPalette()" class="mono text-[10px] text-[#7E8594] border border-[#2A303E] px-1.5 py-0.5">ESC</button>
       </div>
-      <div class="glass rounded-xl overflow-x-auto">
-        <table class="w-full text-left text-xs mono">
-          <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase">
-            <tr><th class="px-3 py-2.5">Time</th><th class="px-3 py-2.5">Sym</th><th class="px-3 py-2.5">Side</th><th class="px-3 py-2.5 text-right">Qty</th><th class="px-3 py-2.5 text-right">Fill</th><th class="px-3 py-2.5 text-right">SL / PT2</th><th class="px-3 py-2.5">Algo</th><th class="px-3 py-2.5">Status</th><th class="px-3 py-2.5">Risk Gate</th></tr>
-          </thead>
-          <tbody id="oms-body" class="divide-y divide-slate-800/70"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+      <div id="cmd-results" class="max-h-80 overflow-y-auto divide-y divide-[#1C2029] text-xs"></div>
+    </div>
+  </div>
 
   <script>
     let alphaCache = null;
     let killSwitchState = false;
+    let tvChart = null;
+    let prevCryptoMids = {};
 
-    function switchTab(name) {
-      ['alpha','scanner','walkforward','portfolio','pricer','oms'].forEach(t => {
-        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
-        document.getElementById(`tab-${t}`).classList.toggle('tab-active', t === name);
+    // ── KEYBOARD SHORTCUT: CTRL+K / CMD+K ────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openCmdPalette();
+      } else if (e.key === 'Escape') {
+        closeCmdPalette();
+      }
+    });
+
+    function openCmdPalette() {
+      document.getElementById('cmd-modal').classList.remove('hidden');
+      const inp = document.getElementById('cmd-input');
+      inp.value = ''; inp.focus();
+      searchCommandPalette();
+    }
+    function closeCmdPalette() { document.getElementById('cmd-modal').classList.add('hidden'); }
+
+    let _cmdTimer = null;
+    function searchCommandPalette() {
+      clearTimeout(_cmdTimer);
+      const q = document.getElementById('cmd-input').value.trim();
+      _cmdTimer = setTimeout(async () => {
+        const res = await fetch(`/api/symbols/search?q=${encodeURIComponent(q)}&limit=12`);
+        const data = await res.json();
+        document.getElementById('cmd-results').innerHTML = (data.results || []).map(item => `
+          <div class="px-4 py-2.5 hover:bg-[#11141B] flex items-center justify-between gap-2">
+            <div><strong class="mono text-white">${item.symbol}</strong> <span class="text-[#9CA3AF] ml-2">${item.name}</span></div>
+            <div class="flex items-center gap-1.5 mono text-[10px]">
+              <button onclick="jumpAlpha('${item.symbol}','${item.name.replace(/'/g,'')}')" class="px-2 py-1 bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 hover:bg-[#D4AF37] hover:text-black">ALPHA + CHART</button>
+              <button onclick="jumpGEX('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#60A5FA] border border-[#2A303E] hover:border-[#60A5FA]">GEX</button>
+              <button onclick="jumpScanner('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#16C784] border border-[#2A303E] hover:border-[#16C784]">PINN</button>
+            </div>
+          </div>`).join('');
+      }, 120);
+    }
+
+    async function jumpAlpha(sym, name) {
+      closeCmdPalette(); switchTab('alpha');
+      const cap = parseFloat(document.getElementById('alpha-capital').value) || 1000000;
+      const risk = parseFloat(document.getElementById('alpha-risk').value) || 1.0;
+      const res = await fetch('/api/alpha/analyze', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ symbol: sym, name, portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true })
       });
+      const sig = await res.json();
+      if (!alphaCache) alphaCache = { signals: [], summary: {}, data_sources: [sig.data_source] };
+      alphaCache.signals = [sig, ...alphaCache.signals.filter(x => x.symbol !== sig.symbol)];
+      renderAlphaViews();
+      openDetail(sig.symbol);
+    }
+    function jumpGEX(sym) { closeCmdPalette(); switchTab('gex'); document.getElementById('gex-sym').value = sym; loadGEX(); }
+    function jumpScanner(sym) { closeCmdPalette(); switchTab('scanner'); document.getElementById('scan-sym').value = sym; runLiveScanner(); }
+
+    // ── NAVIGATION ───────────────────────────────────────────────────────────
+    function switchTab(name) {
+      ['alpha','gex','scanner','walkforward','portfolio','pricer','oms'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
+        document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
+      });
+      if (name === 'gex' && !window._gexLoaded) { window._gexLoaded = true; loadGEX(); }
       if (name === 'scanner' && !window._scLoaded) { window._scLoaded = true; runLiveScanner(); }
       if (name === 'walkforward' && !window._wfLoaded) { window._wfLoaded = true; runWalkForward(); }
       if (name === 'portfolio' && !window._poLoaded) { window._poLoaded = true; runOptimizer(); }
@@ -301,19 +525,18 @@
       if (name === 'oms') { loadOMS(); }
     }
 
-    function badge(a) {
-      if (a.includes('STRONG BUY')) return 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-      if (a.includes('BUY')) return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
-      if (a.includes('STRONG SELL')) return 'bg-rose-500/20 text-rose-300 border border-rose-400/40';
-      if (a.includes('SELL')) return 'bg-rose-500/10 text-rose-400 border border-rose-500/30';
-      return 'bg-slate-800 text-slate-300 border border-slate-700';
+    function actionStyle(a) {
+      if (a.includes('BUY')) return 'bg-[#16C784]/15 text-[#16C784] border border-[#16C784]/40';
+      if (a.includes('SELL')) return 'bg-[#EA3943]/15 text-[#EA3943] border border-[#EA3943]/40';
+      return 'bg-[#11141B] text-[#9CA3AF] border border-[#2A303E]';
     }
 
+    // ── 01. LIVE ALPHA DESK + TRADINGVIEW CANDLESTICKS + FUNDAMENTALS ────────
     async function loadAlpha() {
       const cap = parseFloat(document.getElementById('alpha-capital').value) || 1000000;
       const risk = parseFloat(document.getElementById('alpha-risk').value) || 1.0;
       const res = await fetch('/api/alpha/scan', {
-        method: 'POST', headers: {'Content-Type':'application/json'},
+        method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({ portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true, include_news: true })
       });
       alphaCache = await res.json();
@@ -325,220 +548,248 @@
       const f = document.getElementById('alpha-filter').value;
       const all = alphaCache.signals;
       const list = f === 'ALL' ? all : all.filter(s => s.side === f);
-      document.getElementById('kpi-longs').textContent = alphaCache.summary.long_signals;
-      document.getElementById('kpi-shorts').textContent = alphaCache.summary.short_signals;
-      document.getElementById('kpi-source').textContent = alphaCache.data_sources.join(', ');
+      document.getElementById('kpi-longs').textContent = alphaCache.summary.long_signals ?? all.filter(s=>s.side==='LONG').length;
+      document.getElementById('kpi-shorts').textContent = alphaCache.summary.short_signals ?? all.filter(s=>s.side==='SHORT').length;
+      document.getElementById('kpi-source').textContent = (alphaCache.data_sources || []).join(' · ');
       if (all[0]) {
         document.getElementById('kpi-top-pick').textContent = all[0].symbol;
-        document.getElementById('kpi-top-action').textContent = `${all[0].action} · ${all[0].conviction}%`;
+        document.getElementById('kpi-top-action').textContent = `${all[0].action} · CONV ${all[0].conviction}%`;
       }
 
       document.getElementById('alpha-cards').innerHTML = list.slice(0, 6).map(s => `
-        <div onclick="openDetail('${s.symbol}')" class="glass glass-hover rounded-xl p-4 cursor-pointer transition space-y-2.5">
+        <div onclick="openDetail('${s.symbol}')" class="ticket-card p-4 cursor-pointer space-y-3">
           <div class="flex justify-between items-start">
             <div>
               <div class="flex items-center gap-2">
-                <span class="text-lg font-bold text-white mono">${s.symbol}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold mono ${badge(s.action)}">${s.action}</span>
-                ${s.earnings_blackout ? '<span class="px-1.5 py-0.5 rounded text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 mono">EARNINGS</span>' : ''}
+                <span class="mono text-lg font-semibold text-white">${s.symbol}</span>
+                <span class="mono text-[10px] font-semibold px-2 py-0.5 ${actionStyle(s.action)}">${s.action}</span>
               </div>
-              <div class="text-xs text-slate-400">${s.name} · ${s.last_bar_date}</div>
+              <div class="text-[11px] text-[#7E8594] mt-0.5">${s.name} · ${s.last_bar_date}</div>
             </div>
             <div class="text-right mono">
-              <div class="font-bold text-white">$${s.spot.toFixed(2)}</div>
-              <div class="text-[11px] ${s.day_change_pct>=0?'text-emerald-400':'text-rose-400'}">${s.day_change_pct>=0?'+':''}${s.day_change_pct.toFixed(2)}%</div>
+              <div class="text-base font-semibold text-white">$${s.spot.toFixed(2)}</div>
+              <div class="text-[11px] ${s.day_change_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.day_change_pct>=0?'+':''}${s.day_change_pct.toFixed(2)}%</div>
             </div>
           </div>
-          <div class="text-[11px] text-sky-300 bg-sky-950/30 border border-sky-500/20 rounded-lg px-2.5 py-1">${s.entry_timing}</div>
+          <div class="mono text-[11px] text-[#D4AF37] bg-[#D4AF37]/5 border border-[#D4AF37]/20 px-2.5 py-1.5">${s.entry_timing}</div>
           <div class="grid grid-cols-3 gap-2 mono text-xs">
-            <div class="bg-rose-950/25 border border-rose-500/25 rounded-lg p-2"><div class="text-[9px] text-rose-300">SL</div><div class="font-bold text-rose-400">$${s.stop_loss.toFixed(2)}</div></div>
-            <div class="bg-emerald-950/25 border border-emerald-500/25 rounded-lg p-2"><div class="text-[9px] text-emerald-300">PT1</div><div class="font-bold text-emerald-400">$${s.pt1.toFixed(2)}</div></div>
-            <div class="bg-emerald-950/35 border border-emerald-400/35 rounded-lg p-2"><div class="text-[9px] text-emerald-200">PT2</div><div class="font-bold text-emerald-300">$${s.pt2.toFixed(2)}</div></div>
+            <div class="panel-inset p-2"><div class="text-[9px] text-[#EA3943]">STOP-LOSS</div><div class="font-semibold text-[#EA3943]">$${s.stop_loss.toFixed(2)}</div></div>
+            <div class="panel-inset p-2"><div class="text-[9px] text-[#16C784]">TARGET 1</div><div class="font-semibold text-[#16C784]">$${s.pt1.toFixed(2)}</div></div>
+            <div class="panel-inset p-2"><div class="text-[9px] text-[#16C784]">TARGET 2</div><div class="font-semibold text-[#16C784]">$${s.pt2.toFixed(2)}</div></div>
           </div>
-          <div class="flex justify-between text-[11px] text-slate-400 mono pt-1 border-t border-slate-800/70">
+          <div class="flex justify-between text-[11px] text-[#7E8594] mono pt-2 border-t border-[#1C2029]">
             <span>R:R <strong class="text-white">${s.risk_reward}:1</strong></span>
-            <span>NLP <strong class="${s.sentiment_score>=0?'text-emerald-400':'text-rose-400'}">${s.sentiment_score>=0?'+':''}${s.sentiment_score}</strong></span>
-            <span>Size <strong class="text-sky-300">${s.suggested_shares} sh</strong></span>
+            <span>NLP <strong class="${s.sentiment_score>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.sentiment_score>=0?'+':''}${s.sentiment_score}</strong></span>
+            <span>SIZE <strong class="text-white">${s.suggested_shares} sh</strong></span>
           </div>
         </div>`).join('');
 
       document.getElementById('alpha-table-body').innerHTML = list.map(s => `
-        <tr onclick="openDetail('${s.symbol}')" class="hover:bg-slate-800/40 cursor-pointer">
-          <td class="px-4 py-2 font-bold text-white">${s.symbol}</td>
-          <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badge(s.action)}">${s.action}</span></td>
-          <td class="px-3 py-2 text-right">$${s.spot.toFixed(2)}</td>
-          <td class="px-3 py-2 text-right text-sky-300">$${s.entry_price.toFixed(2)}</td>
-          <td class="px-3 py-2 text-right text-rose-400">$${s.stop_loss.toFixed(2)}</td>
-          <td class="px-3 py-2 text-right text-emerald-400">$${s.pt1.toFixed(2)} / $${s.pt2.toFixed(2)}</td>
-          <td class="px-3 py-2 text-right ${s.sentiment_score>=0?'text-emerald-400':'text-rose-400'}">${s.sentiment_score}</td>
-          <td class="px-3 py-2 text-right text-indigo-300">${s.suggested_shares} sh</td>
-          <td class="px-3 py-2 text-right font-bold text-white">${s.conviction}%</td>
+        <tr onclick="openDetail('${s.symbol}')" class="hover:bg-[#11141B] cursor-pointer">
+          <td class="px-4 py-2.5 font-semibold text-white">${s.symbol}</td>
+          <td class="px-3 py-2.5"><span class="text-[10px] font-semibold px-2 py-0.5 ${actionStyle(s.action)}">${s.action}</span></td>
+          <td class="px-3 py-2.5 text-right">$${s.spot.toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-right text-[#D4AF37]">$${s.entry_price.toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-right text-[#EA3943]">$${s.stop_loss.toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-right text-[#16C784]">$${s.pt1.toFixed(2)} / $${s.pt2.toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-right ${s.sentiment_score>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.sentiment_score}</td>
+          <td class="px-3 py-2.5 text-right text-[#9CA3AF]">${s.suggested_shares}</td>
+          <td class="px-3 py-2.5 text-right font-semibold text-white">${s.conviction}%</td>
         </tr>`).join('');
     }
 
-    function openDetail(sym) {
+    async function openDetail(sym) {
       const s = alphaCache.signals.find(x => x.symbol === sym);
       if (!s) return;
-      document.getElementById('alpha-detail').classList.remove('hidden');
-      document.getElementById('detail-title').textContent = `${s.symbol} · ${s.name}`;
-      const act = document.getElementById('detail-action'); act.textContent = s.action; act.className = `px-2.5 py-0.5 rounded-full text-xs font-bold mono ${badge(s.action)}`;
+      const panel = document.getElementById('alpha-detail');
+      panel.classList.remove('hidden');
+      document.getElementById('detail-title').textContent = `${s.symbol} — ${s.name}`;
+      const act = document.getElementById('detail-action'); act.textContent = s.action; act.className = `mono text-[11px] font-semibold px-2.5 py-0.5 ${actionStyle(s.action)}`;
       document.getElementById('detail-regime').textContent = `${s.regime} · ${s.data_source}`;
-      document.getElementById('detail-timing').textContent = `${s.entry_timing} · Suggested: ${s.suggested_shares} shares ($${s.position_notional.toLocaleString()})`;
+      document.getElementById('detail-timing').textContent = `${s.entry_timing} · Size: ${s.suggested_shares} sh ($${s.position_notional.toLocaleString()})`;
       document.getElementById('detail-entry').textContent = `$${s.entry_price.toFixed(2)}`;
       document.getElementById('detail-sl').textContent = `$${s.stop_loss.toFixed(2)} (${s.sl_pct}%)`;
       document.getElementById('detail-pt1').textContent = `$${s.pt1.toFixed(2)} (+${s.pt1_pct}%)`;
       document.getElementById('detail-pt2').textContent = `$${s.pt2.toFixed(2)} (+${s.pt2_pct}%)`;
-      document.getElementById('detail-news').innerHTML = `<div class="text-[10px] uppercase text-slate-400 mb-1">Live Headlines (${s.news_source}) · Earnings in ${s.days_to_earnings}d</div>` +
-        (s.headlines || []).map(h => `<div class="truncate">• ${h.title}</div>`).join('');
+      document.getElementById('detail-news').innerHTML = `<div class="mono text-[10px] uppercase text-[#D4AF37] mb-1">Live Headlines (${s.news_source})</div>` +
+        (s.headlines || []).map(h => `<div class="text-[#C7CCD6] truncate">• ${h.title}</div>`).join('');
 
-      document.getElementById('detail-send-oms').onclick = async () => {
+      const submitOrder = async (toAlpaca) => {
         const res = await fetch('/api/oms/order', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
+          method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({
-            symbol: s.symbol, side: s.side === 'SHORT' ? 'SELL' : 'BUY',
+            symbol: s.symbol, side: s.side==='SHORT'?'SELL':'BUY',
             quantity: Math.max(1, s.suggested_shares || 10), spot_price: s.spot,
-            limit_price: s.entry_price, stop_loss: s.stop_loss, pt1: s.pt1, pt2: s.pt2, algo: 'TWAP', slices: 4
+            limit_price: s.entry_price, stop_loss: s.stop_loss, pt1: s.pt1, pt2: s.pt2,
+            algo: toAlpaca ? 'BRACKET' : 'TWAP', slices: 4, route_to_alpaca: toAlpaca
           })
         });
         const o = await res.json();
-        alert(`OMS Order #${o.order_id}: ${o.status}\n${o.risk_note}\nFill: $${o.fill_price} (${o.algo})`);
+        alert(`OMS #${o.order_id} [${o.status}]\n${o.risk_note}\nFill: $${o.fill_price}`);
       };
+      document.getElementById('detail-send-sim').onclick = () => submitOrder(false);
+      document.getElementById('detail-send-alpaca').onclick = () => submitOrder(true);
 
-      const xIdx = s.sparkline.map((_, i) => `T-${s.sparkline.length-1-i}`);
-      Plotly.newPlot('detail-price-chart', [
-        {x:xIdx, y:s.sparkline, type:'scatter', mode:'lines', name:'Close', line:{color:'#38bdf8',width:2.5}},
-        {x:[xIdx[0],xIdx[xIdx.length-1]], y:[s.pt2,s.pt2], mode:'lines', name:'PT2', line:{color:'#34d399',dash:'dot'}},
-        {x:[xIdx[0],xIdx[xIdx.length-1]], y:[s.entry_price,s.entry_price], mode:'lines', name:'Entry', line:{color:'#e2e8f0',dash:'dash'}},
-        {x:[xIdx[0],xIdx[xIdx.length-1]], y:[s.stop_loss,s.stop_loss], mode:'lines', name:'SL', line:{color:'#fb7185',dash:'dot'}}
-      ], {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#94a3b8',size:10},margin:{t:8,b:25,l:48,r:10},legend:{orientation:'h',y:1.12}}, {displayModeBar:false,responsive:true});
+      // Load TradingView Candlestick Chart + Ridge ML
+      const cRes = await fetch(`/api/candles/${s.symbol}`);
+      const cData = await cRes.json();
+      document.getElementById('candle-source').textContent = cData.source;
+      const pred5 = cData.ridge_ml.predicted_5d_return_pct;
+      document.getElementById('detail-ml-badge').textContent = `Ridge ML 5d: ${pred5>=0?'+':''}${pred5}%`;
 
-      const fVals = [s.factors.momentum, s.factors.mean_reversion, s.factors.vol_vrp, s.factors.order_flow, s.factors.news_nlp];
-      Plotly.newPlot('detail-factor-chart', [{
-        x:fVals, y:['Mom','MeanRev','VRP','Flow','NLP'], type:'bar', orientation:'h',
-        marker:{color:fVals.map(v=>v>=0?'#10b981':'#f43f5e')}
-      }], {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#94a3b8',size:10},margin:{t:4,b:18,l:58,r:10},xaxis:{range:[-2.6,2.6]}}, {displayModeBar:false,responsive:true});
+      const container = document.getElementById('tv-candle-chart');
+      container.innerHTML = '';
+      tvChart = LightweightCharts.createChart(container, {
+        layout: { background: { color: '#11141B' }, textColor: '#9CA3AF', fontFamily: 'IBM Plex Mono' },
+        grid: { vertLines: { color: '#1C2029' }, horzLines: { color: '#1C2029' } },
+        rightPriceScale: { borderColor: '#1C2029' },
+        timeScale: { borderColor: '#1C2029' },
+        crosshair: { mode: 0 },
+      });
+      const candleSeries = tvChart.addCandlestickSeries({
+        upColor: '#16C784', downColor: '#EA3943', borderVisible: false, wickUpColor: '#16C784', wickDownColor: '#EA3943'
+      });
+      candleSeries.setData(cData.candles.map(x => ({ time: x.time, open: x.open, high: x.high, low: x.low, close: x.close })));
+      const ema9 = tvChart.addLineSeries({ color: '#D4AF37', lineWidth: 1.5 });
+      ema9.setData(cData.candles.map(x => ({ time: x.time, value: x.ema9 })));
+      const ema21 = tvChart.addLineSeries({ color: '#60A5FA', lineWidth: 1.5 });
+      ema21.setData(cData.candles.map(x => ({ time: x.time, value: x.ema21 })));
+
+      // Horizontal Entry / SL / PT1 / PT2 Lines
+      candleSeries.createPriceLine({ price: s.entry_price, color: '#D4AF37', lineWidth: 1, lineStyle: 2, title: 'ENTRY' });
+      candleSeries.createPriceLine({ price: s.stop_loss, color: '#EA3943', lineWidth: 1, lineStyle: 2, title: 'SL' });
+      candleSeries.createPriceLine({ price: s.pt1, color: '#16C784', lineWidth: 1, lineStyle: 2, title: 'PT1' });
+      candleSeries.createPriceLine({ price: s.pt2, color: '#16C784', lineWidth: 2, lineStyle: 0, title: 'PT2' });
+      tvChart.timeScale().fitContent();
+
+      // Load Alpha Vantage Fundamentals + SEC EDGAR Filings
+      const fEl = document.getElementById('detail-fundamentals');
+      fEl.innerHTML = `<div class="text-[10px] text-[#D4AF37] uppercase tracking-wider">Alpha Vantage Fundamentals &amp; SEC EDGAR</div><div class="text-[#7E8594]">Fetching live filings...</div>`;
+      fetch(`/api/fundamentals/${s.symbol}`).then(r=>r.json()).then(fd => {
+        const f = fd.fundamentals || {};
+        const filings = (fd.sec_filings || []).slice(0, 3).map(x => `<span class="px-1.5 py-0.5 bg-[#07080A] border border-[#1C2029]">${x.form} (${x.date})</span>`).join(' ');
+        fEl.innerHTML = `
+          <div class="text-[10px] text-[#D4AF37] uppercase tracking-wider mb-1">Valuation &amp; SEC EDGAR (${f.source || 'SEC'})</div>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+            <div>P/E: <strong class="text-white">${f.pe_trailing ?? '--'}</strong></div>
+            <div>Fwd P/E: <strong class="text-white">${f.pe_forward ?? '--'}</strong></div>
+            <div>Margin: <strong class="text-[#16C784]">${f.profit_margin_pct != null ? f.profit_margin_pct+'%' : '--'}</strong></div>
+            <div>MktCap: <strong class="text-white">${f.market_cap_b ? '$'+f.market_cap_b+'B' : '--'}</strong></div>
+            <div>Target: <strong class="text-[#D4AF37]">${f.analyst_target ? '$'+f.analyst_target : '--'}</strong></div>
+            <div>Beta: <strong class="text-white">${f.beta ?? '--'}</strong></div>
+          </div>
+          <div class="pt-1.5 flex flex-wrap gap-1 text-[10px] text-[#9CA3AF]">${filings || 'No recent 8-K/10-Q'}</div>`;
+      }).catch(()=>{});
+
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
-    let _searchTimer = null;
-    function handleSymbolSearch(inputId, dropdownId, onSelectFn) {
-      clearTimeout(_searchTimer);
-      const q = document.getElementById(inputId).value.trim();
-      const dd = document.getElementById(dropdownId);
-      if (!q) { dd.classList.add('hidden'); return; }
-      _searchTimer = setTimeout(async () => {
-        try {
-          const res = await fetch(`/api/symbols/search?q=${encodeURIComponent(q)}&limit=12`);
-          const data = await res.json();
-          if (!data.results || data.results.length === 0) { dd.classList.add('hidden'); return; }
-          dd.innerHTML = data.results.map(item => `
-            <div onclick="${onSelectFn.name}('${item.symbol}', '${item.name.replace(/'/g, '')}')"
-                 class="px-3 py-2 hover:bg-sky-500/20 cursor-pointer flex items-center justify-between gap-2">
-              <div><strong class="text-white mono">${item.symbol}</strong> <span class="text-slate-400 ml-1.5">${item.name}</span></div>
-              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 mono">${item.type}</span>
-            </div>`).join('');
-          dd.classList.remove('hidden');
-        } catch (e) { dd.classList.add('hidden'); }
-      }, 160);
-    }
-
-    let _selectedAlphaName = '';
-    function selectAlphaCustomSymbol(sym, name) {
-      document.getElementById('alpha-us-search').value = sym;
-      _selectedAlphaName = name;
-      document.getElementById('alpha-us-dropdown').classList.add('hidden');
-      analyzeCustomAlpha();
-    }
-
-    function selectScannerSymbol(sym) {
-      document.getElementById('scan-sym').value = sym;
-      document.getElementById('scan-us-dropdown').classList.add('hidden');
-      runLiveScanner();
-    }
-
-    async function analyzeCustomAlpha() {
-      const sym = document.getElementById('alpha-us-search').value.trim().toUpperCase();
-      if (!sym) return;
-      document.getElementById('alpha-us-dropdown').classList.add('hidden');
-      const btn = document.getElementById('alpha-custom-btn');
-      btn.textContent = `Analyzing ${sym}...`; btn.disabled = true;
+    // ── 02. DEALER GEX & PAYOFF HEATMAP ──────────────────────────────────────
+    let _lastGexSpot = 100;
+    async function loadGEX() {
+      const sym = (document.getElementById('gex-sym').value || 'SPY').trim().toUpperCase();
+      document.getElementById('gex-sym').value = sym;
+      const btn = document.getElementById('gex-btn'); btn.textContent = 'Computing...'; btn.disabled = true;
       try {
-        const cap = parseFloat(document.getElementById('alpha-capital').value) || 1000000;
-        const risk = parseFloat(document.getElementById('alpha-risk').value) || 1.0;
-        const res = await fetch('/api/alpha/analyze', {
-          method: 'POST', headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ symbol: sym, name: _selectedAlphaName, portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true })
-        });
-        if (!res.ok) throw new Error('Failed to fetch ticker');
-        const sig = await res.json();
-        if (!alphaCache) alphaCache = { signals: [], summary: {}, data_sources: [sig.data_source] };
-        alphaCache.signals = [sig, ...alphaCache.signals.filter(x => x.symbol !== sig.symbol)];
-        renderAlphaViews();
-        openDetail(sig.symbol);
-      } catch (e) {
-        alert(`Could not analyze ${sym}: ${e.message}`);
-      } finally {
-        btn.textContent = 'Analyze Any US Stock (SL / PT)'; btn.disabled = false;
-        _selectedAlphaName = '';
-      }
+        const res = await fetch(`/api/gex/${sym}`);
+        const d = await res.json();
+        _lastGexSpot = d.spot;
+        document.getElementById('gex-net').textContent = `${d.total_net_gex_m >= 0 ? '+' : ''}$${d.total_net_gex_m}M`;
+        document.getElementById('gex-regime').textContent = d.gamma_regime;
+        document.getElementById('gex-callwall').textContent = `$${d.call_wall}`;
+        document.getElementById('gex-putwall').textContent = `$${d.put_wall}`;
+        document.getElementById('gex-flip').textContent = `$${d.zero_gamma_flip}`;
+        document.getElementById('gex-skew').textContent = `${d.skew_25d_pts > 0 ? '+' : ''}${d.skew_25d_pts}v`;
+        document.getElementById('gex-term').textContent = d.term_regime;
+
+        Plotly.newPlot('gex-bar-chart', [{
+          x: d.strike_profile.map(r => r.strike),
+          y: d.strike_profile.map(r => r.net_gex),
+          type: 'bar',
+          marker: { color: d.strike_profile.map(r => r.net_gex >= 0 ? '#16C784' : '#EA3943') }
+        }], {
+          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+          margin:{t:15,b:35,l:45,r:15},
+          shapes:[{type:'line',x0:d.spot,x1:d.spot,y0:0,y1:1,yref:'paper',line:{color:'#D4AF37',width:2,dash:'dot'}}],
+          xaxis:{title:'Strike ($)',gridcolor:'#1C2029'}, yaxis:{title:'Net GEX ($M)',gridcolor:'#1C2029'}
+        }, {displayModeBar:false,responsive:true});
+
+        loadPayoffHeatmap();
+      } finally { btn.textContent = 'Compute GEX'; btn.disabled = false; }
     }
 
+    async function loadPayoffHeatmap() {
+      const strat = document.getElementById('payoff-strat').value;
+      const res = await fetch('/api/payoff/heatmap', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ spot: _lastGexSpot, iv: 0.25, rate: 0.045, days_to_expiry: 30, strategy: strat })
+      });
+      const d = await res.json();
+      Plotly.newPlot('payoff-heatmap-chart', [{
+        z: d.pnl_matrix, x: d.spot_axis, y: d.vol_axis_pct, type: 'heatmap',
+        colorscale: [[0,'#EA3943'],[0.5,'#11141B'],[1,'#16C784']], zmid: 0,
+        colorbar: { title: 'PnL ($)', titlefont:{color:'#9CA3AF',size:10}, tickfont:{color:'#9CA3AF',size:9} }
+      }], {
+        paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:9},
+        margin:{t:10,b:35,l:45,r:10}, xaxis:{title:'Spot ($)'}, yaxis:{title:'IV (%)'}
+      }, {displayModeBar:false,responsive:true});
+    }
+
+    // ── 03. DUPIRE PINN & VOL ARB ────────────────────────────────────────────
     async function runLiveScanner() {
       const btn = document.getElementById('scan-btn');
       const sym = (document.getElementById('scan-sym').value || 'SPY').trim().toUpperCase();
       document.getElementById('scan-sym').value = sym;
       btn.textContent = `Calibrating ${sym}...`; btn.disabled = true;
-      document.getElementById('scan-meta').textContent = `Fetching live ${sym} options chain & training Arbitrage-Free PINN...`;
       try {
         const res = await fetch('/api/scanner/live-chain', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({symbol: sym, epochs: 60, prefer_live: true})
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
-        document.getElementById('scan-meta').textContent = `${d.symbol} ($${d.spot}) · ${d.chain_source} · ${d.total_contracts} contracts · RMSE $${d.pinn_rmse} · CalViol=${d.audit.calendar_violations} ButViol=${d.audit.butterfly_violations} · ${d.elapsed_ms}ms`;
+        document.getElementById('scan-meta').textContent = `${d.symbol} ($${d.spot}) · ${d.chain_source} · ${d.total_contracts} contracts · RMSE $${d.pinn_rmse} · CalViol=${d.audit.calendar_violations} · ButViol=${d.audit.butterfly_violations} · ${d.elapsed_ms}ms`;
         Plotly.newPlot('dupire-3d-chart', [{
           z: d.dupire_surface.local_vol_pct, x: d.dupire_surface.strikes, y: d.dupire_surface.maturities,
-          type: 'surface', colorscale: 'Plasma', colorbar: {title:'LocVol %', titlefont:{color:'#cbd5e1'}, tickfont:{color:'#94a3b8'}}
+          type: 'surface', colorscale: 'Cividis'
         }], {
-          paper_bgcolor:'rgba(0,0,0,0)', font:{color:'#cbd5e1'}, margin:{l:0,r:0,b:0,t:10},
-          scene:{ xaxis:{title:'Strike ($)',gridcolor:'#1e293b'}, yaxis:{title:'Maturity (Yrs)',gridcolor:'#1e293b'}, zaxis:{title:'Local Vol (%)',gridcolor:'#1e293b'} }
+          paper_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10}, margin:{l:0,r:0,b:0,t:10},
+          scene:{ xaxis:{title:'Strike',gridcolor:'#1C2029'}, yaxis:{title:'Maturity',gridcolor:'#1C2029'}, zaxis:{title:'LocVol %',gridcolor:'#1C2029'} }
         }, {responsive:true});
         document.getElementById('scanner-opp-body').innerHTML = d.opportunities.map(o => `
           <tr>
             <td class="py-2 text-white">${o.expiry} $${o.strike}C</td>
-            <td class="py-2 text-right text-slate-400">$${o.bid}/$${o.ask}</td>
-            <td class="py-2 text-right text-sky-300">$${o.pinn_fair}</td>
-            <td class="py-2 text-right font-bold text-amber-300">+$${o.dollar_edge}</td>
-            <td class="py-2 text-right font-bold ${o.signal.includes('BUY')?'text-emerald-400':'text-rose-400'}">${o.signal.includes('BUY')?'BUY VOL':'SELL VOL'}</td>
-          </tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-slate-400">No mispricings outside bid/ask spread.</td></tr>';
-      } catch (err) {
-        document.getElementById('scan-meta').textContent = `Error calibrating ${sym}: ${err.message}. Try another liquid US ticker.`;
-      } finally { btn.textContent = 'Calibrate Live Chain & Scan Arb'; btn.disabled = false; }
+            <td class="py-2 text-right text-[#7E8594]">$${o.bid}/$${o.ask}</td>
+            <td class="py-2 text-right text-[#D4AF37]">$${o.pinn_fair}</td>
+            <td class="py-2 text-right font-semibold text-white">+$${o.dollar_edge}</td>
+            <td class="py-2 text-right font-semibold ${o.signal.includes('BUY')?'text-[#16C784]':'text-[#EA3943]'}">${o.signal.includes('BUY')?'BUY VOL':'SELL VOL'}</td>
+          </tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-[#7E8594]">No edge outside bid/ask spread.</td></tr>';
+      } finally { btn.textContent = 'Calibrate Live PINN'; btn.disabled = false; }
     }
 
+    // ── 04. WALK-FORWARD & IC DECAY ──────────────────────────────────────────
     async function runWalkForward() {
-      const btn = document.getElementById('wf-btn'); btn.textContent = 'Running Walk-Forward...'; btn.disabled = true;
+      const btn = document.getElementById('wf-btn'); btn.textContent = 'Running...'; btn.disabled = true;
       try {
         const res = await fetch('/api/alpha/walkforward', {
           method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({holding_horizon: parseInt(document.getElementById('wf-horizon').value)||10, prefer_live:true})
+          body: JSON.stringify({holding_horizon: parseInt(document.getElementById('wf-horizon').value)||5, prefer_live:true})
         });
         const d = await res.json();
-        document.getElementById('wf-sources').textContent = `Feeds: ${d.data_sources.join(', ')} · ${d.total_trades} trades`;
         document.getElementById('wf-ret').textContent = `${d.total_return_pct>=0?'+':''}${d.total_return_pct}%`;
         document.getElementById('wf-sharpe').textContent = `${d.metrics.sharpe.toFixed(2)} / ${d.deflated_sharpe.toFixed(2)}`;
         document.getElementById('wf-win').textContent = `${d.trade_win_rate_pct}%`;
         document.getElementById('wf-pf').textContent = `${d.profit_factor}x`;
         document.getElementById('wf-mdd').textContent = `-${(d.metrics.max_drawdown*100).toFixed(2)}%`;
-        document.getElementById('wf-ic').textContent = d.alpha_decay['10d'].mean_ic.toFixed(3);
-        Plotly.newPlot('wf-eq-chart', [{x:d.dates, y:d.equity_curve, type:'scatter', mode:'lines', fill:'tozeroy', line:{color:'#10b981',width:2}}],
-          {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#94a3b8',size:10},margin:{t:10,b:30,l:62,r:10},yaxis:{tickprefix:'$'}}, {displayModeBar:false,responsive:true});
+        document.getElementById('wf-ic').textContent = d.alpha_decay['5d'].mean_ic.toFixed(4);
+        Plotly.newPlot('wf-eq-chart', [{x:d.dates, y:d.equity_curve, type:'scatter', mode:'lines', fill:'tozeroy', line:{color:'#D4AF37',width:2}, fillcolor:'rgba(212,175,55,0.06)'}],
+          {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},margin:{t:10,b:30,l:62,r:10},yaxis:{tickprefix:'$',gridcolor:'#1C2029'},xaxis:{gridcolor:'#1C2029'}}, {displayModeBar:false,responsive:true});
         const hz = ['1d','5d','10d','20d'];
-        Plotly.newPlot('wf-ic-chart', [{x:hz, y:hz.map(k=>d.alpha_decay[k].mean_ic), type:'bar', marker:{color:'#38bdf8'}}],
-          {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#94a3b8',size:10},margin:{t:10,b:30,l:42,r:10}}, {displayModeBar:false,responsive:true});
-      } finally { btn.textContent = 'Run Purged Walk-Forward Validation'; btn.disabled = false; }
+        Plotly.newPlot('wf-ic-chart', [{x:hz, y:hz.map(k=>d.alpha_decay[k].mean_ic), type:'bar', marker:{color:hz.map(k=>d.alpha_decay[k].mean_ic>=0?'#16C784':'#EA3943')}}],
+          {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},margin:{t:10,b:30,l:42,r:10},yaxis:{gridcolor:'#1C2029'}}, {displayModeBar:false,responsive:true});
+      } finally { btn.textContent = 'Run Validation'; btn.disabled = false; }
     }
 
+    // ── 05. LEDOIT-WOLF OPTIMIZER ────────────────────────────────────────────
     async function runOptimizer() {
       const res = await fetch('/api/portfolio/optimize', {
         method:'POST', headers:{'Content-Type':'application/json'},
@@ -546,33 +797,30 @@
       });
       const d = await res.json();
       const m = d.portfolio_metrics;
-      document.getElementById('opt-shrink').textContent = `Ledoit-Wolf Shrinkage: ${d.ledoit_wolf_shrinkage}`;
-      document.getElementById('opt-beta').textContent = m.portfolio_beta_spy.toFixed(3);
+      document.getElementById('opt-beta').textContent = m.portfolio_beta_spy.toFixed(4);
       document.getElementById('opt-vol').textContent = `${m.expected_annual_vol_pct}%`;
-      document.getElementById('opt-net').textContent = `${m.net_exposure_pct}%`;
-      document.getElementById('opt-gross').textContent = `${m.gross_exposure_pct}%`;
+      document.getElementById('opt-net').textContent = `${m.net_exposure_pct}% / ${m.gross_exposure_pct}%`;
       document.getElementById('opt-div').textContent = `${m.diversification_ratio}x`;
+      document.getElementById('opt-shrink').textContent = d.ledoit_wolf_shrinkage;
 
       Plotly.newPlot('opt-weights-chart', [{
         x: d.allocations.map(a=>a.symbol), y: d.allocations.map(a=>a.weight_pct), type:'bar',
-        marker:{color: d.allocations.map(a=>a.weight_pct>=0?'#10b981':'#f43f5e')}
-      }], {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#94a3b8',size:10},margin:{t:10,b:35,l:40,r:10}}, {displayModeBar:false,responsive:true});
+        marker:{color: d.allocations.map(a=>a.weight_pct>=0?'#16C784':'#EA3943')}
+      }], {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},margin:{t:10,b:35,l:40,r:10},yaxis:{gridcolor:'#1C2029'}}, {displayModeBar:false,responsive:true});
 
       Plotly.newPlot('opt-corr-chart', [{
         z: d.correlation_matrix, x: d.symbols, y: d.symbols, type:'heatmap', colorscale:'RdBu', zmin:-1, zmax:1
-      }], {paper_bgcolor:'rgba(0,0,0,0)',font:{color:'#94a3b8',size:9},margin:{t:10,b:45,l:45,r:10}}, {displayModeBar:false,responsive:true});
+      }], {paper_bgcolor:'rgba(0,0,0,0)',font:{color:'#9CA3AF',family:'IBM Plex Mono',size:9},margin:{t:10,b:45,l:45,r:10}}, {displayModeBar:false,responsive:true});
     }
 
+    // ── 06. C++17 AMERICAN PDE & HESTON ──────────────────────────────────────
     async function runPricer() {
       const res = await fetch('/api/price', {
         method:'POST', headers:{'Content-Type':'application/json'},
         body: JSON.stringify({
-          spot:parseFloat(document.getElementById('pr-spot').value),
-          strike:parseFloat(document.getElementById('pr-strike').value),
-          maturity:parseFloat(document.getElementById('pr-mat').value),
-          rate:parseFloat(document.getElementById('pr-rate').value),
-          sigma:parseFloat(document.getElementById('pr-vol').value),
-          is_call:document.getElementById('pr-type').value === 'true'
+          spot:parseFloat(document.getElementById('pr-spot').value), strike:parseFloat(document.getElementById('pr-strike').value),
+          maturity:parseFloat(document.getElementById('pr-mat').value), rate:parseFloat(document.getElementById('pr-rate').value),
+          sigma:parseFloat(document.getElementById('pr-vol').value), is_call:document.getElementById('pr-type').value === 'true'
         })
       });
       const d = await res.json();
@@ -592,53 +840,100 @@
       document.getElementById('g-volga').textContent = d.greeks.volga.toFixed(3);
     }
 
+    // ── 07. OMS BLOTTER & ALPACA PAPER ACCOUNT SYNC ──────────────────────────
     async function loadOMS() {
-      const res = await fetch('/api/oms/blotter');
-      const d = await res.json();
+      const [bRes, aRes] = await Promise.all([fetch('/api/oms/blotter'), fetch('/api/oms/alpaca')]);
+      const d = await bRes.json();
+      const a = await aRes.json();
       killSwitchState = d.kill_switch_active;
       const kb = document.getElementById('kill-btn');
-      kb.textContent = killSwitchState ? 'KILL-SWITCH: ACTIVE (TRADING HALTED)' : 'KILL-SWITCH: ARMED (OFF)';
-      kb.className = `px-4 py-2 rounded-lg font-bold text-xs mono ${killSwitchState ? 'bg-rose-500 text-white animate-pulse' : 'bg-slate-800 text-emerald-400 border border-emerald-500/40'}`;
-      document.getElementById('oms-gross').textContent = `$${d.gross_notional.toLocaleString()}`;
-      document.getElementById('oms-net').textContent = `$${d.net_notional.toLocaleString()}`;
+      kb.textContent = killSwitchState ? 'KILL-SWITCH: ACTIVE (HALTED)' : 'KILL-SWITCH: ARMED (OFF)';
+      kb.className = `px-4 py-2 mono text-xs font-bold border ${killSwitchState ? 'bg-[#EA3943] text-white border-[#EA3943]' : 'bg-[#11141B] text-[#16C784] border-[#16C784]/40'}`;
+
+      document.getElementById('alp-status').textContent = a.connected ? `CONNECTED (${a.account_status})` : 'SIMULATED PAPER';
+      document.getElementById('alp-equity').textContent = `$${(a.equity || 0).toLocaleString()}`;
+      document.getElementById('alp-bp').textContent = `$${(a.buying_power || 0).toLocaleString()}`;
+      const pnl = a.day_pnl || 0;
+      document.getElementById('alp-pnl').textContent = `${pnl>=0?'+':''}$${pnl.toLocaleString()}`;
+      document.getElementById('alp-pnl').className = `text-xl font-semibold mt-1 ${pnl>=0?'text-[#16C784]':'text-[#EA3943]'}`;
       document.getElementById('oms-lev').textContent = `${d.gross_leverage}x`;
+
       document.getElementById('oms-body').innerHTML = d.orders.map(o => `
         <tr>
-          <td class="px-3 py-2 text-slate-400">${o.timestamp_utc.slice(11,19)}</td>
-          <td class="px-3 py-2 font-bold text-white">${o.symbol}</td>
-          <td class="px-3 py-2 ${o.side==='BUY'?'text-emerald-400':'text-rose-400'}">${o.side}</td>
+          <td class="px-3 py-2 text-[#7E8594]">${o.timestamp_utc.slice(11,19)}</td>
+          <td class="px-3 py-2 font-semibold text-white">${o.symbol}</td>
+          <td class="px-3 py-2 ${o.side==='BUY'?'text-[#16C784]':'text-[#EA3943]'}">${o.side}</td>
           <td class="px-3 py-2 text-right">${o.quantity}</td>
           <td class="px-3 py-2 text-right">$${o.fill_price}</td>
           <td class="px-3 py-2 text-right">$${o.stop_loss} / $${o.pt2}</td>
-          <td class="px-3 py-2 text-slate-300">${o.algo}</td>
-          <td class="px-3 py-2 font-bold ${o.status==='FILLED'?'text-emerald-400':'text-rose-400'}">${o.status}</td>
-          <td class="px-3 py-2 text-slate-400 font-sans">${o.risk_note}</td>
-        </tr>`).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-500">No orders yet. Click any stock in Tab 1 and press "Send TWAP Order to OMS".</td></tr>';
+          <td class="px-3 py-2 text-[#9CA3AF]">${o.algo}</td>
+          <td class="px-3 py-2 font-semibold ${o.status.includes('REJECT')?'text-[#EA3943]':'text-[#16C784]'}">${o.status}</td>
+          <td class="px-3 py-2 text-[#9CA3AF] font-sans">${o.risk_note}</td>
+        </tr>`).join('') || '<tr><td colspan="9" class="px-4 py-6 text-center text-[#7E8594]">No orders yet. Click any stock in Desk 01 to route a bracket order.</td></tr>';
     }
 
     async function toggleKillSwitch() {
-      await fetch('/api/oms/killswitch', {
-        method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({active: !killSwitchState})
-      });
+      await fetch('/api/oms/killswitch', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({active: !killSwitchState}) });
       loadOMS();
     }
 
-    async function loadMacroTape() {
+    // ── LIVE WEBSOCKET L2 STREAM & MACRO BOOT ────────────────────────────────
+    function renderL2Books(books) {
+      if (!books || !books.length) return;
+      document.getElementById('ws-crypto-tape').innerHTML =
+        `<span class="text-[#D4AF37] tracking-wider">24/7 L2 STREAM</span>` +
+        books.map(b => {
+          const prev = prevCryptoMids[b.pair];
+          const cls = prev != null ? (b.mid > prev ? 'tick-up' : (b.mid < prev ? 'tick-down' : '')) : '';
+          prevCryptoMids[b.pair] = b.mid;
+          return `<span class="px-1.5 py-0.5 ${cls}"><strong class="text-white">${b.pair}</strong> $${b.mid.toLocaleString()} <span class="${b.orderbook_imbalance>=0?'text-[#16C784]':'text-[#EA3943]'}">OBI ${b.orderbook_imbalance>=0?'+':''}${b.orderbook_imbalance}</span></span>`;
+        }).join('');
+
+      document.getElementById('l2-depth-grid').innerHTML = books.map(b => {
+        const bidPct = Math.round(((b.orderbook_imbalance + 1) / 2) * 100);
+        return `
+          <div class="panel p-4 space-y-2">
+            <div class="flex justify-between"><strong class="text-white">${b.pair}</strong><span class="text-[#D4AF37]">${b.exchange}</span></div>
+            <div class="flex justify-between text-[#9CA3AF]"><span>BID $${b.best_bid.toLocaleString()}</span><span>ASK $${b.best_ask.toLocaleString()}</span><span>${b.spread_bps} bps</span></div>
+            <div class="w-full h-2 bg-[#EA3943]/60 overflow-hidden"><div class="h-full bg-[#16C784]" style="width:${bidPct}%"></div></div>
+            <div class="flex justify-between text-[10px]"><span class="text-[#16C784]">BID DEPTH ${b.bid_depth_10}</span><span class="text-white">OBI ${b.orderbook_imbalance}</span><span class="text-[#EA3943]">ASK DEPTH ${b.ask_depth_10}</span></div>
+          </div>`;
+      }).join('');
+    }
+
+    function connectWebSocket() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const ws = new WebSocket(`${proto}//${location.host}/ws/stream`);
+      ws.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg.orderbooks) renderL2Books(msg.orderbooks);
+        } catch (e) {}
+      };
+      ws.onclose = () => setTimeout(connectWebSocket, 5000);
+    }
+
+    async function loadMacroBoot() {
       try {
         const res = await fetch('/api/macro/live');
         const d = await res.json();
         const m = d.macro;
-        document.getElementById('tape-rates').textContent =
-          `SOFR ${m.sofr_pct}% · 2Y ${m.us_2y_pct}% · 10Y ${m.us_10y_pct}% (2s10s ${m.curve_2s10s_bps >= 0 ? '+' : ''}${m.curve_2s10s_bps}bps) · VIX ${m.vix} · HY OAS ${m.hy_oas_pct}%`;
-        const books = (d.crypto_l2 && d.crypto_l2.orderbooks) || [];
-        document.getElementById('tape-crypto').textContent = books.length
-          ? books.map(b => `${b.pair} $${b.mid.toLocaleString()} (OBI ${b.orderbook_imbalance >= 0 ? '+' : ''}${b.orderbook_imbalance})`).join(' · ')
-          : 'Offline';
+        document.getElementById('tape-rates').innerHTML =
+          `<span>SOFR <strong class="text-white">${m.sofr_pct}%</strong></span>` +
+          `<span>2Y <strong class="text-white">${m.us_2y_pct}%</strong></span>` +
+          `<span>10Y <strong class="text-white">${m.us_10y_pct}%</strong></span>` +
+          `<span>2s10s <strong class="text-[#D4AF37]">${m.curve_2s10s_bps>=0?'+':''}${m.curve_2s10s_bps}bp</strong></span>` +
+          `<span>VIX <strong class="text-[#EA3943]">${m.vix}</strong></span>` +
+          `<span>HY OAS <strong class="text-white">${m.hy_oas_pct}%</strong></span>`;
+        if (d.market_status && d.market_status.market) {
+          document.getElementById('market-status-tape').textContent = `US EQUITIES: ${d.market_status.market.toUpperCase()}`;
+        }
+        if (d.crypto_l2 && d.crypto_l2.orderbooks) renderL2Books(d.crypto_l2.orderbooks);
       } catch (e) {}
     }
 
-    loadMacroTape();
+    loadMacroBoot();
+    connectWebSocket();
     loadAlpha();
   </script>
 </body>
