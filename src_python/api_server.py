@@ -155,6 +155,39 @@ def live_macro_and_providers():
     return INSTITUTIONAL_FEEDS.get_provider_overview()
 
 
+@app.get("/api/symbols/search")
+def search_us_market_symbols(q: str = "", limit: int = 15):
+    return INSTITUTIONAL_FEEDS.search_us_symbols(q, limit=min(50, max(1, limit)))
+
+
+class SingleAlphaRequest(BaseModel):
+    symbol: str
+    name: str = ""
+    portfolio_capital: float = Field(1_000_000.0, gt=1000)
+    risk_per_trade_pct: float = Field(1.0, ge=0.1, le=5.0)
+    prefer_live: bool = True
+
+
+@app.post("/api/alpha/analyze")
+def analyze_single_us_stock(req: SingleAlphaRequest):
+    sym = req.symbol.strip().upper()
+    engine = InstitutionalAlphaEngine(prefer_live=req.prefer_live)
+    spec = {
+        "symbol": sym,
+        "name": req.name or f"{sym} (US Listed)",
+        "sector": "US Equity / ETF",
+        "base_price": 150.0,
+        "base_vol": 0.30,
+        "drift": 0.10,
+    }
+    return engine.analyze_symbol(
+        spec,
+        portfolio_capital=req.portfolio_capital,
+        risk_per_trade_pct=req.risk_per_trade_pct,
+        include_news=True,
+    )
+
+
 @app.post("/api/price")
 def compute_option_pricing(req: PricingRequest):
     t0 = time.perf_counter()

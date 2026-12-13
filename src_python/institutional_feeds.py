@@ -319,6 +319,94 @@ class InstitutionalFeedsManager:
             }
         return self._cached("crypto_l2", _load)
 
+    # ── 6. Universal US Stock Market Directory (SEC EDGAR 10,000+ + Finnhub) ─
+    def _load_sec_tickers(self) -> list[dict]:
+        def _load():
+            ua = get_env("GIG_SEC_USER_AGENT", "ArbitrageFree-PINN research@example.com")
+            data = _http_get_json(
+                "https://www.sec.gov/files/company_tickers.json",
+                headers={"User-Agent": ua},
+                timeout=5.0,
+            )
+            items = []
+            # Popular ETFs not listed in SEC corporate issuer filings
+            popular_etfs = [
+                ("SPY", "SPDR S&P 500 ETF Trust"), ("QQQ", "Invesco QQQ Trust"),
+                ("IWM", "iShares Russell 2000 ETF"), ("DIA", "SPDR Dow Jones Industrial Average ETF"),
+                ("TLT", "iShares 20+ Year Treasury Bond ETF"), ("GLD", "SPDR Gold Shares"),
+                ("SLV", "iShares Silver Trust"), ("USO", "United States Oil Fund"),
+                ("XLF", "Financial Select Sector SPDR"), ("XLK", "Technology Select Sector SPDR"),
+                ("XLE", "Energy Select Sector SPDR"), ("XLV", "Health Care Select Sector SPDR"),
+                ("SMH", "VanEck Semiconductor ETF"), ("SOXX", "iShares Semiconductor ETF"),
+                ("ARKK", "ARK Innovation ETF"), ("VOO", "Vanguard S&P 500 ETF"),
+                ("VTI", "Vanguard Total Stock Market ETF"), ("TQQQ", "ProShares UltraPro QQQ"),
+                ("SQQQ", "ProShares UltraPro Short QQQ"), ("IBIT", "iShares Bitcoin Trust ETF"),
+                ("HYG", "iShares iBoxx High Yield Corporate Bond ETF"), ("EEM", "iShares MSCI Emerging Markets ETF"),
+            ]
+            seen = set()
+            for sym, name in popular_etfs:
+                items.append({"symbol": sym, "name": name, "type": "ETF"})
+                seen.add(sym)
+
+            if isinstance(data, dict):
+                for entry in data.values():
+                    sym = str(entry.get("ticker", "")).upper().strip()
+                    name = str(entry.get("title", "")).strip()
+                    if sym and sym not in seen:
+                        items.append({"symbol": sym, "name": name, "type": "US Equity"})
+                        seen.add(sym)
+            return items
+
+        # Cache SEC directory for 24 hours
+        entry = self._cache.get("sec_us_directory")
+        if entry is not None and (time.time() - entry[0]) < 86400:
+            return entry[1]
+        val = _load()
+        self._cache["sec_us_directory"] = (time.time(), val)
+        return val
+
+    def search_us_symbols(self, query: str, limit: int = 15) -> dict:
+        q = query.strip().upper()
+        directory = self._load_sec_tickers()
+        if not q:
+            return {"query": "", "total_universe": len(directory), "results": directory[:limit]}
+
+        exact = []
+        prefix = []
+        contains = []
+        for item in directory:
+            sym = item["symbol"]
+            name_u = item["name"].upper()
+            if sym == q:
+                exact.append(item)
+            elif sym.startswith(q):
+                prefix.append(item)
+            elif q in sym or q in name_u:
+                contains.append(item)
+            if len(exact) + len(prefix) >= limit * 2:
+                break
+
+        results = (exact + prefix + contains)[:limit]
+
+        # Supplement via live Finnhub symbol lookup if few matches
+        if len(results) < 5:
+            fh_key = get_env("FINNHUB_API_KEY")
+            if fh_key:
+                fh = _http_get_json(
+                    f"https://finnhub.io/api/v1/search?q={urllib.parse.quote(q)}&token={fh_key}",
+                    timeout=3.0,
+                )
+                seen = {r["symbol"] for r in results}
+                for r in (fh or {}).get("result", []):
+                    sym = str(r.get("symbol", "")).upper()
+                    if sym and "." not in sym and ":" not in sym and sym not in seen:
+                        results.append({"symbol": sym, "name": r.get("description", sym), "type": r.get("type", "US")})
+                        seen.add(sym)
+                        if len(results) >= limit:
+                            break
+
+        return {"query": q, "total_universe": len(directory), "results": results[:limit]}
+
     def get_provider_overview(self) -> dict:
         return {
             "configured_keys": provider_key_status(),

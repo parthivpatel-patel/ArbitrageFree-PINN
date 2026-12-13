@@ -85,6 +85,22 @@
         </div>
       </div>
 
+      <!-- Universal US Market Ticker Search (All 10,000+ NYSE/NASDAQ/AMEX Stocks & ETFs) -->
+      <div class="glass rounded-xl p-3.5 flex flex-wrap items-center gap-3 relative z-30">
+        <span class="text-xs font-semibold uppercase tracking-wider text-sky-400 mono">ALL US STOCKS:</span>
+        <div class="relative flex-1 min-w-[240px]">
+          <input id="alpha-us-search" type="text" autocomplete="off"
+            placeholder="Search ANY US stock or ETF (e.g., PLTR, GS, COIN, NFLX, UNH, SMCI, IWM, ARM)..."
+            oninput="handleSymbolSearch('alpha-us-search', 'alpha-us-dropdown', selectAlphaCustomSymbol)"
+            onkeydown="if(event.key==='Enter'){analyzeCustomAlpha();}"
+            class="w-full bg-slate-900/95 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-1.5 text-xs mono text-white outline-none" />
+          <div id="alpha-us-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-h-60 overflow-y-auto z-50 divide-y divide-slate-800/80 text-xs"></div>
+        </div>
+        <button id="alpha-custom-btn" onclick="analyzeCustomAlpha()" class="px-4 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-slate-950 font-bold text-xs whitespace-nowrap">
+          Analyze Any US Stock (SL / PT)
+        </button>
+      </div>
+
       <div id="alpha-cards" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
 
       <div id="alpha-detail" class="hidden glass rounded-2xl p-5 border-sky-500/40">
@@ -129,15 +145,20 @@
 
     <!-- ==================== 2. LIVE DUPIRE PINN & VOL ARB SCANNER ==================== -->
     <section id="panel-scanner" class="hidden space-y-6">
-      <div class="glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div class="flex items-center gap-3">
-          <label class="text-slate-400">Live Options Chain Ticker:</label>
-          <select id="scan-sym" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 mono text-white">
-            <option>SPY</option><option>QQQ</option><option>NVDA</option><option>AAPL</option><option>TSLA</option><option>MSFT</option>
-          </select>
-          <button id="scan-btn" onclick="runLiveScanner()" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold">Calibrate Live Chain & Scan Arb</button>
+      <div class="glass rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs relative z-30">
+        <div class="flex flex-wrap items-center gap-3 flex-1">
+          <label class="text-slate-400 whitespace-nowrap">Any US Options Ticker:</label>
+          <div class="relative w-64">
+            <input id="scan-sym" type="text" value="SPY" autocomplete="off"
+              placeholder="Type any US ticker (PLTR, GS, QQQ...)"
+              oninput="handleSymbolSearch('scan-sym', 'scan-us-dropdown', selectScannerSymbol)"
+              onkeydown="if(event.key==='Enter'){document.getElementById('scan-us-dropdown').classList.add('hidden'); runLiveScanner();}"
+              class="w-full bg-slate-900 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-1.5 mono text-white uppercase outline-none" />
+            <div id="scan-us-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-slate-900 border border-slate-700 rounded-lg shadow-2xl max-h-60 overflow-y-auto z-50 divide-y divide-slate-800/80 text-xs"></div>
+          </div>
+          <button id="scan-btn" onclick="runLiveScanner()" class="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold whitespace-nowrap">Calibrate Live Chain & Scan Arb</button>
         </div>
-        <div id="scan-meta" class="mono text-slate-300">Click to calibrate Arbitrage-Free PINN on live options chain</div>
+        <div id="scan-meta" class="mono text-slate-300">Search any of 10,000+ US-listed stocks & ETFs</div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -398,20 +419,90 @@
       }], {paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{color:'#94a3b8',size:10},margin:{t:4,b:18,l:58,r:10},xaxis:{range:[-2.6,2.6]}}, {displayModeBar:false,responsive:true});
     }
 
-    async function runLiveScanner() {
-      const btn = document.getElementById('scan-btn'); btn.textContent = 'Calibrating Live Chain...'; btn.disabled = true;
+    let _searchTimer = null;
+    function handleSymbolSearch(inputId, dropdownId, onSelectFn) {
+      clearTimeout(_searchTimer);
+      const q = document.getElementById(inputId).value.trim();
+      const dd = document.getElementById(dropdownId);
+      if (!q) { dd.classList.add('hidden'); return; }
+      _searchTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`/api/symbols/search?q=${encodeURIComponent(q)}&limit=12`);
+          const data = await res.json();
+          if (!data.results || data.results.length === 0) { dd.classList.add('hidden'); return; }
+          dd.innerHTML = data.results.map(item => `
+            <div onclick="${onSelectFn.name}('${item.symbol}', '${item.name.replace(/'/g, '')}')"
+                 class="px-3 py-2 hover:bg-sky-500/20 cursor-pointer flex items-center justify-between gap-2">
+              <div><strong class="text-white mono">${item.symbol}</strong> <span class="text-slate-400 ml-1.5">${item.name}</span></div>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 mono">${item.type}</span>
+            </div>`).join('');
+          dd.classList.remove('hidden');
+        } catch (e) { dd.classList.add('hidden'); }
+      }, 160);
+    }
+
+    let _selectedAlphaName = '';
+    function selectAlphaCustomSymbol(sym, name) {
+      document.getElementById('alpha-us-search').value = sym;
+      _selectedAlphaName = name;
+      document.getElementById('alpha-us-dropdown').classList.add('hidden');
+      analyzeCustomAlpha();
+    }
+
+    function selectScannerSymbol(sym) {
+      document.getElementById('scan-sym').value = sym;
+      document.getElementById('scan-us-dropdown').classList.add('hidden');
+      runLiveScanner();
+    }
+
+    async function analyzeCustomAlpha() {
+      const sym = document.getElementById('alpha-us-search').value.trim().toUpperCase();
+      if (!sym) return;
+      document.getElementById('alpha-us-dropdown').classList.add('hidden');
+      const btn = document.getElementById('alpha-custom-btn');
+      btn.textContent = `Analyzing ${sym}...`; btn.disabled = true;
       try {
-        const sym = document.getElementById('scan-sym').value;
+        const cap = parseFloat(document.getElementById('alpha-capital').value) || 1000000;
+        const risk = parseFloat(document.getElementById('alpha-risk').value) || 1.0;
+        const res = await fetch('/api/alpha/analyze', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ symbol: sym, name: _selectedAlphaName, portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true })
+        });
+        if (!res.ok) throw new Error('Failed to fetch ticker');
+        const sig = await res.json();
+        if (!alphaCache) alphaCache = { signals: [], summary: {}, data_sources: [sig.data_source] };
+        alphaCache.signals = [sig, ...alphaCache.signals.filter(x => x.symbol !== sig.symbol)];
+        renderAlphaViews();
+        openDetail(sig.symbol);
+      } catch (e) {
+        alert(`Could not analyze ${sym}: ${e.message}`);
+      } finally {
+        btn.textContent = 'Analyze Any US Stock (SL / PT)'; btn.disabled = false;
+        _selectedAlphaName = '';
+      }
+    }
+
+    async function runLiveScanner() {
+      const btn = document.getElementById('scan-btn');
+      const sym = (document.getElementById('scan-sym').value || 'SPY').trim().toUpperCase();
+      document.getElementById('scan-sym').value = sym;
+      btn.textContent = `Calibrating ${sym}...`; btn.disabled = true;
+      document.getElementById('scan-meta').textContent = `Fetching live ${sym} options chain & training Arbitrage-Free PINN...`;
+      try {
         const res = await fetch('/api/scanner/live-chain', {
           method:'POST', headers:{'Content-Type':'application/json'},
-          body: JSON.stringify({symbol: sym, epochs: 100, prefer_live: true})
+          body: JSON.stringify({symbol: sym, epochs: 60, prefer_live: true})
         });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const d = await res.json();
-        document.getElementById('scan-meta').textContent = `${d.symbol} ($${d.spot}) · ${d.chain_source} · ${d.total_contracts} contracts · RMSE $${d.pinn_rmse} · CalViol=${d.audit.calendar_violations} ButViol=${d.audit.butterfly_violations}`;
+        document.getElementById('scan-meta').textContent = `${d.symbol} ($${d.spot}) · ${d.chain_source} · ${d.total_contracts} contracts · RMSE $${d.pinn_rmse} · CalViol=${d.audit.calendar_violations} ButViol=${d.audit.butterfly_violations} · ${d.elapsed_ms}ms`;
         Plotly.newPlot('dupire-3d-chart', [{
           z: d.dupire_surface.local_vol_pct, x: d.dupire_surface.strikes, y: d.dupire_surface.maturities,
-          type: 'surface', colorscale: 'Plasma', colorbar: {title:'LocVol %'}
-        }], {paper_bgcolor:'rgba(0,0,0,0)', font:{color:'#cbd5e1'}, margin:{l:0,r:0,b:0,t:10}}, {responsive:true});
+          type: 'surface', colorscale: 'Plasma', colorbar: {title:'LocVol %', titlefont:{color:'#cbd5e1'}, tickfont:{color:'#94a3b8'}}
+        }], {
+          paper_bgcolor:'rgba(0,0,0,0)', font:{color:'#cbd5e1'}, margin:{l:0,r:0,b:0,t:10},
+          scene:{ xaxis:{title:'Strike ($)',gridcolor:'#1e293b'}, yaxis:{title:'Maturity (Yrs)',gridcolor:'#1e293b'}, zaxis:{title:'Local Vol (%)',gridcolor:'#1e293b'} }
+        }, {responsive:true});
         document.getElementById('scanner-opp-body').innerHTML = d.opportunities.map(o => `
           <tr>
             <td class="py-2 text-white">${o.expiry} $${o.strike}C</td>
@@ -419,7 +510,9 @@
             <td class="py-2 text-right text-sky-300">$${o.pinn_fair}</td>
             <td class="py-2 text-right font-bold text-amber-300">+$${o.dollar_edge}</td>
             <td class="py-2 text-right font-bold ${o.signal.includes('BUY')?'text-emerald-400':'text-rose-400'}">${o.signal.includes('BUY')?'BUY VOL':'SELL VOL'}</td>
-          </tr>`).join('');
+          </tr>`).join('') || '<tr><td colspan="5" class="py-4 text-center text-slate-400">No mispricings outside bid/ask spread.</td></tr>';
+      } catch (err) {
+        document.getElementById('scan-meta').textContent = `Error calibrating ${sym}: ${err.message}. Try another liquid US ticker.`;
       } finally { btn.textContent = 'Calibrate Live Chain & Scan Arb'; btn.disabled = false; }
     }
 

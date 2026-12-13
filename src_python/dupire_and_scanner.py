@@ -11,7 +11,7 @@ from src_python.live_market_data import MARKET_DATA_HUB
 
 def calibrate_live_chain_and_scan(
     symbol: str = "SPY",
-    epochs: int = 120,
+    epochs: int = 60,
     prefer_live: bool = True,
 ) -> dict:
     """
@@ -23,7 +23,7 @@ def calibrate_live_chain_and_scan(
     """
     t0 = time.perf_counter()
     MARKET_DATA_HUB.prefer_live = prefer_live
-    chain = MARKET_DATA_HUB.get_options_chain(symbol, max_expiries=4)
+    chain = MARKET_DATA_HUB.get_options_chain(symbol, max_expiries=3)
     contracts = chain["contracts"]
     spot = float(chain["spot"])
     rate = float(chain["rate"])
@@ -37,7 +37,7 @@ def calibrate_live_chain_and_scan(
     mids_t = torch.tensor(mids_np).unsqueeze(-1)
 
     torch.manual_seed(42)
-    model = OptionPricingPINN(hidden_dim=64, num_layers=4, default_spot=spot, default_rate=rate)
+    model = OptionPricingPINN(hidden_dim=48, num_layers=3, default_spot=spot, default_rate=rate)
     criterion = ArbitrageFreePINNLoss(lambda_data=1.0, lambda_calendar=25.0, lambda_butterfly=60.0, lambda_monotonicity=15.0)
     optimizer = optim.AdamW(model.parameters(), lr=1e-2, weight_decay=1e-4)
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-4)
