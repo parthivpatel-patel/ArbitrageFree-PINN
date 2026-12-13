@@ -1223,16 +1223,8 @@
         const [jRes, aRes] = await Promise.all([fetch('/api/oms/journal'), fetch('/api/autopilot/status')]);
         const j = await jRes.json();
         const a = await aRes.json();
-        document.getElementById('journal-.textContent = 'Dispatch Briefing'; btn.disabled = false; }
-    }
-
-    loadMacroBoot();
-    connectWebSocket();
-    loadAlpha();
-  </script>
-</body>
-</html>
-').innerHTML = (j.trades || []).slice(0, 10).map(t => `
+        document.getElementById('journal-meta').textContent = `${j.source} · ${j.total_filled_orders} fills · Avg Slip ${j.avg_abs_slippage_bps} bps`;
+        document.getElementById('journal-body').innerHTML = (j.trades || []).slice(0, 10).map(t => `
           <tr>
             <td class="py-1.5 text-[#7E8594]">${String(t.timestamp).slice(5,16)}</td>
             <td class="py-1.5 font-semibold text-white">${t.symbol}</td>
