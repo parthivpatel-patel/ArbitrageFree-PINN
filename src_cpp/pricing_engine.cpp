@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <complex>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -394,6 +395,73 @@ public:
         return (alpha / (FK_pow * denom_factor)) * z_over_xz * (1.0 + (corr1 + corr2 + corr3) * T);
     }
 
+    // Rough Bergomi (Bayer, Friz, Gatheral 2016) Monte Carlo Call Pricer with Hurst H ~ 0.1
+    // Uses Riemann-Liouville fractional kernel + antithetic variates for explosive short-dated skew.
+    double rough_bergomi_call(
+        double S, double K, double T, double r,
+        double xi0 = 0.04, double eta = 1.9, double rho = -0.75, double H = 0.10,
+        int n_paths = 6000, int n_steps = 32
+    ) const {
+        if (T <= 0.0) return std::max(0.0, S - K);
+        const double dt = T / static_cast<double>(n_steps);
+        const double sqrt_dt = std::sqrt(dt);
+        const double rho_perp = std::sqrt(std::max(0.0, 1.0 - rho * rho));
+        const double alpha = H - 0.5;
+        const double scale_H = std::sqrt(2.0 * H);
+
+        // Precompute Riemann-Liouville fractional kernel weights & exact discrete variance
+        std::vector<double> kernel(n_steps), var_wh(n_steps);
+        double cum_k2 = 0.0;
+        for (int k = 0; k < n_steps; ++k) {
+            double t_lag = (static_cast<double>(k) + 0.5) * dt;
+            kernel[k] = scale_H * std::pow(t_lag, alpha);
+            cum_k2 += kernel[k] * kernel[k] * dt;
+            var_wh[k] = cum_k2;
+        }
+
+        std::mt19937_64 rng(42);
+        std::normal_distribution<double> norm(0.0, 1.0);
+        auto next_norm = [&]() -> double { return norm(rng); };
+
+        std::vector<double> dW_v(n_steps);
+        double payoff_sum = 0.0;
+        const int half_paths = std::max(1, n_paths / 2);
+
+        for (int p = 0; p < half_paths; ++p) {
+            double logS_pos = std::log(S);
+            double logS_neg = std::log(S);
+            for (int i = 0; i < n_steps; ++i) {
+                // Strictly F_{t_i}-adapted variance (Ito left-point rule: j < i)
+                double v_pos = xi0;
+                double v_neg = xi0;
+                if (i > 0) {
+                    double W_H = 0.0;
+                    for (int j = 0; j < i; ++j) {
+                        W_H += kernel[i - 1 - j] * dW_v[j];
+                    }
+                    double t_cur = static_cast<double>(i) * dt;
+                    double target_var = std::pow(t_cur, 2.0 * H);
+                    double W_scaled = W_H * std::sqrt(target_var / std::max(var_wh[i - 1], 1e-12));
+                    double wick = 0.5 * eta * eta * target_var;
+                    v_pos = std::clamp(xi0 * std::exp(eta * W_scaled - wick), 1e-5, 25.0);
+                    v_neg = std::clamp(xi0 * std::exp(-eta * W_scaled - wick), 1e-5, 25.0);
+                }
+
+                double z1 = next_norm();
+                double z2 = next_norm();
+                dW_v[i] = z1 * sqrt_dt;
+
+                double dB_pos = (rho * z1 + rho_perp * z2) * sqrt_dt;
+                double dB_neg = -dB_pos;
+
+                logS_pos += (r - 0.5 * v_pos) * dt + std::sqrt(v_pos) * dB_pos;
+                logS_neg += (r - 0.5 * v_neg) * dt + std::sqrt(v_neg) * dB_neg;
+            }
+            payoff_sum += std::max(0.0, std::exp(logS_pos) - K) + std::max(0.0, std::exp(logS_neg) - K);
+        }
+        return std::exp(-r * T) * (payoff_sum / static_cast<double>(2 * half_paths));
+    }
+
     // Static No-Arbitrage Auditor on a 2D call price grid [n_maturities x n_strikes]
     ArbitrageAuditResult audit_surface_arbitrage(
         const std::vector<double>& strikes,
@@ -501,6 +569,10 @@ PYBIND11_MODULE(quant_math, m) {
         .def("sabr_implied_vol", &AnalyticalPricingEngine::sabr_implied_vol,
              py::arg("F"), py::arg("K"), py::arg("T"),
              py::arg("alpha"), py::arg("beta"), py::arg("rho"), py::arg("nu"))
+        .def("rough_bergomi_call", &AnalyticalPricingEngine::rough_bergomi_call,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"),
+             py::arg("xi0") = 0.04, py::arg("eta") = 1.9, py::arg("rho") = -0.75, py::arg("H") = 0.10,
+             py::arg("n_paths") = 6000, py::arg("n_steps") = 32)
         .def("audit_surface_arbitrage", &AnalyticalPricingEngine::audit_surface_arbitrage,
              py::arg("strikes"), py::arg("maturities"), py::arg("call_prices"), py::arg("tol") = 1e-6);
 }

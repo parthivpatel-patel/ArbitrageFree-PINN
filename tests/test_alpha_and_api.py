@@ -185,3 +185,39 @@ def test_autopilot_safe_dry_run():
     assert ap.armed is False
     res = ap.run_cycle(dry_run=True, prefer_live=False)
     assert res["mode"] == "DRY_RUN_PREVIEW"
+
+
+def test_rmt_almgren_tail_pdf_and_rough_bergomi():
+    from src_python.econophysics_and_control import (
+        compute_almgren_chriss_schedule,
+        compute_breeden_litzenberger_tail_pdf,
+        compute_rmt_marchenko_pastur_and_mst,
+    )
+    rmt = compute_rmt_marchenko_pastur_and_mst(prefer_live=False)
+    assert rmt["lambda_plus"] > rmt["lambda_minus"]
+    assert len(rmt["contagion_hubs"]) == 5
+
+    ac = compute_almgren_chriss_schedule(total_shares=50000, spot=150.0)
+    assert ac["ac_inventory"][0] == 50000
+    assert ac["ac_inventory"][-1] == 0
+
+    pdf = compute_breeden_litzenberger_tail_pdf(spot=100.0, maturity=0.25)
+    assert pdf["rough_bergomi_atm_call"] > 2.0
+    assert pdf["arbitrage_free"] is True
+
+
+def test_hmm_conformal_and_deep_hedging():
+    from src_python.hmm_conformal_deephedge import (
+        compute_conformal_sl_pt,
+        fit_3state_gaussian_hmm,
+        run_deep_hedging_cvar_benchmark,
+    )
+    hmm = fit_3state_gaussian_hmm("SPY", prefer_live=False)
+    assert abs(sum(hmm["posterior_probs_pct"].values()) - 100.0) < 0.5
+
+    conf = compute_conformal_sl_pt("NVDA", prefer_live=False)
+    assert conf["conformal_95_low"] <= conf["conformal_90_low"] < conf["conformal_90_high"] <= conf["conformal_95_high"]
+
+    dh = run_deep_hedging_cvar_benchmark(epochs=25)
+    assert dh["deep_hedge_cvar_95"] > 0.0
+    assert dh["bs_cvar_95"] > 0.0

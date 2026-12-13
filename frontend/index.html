@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v6.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v7.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -139,6 +139,9 @@
       </button>
       <button onclick="switchTab('oms')" id="nav-oms" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#7E8594]">09</span><span>OMS, Watchlists &amp; Alerts</span>
+      </button>
+      <button onclick="switchTab('frontier')" id="nav-frontier" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">10</span><span>Frontier Physics &amp; AI</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -573,6 +576,60 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 10. FRONTIER PHYSICS, ECONOPHYSICS & AI LAB ==================== -->
+      <section id="panel-frontier" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel / CFM / J.P. Morgan AI Research Lab</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Random Matrix Theory, 3-State HMM, Conformal SL/PT, Almgren-Chriss &amp; Deep Hedging</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="fr-sym" type="text" value="SPY" class="w-24 panel-inset px-2.5 py-1.5 mono uppercase text-white" />
+            <button id="fr-btn" onclick="loadFrontierLab()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Frontier Suite</button>
+          </div>
+        </div>
+
+        <!-- TOP KPI STRIP: HMM REGIME + CONFORMAL 95% + DEEP HEDGING + ROUGH BERGOMI -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">3-STATE GAUSSIAN HMM</div>
+            <div id="fr-hmm-state" class="text-sm font-semibold text-[#D4AF37] mt-1.5">--</div>
+            <div id="fr-hmm-probs" class="text-[10px] text-[#9CA3AF] mt-1">P(Calm/Trans/Crisis): --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">CONFORMAL 90% / 95% BAND</div>
+            <div id="fr-conf-90" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="fr-conf-95" class="text-[10px] text-[#16C784] mt-0.5">95% Guaranteed SL/PT: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">DEEP HEDGING CVaR (PyTorch)</div>
+            <div id="fr-dh-cvar" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="fr-dh-cost" class="text-[10px] text-[#9CA3AF] mt-0.5">vs. Classical BS Delta</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PINN TAIL CRASH &amp; rBERGOMI</div>
+            <div id="fr-tail-prob" class="text-base font-semibold text-[#EA3943] mt-1">--</div>
+            <div id="fr-rb-call" class="text-[10px] text-[#D4AF37] mt-0.5">Rough Vol H=0.10: --</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Marchenko-Pastur RMT Eigenvalue Spectrum</span><span id="fr-rmt-meta" class="text-[#7E8594]">--</span></div>
+            <div id="fr-rmt-chart" class="h-64 w-full"></div>
+          </div>
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Almgren-Chriss Optimal Execution vs. TWAP</span><span id="fr-ac-meta" class="text-[#7E8594]">--</span></div>
+            <div id="fr-ac-chart" class="h-64 w-full"></div>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-1">
+          <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Breeden-Litzenberger Risk-Neutral Density p(K) = e^{rT} ∂²C/∂K² (Fourier-PINN)</span><span id="fr-pdf-meta" class="text-[#7E8594]">--</span></div>
+          <div id="fr-pdf-chart" class="h-60 w-full"></div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -653,7 +710,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms'].forEach(t => {
+      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -665,6 +722,7 @@
       if (name === 'portfolio' && !window._poLoaded) { window._poLoaded = true; runOptimizer(); }
       if (name === 'pricer' && !window._prLoaded) { window._prLoaded = true; runPricer(); }
       if (name === 'oms') { loadOMS(); loadWatchlists(); loadJournalAndAutopilot(); }
+      if (name === 'frontier' && !window._frLoaded) { window._frLoaded = true; loadFrontierLab(); }
     }
 
     function actionStyle(a) {
@@ -1267,6 +1325,71 @@
       log.textContent = lines.join('\n');
       loadOMS();
       loadJournalAndAutopilot();
+    }
+
+    // ── 10. FRONTIER PHYSICS, ECONOPHYSICS & AI LAB ──────────────────────────
+    async function loadFrontierLab() {
+      const btn = document.getElementById('fr-btn');
+      const sym = (document.getElementById('fr-sym').value || 'SPY').trim().toUpperCase();
+      document.getElementById('fr-sym').value = sym;
+      btn.textContent = 'Computing...'; btn.disabled = true;
+      try {
+        const [hmmRes, confRes, rmtRes, acRes, pdfRes, dhRes] = await Promise.all([
+          fetch(`/api/frontier/hmm/${sym}`),
+          fetch(`/api/frontier/conformal/${sym}`),
+          fetch('/api/frontier/rmt'),
+          fetch('/api/frontier/almgren-chriss', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({total_shares:50000, spot:150, daily_vol:0.022, risk_aversion_lambda:2e-6}) }),
+          fetch('/api/frontier/tail-pdf?spot=100&maturity=0.25'),
+          fetch('/api/frontier/deep-hedging?tx_cost_bps=10')
+        ]);
+        const [hmm, conf, rmt, ac, pdf, dh] = await Promise.all([hmmRes.json(), confRes.json(), rmtRes.json(), acRes.json(), pdfRes.json(), dhRes.json()]);
+
+        document.getElementById('fr-hmm-state').textContent = `${sym}: ${hmm.current_regime.replaceAll('_', ' ')}`;
+        const pp = hmm.posterior_probs_pct;
+        document.getElementById('fr-hmm-probs').textContent = `Calm ${pp.CALM_EXPANSION}% · Trans ${pp.CHOPPY_TRANSITION}% · Crisis ${pp.VOLATILITY_CRISIS}%`;
+
+        document.getElementById('fr-conf-90').textContent = `$${conf.conformal_90_low} – $${conf.conformal_90_high}`;
+        document.getElementById('fr-conf-95').textContent = `95% Band: $${conf.conformal_95_low} – $${conf.conformal_95_high} (±${conf.radius_95_pct}%)`;
+
+        document.getElementById('fr-dh-cvar').textContent = `CVaR ${dh.deep_hedge_cvar_95} (${dh.cvar_improvement_pct>=0?'+':''}${dh.cvar_improvement_pct}% vs BS)`;
+        document.getElementById('fr-dh-cost').textContent = `Tx Cost Savings: ${dh.tx_cost_savings_pct}% (${dh.tx_cost_bps}bps)`;
+
+        document.getElementById('fr-tail-prob').textContent = `P(Drop>5%)=${pdf.prob_drop_5pct}% · P(Drop>10%)=${pdf.prob_drop_10pct}%`;
+        document.getElementById('fr-rb-call').textContent = `rBergomi (H=0.10): $${pdf.rough_bergomi_atm_call} vs BS $${pdf.bs_atm_call}`;
+
+        const hubs = (rmt.contagion_hubs || []).slice(0,3).map(h=>`${h.symbol}(${h.degree})`).join(', ');
+        document.getElementById('fr-rmt-meta').textContent = `λ+=${rmt.lambda_plus} · ${rmt.signal_eigenmodes} Signal / ${rmt.noise_eigenmodes} Noise · Hubs: ${hubs}`;
+        Plotly.newPlot('fr-rmt-chart', [
+          { x: rmt.raw_eigenvalues.map((_,i)=>`λ${i+1}`), y: rmt.raw_eigenvalues, name: 'Empirical', type: 'bar', marker: { color: '#60A5FA' } },
+          { x: rmt.denoised_eigenvalues.map((_,i)=>`λ${i+1}`), y: rmt.denoised_eigenvalues, name: 'RMT Denoised', type: 'scatter', mode: 'lines+markers', line: { color: '#D4AF37', width: 2 } }
+        ], {
+          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+          margin:{t:10,b:30,l:38,r:10}, legend:{orientation:'h',y:1.15},
+          shapes:[{type:'line',x0:0,x1:1,xref:'paper',y0:rmt.lambda_plus,y1:rmt.lambda_plus,line:{color:'#EA3943',dash:'dot',width:1.5}}],
+          xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029'}
+        }, {displayModeBar:false,responsive:true});
+
+        document.getElementById('fr-ac-meta').textContent = `κ=${ac.urgency_kappa} · Risk Reduction: ${ac.inventory_risk_reduction_pct}% vs TWAP`;
+        Plotly.newPlot('fr-ac-chart', [
+          { x: ac.time_labels, y: ac.ac_inventory, name: 'Almgren-Chriss Optimal', type: 'scatter', mode: 'lines+markers', line: { color: '#16C784', width: 2.5 } },
+          { x: ac.time_labels, y: ac.twap_inventory, name: 'Naive Linear TWAP', type: 'scatter', mode: 'lines', line: { color: '#7E8594', dash: 'dot', width: 1.5 } }
+        ], {
+          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+          margin:{t:10,b:30,l:52,r:10}, legend:{orientation:'h',y:1.15},
+          xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029',title:'Remaining Shares'}
+        }, {displayModeBar:false,responsive:true});
+
+        document.getElementById('fr-pdf-meta').textContent = `Fourier-PINN RMSE $${pdf.pinn_rmse} · Arb-Free=${pdf.arbitrage_free} · P(Rally>5%)=${pdf.prob_rally_5pct}%`;
+        Plotly.newPlot('fr-pdf-chart', [{
+          x: pdf.strikes, y: pdf.density, type: 'scatter', mode: 'lines', fill: 'tozeroy',
+          line: { color: '#D4AF37', width: 2.5 }, fillcolor: 'rgba(212,175,55,0.12)'
+        }], {
+          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+          margin:{t:10,b:32,l:48,r:15},
+          shapes:[{type:'line',x0:pdf.spot,x1:pdf.spot,y0:0,y1:1,yref:'paper',line:{color:'#F2F1EC',dash:'dot',width:1.5}}],
+          xaxis:{title:'Terminal Price K ($)',gridcolor:'#1C2029'}, yaxis:{title:'Density p(K)',gridcolor:'#1C2029'}
+        }, {displayModeBar:false,responsive:true});
+      } finally { btn.textContent = 'Run Frontier Suite'; btn.disabled = false; }
     }
 
     loadMacroBoot();

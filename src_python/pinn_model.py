@@ -34,15 +34,18 @@ class OptionPricingPINN(nn.Module):
         self.default_spot = float(default_spot)
         self.default_rate = float(default_rate)
 
+        # Deterministic low-frequency Fourier feature basis (eliminates ATM spectral bias without wing ripples)
+        g = torch.Generator().manual_seed(1337)
+        self.register_buffer("fourier_B", torch.randn(4, 16, generator=g) * 0.25)
+
         self.input_proj = nn.Sequential(
-            nn.Linear(4, hidden_dim),
+            nn.Linear(4 + 32, hidden_dim),
             nn.SiLU(),
         )
         num_blocks = max(1, (num_layers - 2))
         self.blocks = nn.ModuleList([ResidualBlock(hidden_dim) for _ in range(num_blocks)])
         self.output_head = nn.Linear(hidden_dim, 1)
 
-        # Xavier initialization for smooth gradient flow
         for m in self.modules():
             if isinstance(m, nn.Linear):
                 nn.init.xavier_uniform_(m.weight)
@@ -69,7 +72,6 @@ class OptionPricingPINN(nn.Module):
         else:
             rate_t = rate
 
-        # Scale-invariant dimensionless features
         safe_spot = torch.clamp(spot_t, min=1e-6)
         safe_strike = torch.clamp(strike, min=1e-6)
         safe_T = torch.clamp(maturity, min=1e-6)
@@ -78,7 +80,10 @@ class OptionPricingPINN(nn.Module):
         log_moneyness = torch.log(moneyness)
         sqrt_T = torch.sqrt(safe_T)
 
-        features = torch.cat([moneyness, log_moneyness, safe_T, sqrt_T], dim=-1)
+        base = torch.cat([moneyness, log_moneyness, safe_T, sqrt_T], dim=-1)
+        proj = base @ self.fourier_B
+        features = torch.cat([base, 0.25 * torch.sin(proj), 0.25 * torch.cos(proj)], dim=-1)
+
         h = self.input_proj(features)
         for block in self.blocks:
             h = block(h)

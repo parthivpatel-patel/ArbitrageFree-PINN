@@ -13,9 +13,19 @@ from pydantic import BaseModel, Field
 import quant_math
 from src_python.alpha_engine import InstitutionalAlphaEngine
 from src_python.dupire_and_scanner import calibrate_live_chain_and_scan
+from src_python.econophysics_and_control import (
+    compute_almgren_chriss_schedule,
+    compute_breeden_litzenberger_tail_pdf,
+    compute_rmt_marchenko_pastur_and_mst,
+)
 from src_python.fundamentals_and_ml import get_candlestick_and_ridge_alpha, get_fundamentals_and_sec_filings
 from src_python.gex_and_payoff import compute_dealer_gex_and_skew, compute_strategy_payoff_heatmap
 from src_python.historical_backtest import InstitutionalBacktester
+from src_python.hmm_conformal_deephedge import (
+    compute_conformal_sl_pt,
+    fit_3state_gaussian_hmm,
+    run_deep_hedging_cvar_benchmark,
+)
 from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
 from src_python.macro_regime_ensemble import evaluate_macro_regime_gate, run_macro_gated_5d_ensemble
 from src_python.neural_greeks import NeuralGreeksCalculator
@@ -518,6 +528,48 @@ def run_autopilot(req: AutopilotRunRequest):
     return AUTOPILOT_ENGINE.run_cycle(
         dry_run=req.dry_run, prefer_live=req.prefer_live, webhook_url=req.webhook_url
     )
+
+
+@app.get("/api/frontier/rmt")
+def get_frontier_rmt(prefer_live: bool = True):
+    return compute_rmt_marchenko_pastur_and_mst(prefer_live=prefer_live)
+
+
+@app.get("/api/frontier/hmm/{symbol}")
+def get_frontier_hmm(symbol: str, prefer_live: bool = True):
+    return fit_3state_gaussian_hmm(symbol=symbol, prefer_live=prefer_live)
+
+
+@app.get("/api/frontier/conformal/{symbol}")
+def get_frontier_conformal(symbol: str, prefer_live: bool = True):
+    return compute_conformal_sl_pt(symbol=symbol, prefer_live=prefer_live)
+
+
+class AlmgrenChrissRequest(BaseModel):
+    total_shares: int = Field(50000, ge=100)
+    spot: float = Field(150.0, gt=0)
+    daily_vol: float = Field(0.022, gt=0.001, le=0.25)
+    risk_aversion_lambda: float = Field(2e-6, gt=0)
+
+
+@app.post("/api/frontier/almgren-chriss")
+def get_almgren_chriss(req: AlmgrenChrissRequest):
+    return compute_almgren_chriss_schedule(
+        total_shares=req.total_shares,
+        spot=req.spot,
+        daily_vol=req.daily_vol,
+        risk_aversion_lambda=req.risk_aversion_lambda,
+    )
+
+
+@app.get("/api/frontier/tail-pdf")
+def get_tail_pdf(spot: float = 100.0, maturity: float = 0.25):
+    return compute_breeden_litzenberger_tail_pdf(spot=spot, maturity=maturity)
+
+
+@app.get("/api/frontier/deep-hedging")
+def get_deep_hedging(tx_cost_bps: float = 10.0):
+    return run_deep_hedging_cvar_benchmark(tx_cost_bps=tx_cost_bps)
 
 
 @app.websocket("/ws/stream")

@@ -74,9 +74,33 @@ def get_fundamentals_and_sec_filings(symbol: str) -> dict:
         forms = recent.get("form", [])
         dates = recent.get("filingDate", [])
         descs = recent.get("primaryDocDescription", [])
-        for f, dt, desc in zip(forms[:40], dates[:40], descs[:40]):
+        items_list = recent.get("items", [])
+        sec_item_labels = {
+            "1.01": ("M&A / Material Agreement", "CATALYST"),
+            "2.02": ("Earnings / Results of Ops", "CATALYST"),
+            "4.02": ("Accounting Restatement", "CRITICAL"),
+            "5.02": ("Executive / Board Change", "CATALYST"),
+            "7.01": ("Reg FD Disclosure", "ROUTINE"),
+            "8.01": ("Other Material Event", "ROUTINE"),
+        }
+        for idx_f, (f, dt, desc) in enumerate(zip(forms[:40], dates[:40], descs[:40])):
             if f in ("8-K", "10-Q", "10-K", "Form 4", "4"):
-                filings.append({"form": f, "date": dt, "description": desc or f})
+                raw_items = items_list[idx_f] if idx_f < len(items_list) else []
+                item_tags = []
+                severity = "ROUTINE"
+                for code in (raw_items if isinstance(raw_items, list) else []):
+                    lbl, sev = sec_item_labels.get(str(code), (f"Item {code}", "ROUTINE"))
+                    item_tags.append(f"{code}: {lbl}")
+                    if sev == "CRITICAL":
+                        severity = "CRITICAL"
+                    elif sev == "CATALYST" and severity != "CRITICAL":
+                        severity = "CATALYST"
+                filings.append({
+                    "form": f,
+                    "date": dt,
+                    "description": ", ".join(item_tags) if item_tags else (desc or f),
+                    "severity": severity,
+                })
                 if len(filings) >= 6:
                     break
 
