@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v9.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v10.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -148,6 +148,9 @@
       </button>
       <button onclick="switchTab('micro')" id="nav-micro" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">12</span><span>Microstructure &amp; TCA</span>
+      </button>
+      <button onclick="switchTab('deriv10')" id="nav-deriv10" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">13</span><span>Derivatives &amp; eSSVI</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -786,6 +789,75 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 13. v10.0 DERIVATIVES, eSSVI, COS BATES SVJ, SIGNATURES & DISPERSION ==================== -->
+      <section id="panel-deriv10" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Jane Street / Citadel Securities / Goldman Strats Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Arbitrage-Free eSSVI, COS Bates SVJ, FRED Forward Curve, Path Signatures &amp; Dispersion</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="d10-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <button onclick="loadDerivV10()" id="d10-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v10.0 Vol Suite</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">eSSVI ARBITRAGE-FREE FIT</div>
+            <div id="d10-essvi-rmse" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="d10-essvi-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Violations: -- · Source: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">CARR-MADAN VARIANCE SWAP (VRP)</div>
+            <div id="d10-vrp" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="d10-vrp-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">K_var vs RV30: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">INDEX DISPERSION (IMPLIED ρ)</div>
+            <div id="d10-disp" class="text-base font-semibold text-[#60A5FA] mt-1">--</div>
+            <div id="d10-disp-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Signal: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PATH SIGNATURE LEAD-LAG (LÉVY)</div>
+            <div id="d10-sig-lead" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="d10-sig-meta" class="text-[10px] text-[#D4AF37] mt-0.5">Level-3 Leverage Sig: --</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">eSSVI vs. C++17 COS Bates SVJ Jump-Diffusion Skew</span><span id="d10-skew-meta" class="text-[#7E8594]">--</span></div>
+            <div id="d10-skew-chart" class="h-64 w-full"></div>
+          </div>
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Bootstrapped Live FRED Zero &amp; Instantaneous Forward Curve</span><span id="d10-yc-meta" class="text-[#7E8594]">--</span></div>
+            <div id="d10-yc-chart" class="h-64 w-full"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Rough Path Level-2 Lévy Area Lead-Lag Pairs</span><span class="text-[#7E8594]">Non-Parametric Causality</span></div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">PAIR</th><th class="py-1.5">LEADER → LAGGER</th><th class="py-1.5 text-right">LÉVY AREA</th><th class="py-1.5 text-right">STRENGTH</th></tr>
+              </thead>
+              <tbody id="d10-sig-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">SPY Dispersion Constituents &amp; Discrete-Dividend PDE</span><span id="d10-div-meta" class="text-[#7E8594]">--</span></div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">CONSTITUENT</th><th class="py-1.5 text-right">30D REALIZED VOL</th><th class="py-1.5 text-right">EST IMPLIED VOL</th></tr>
+              </thead>
+              <tbody id="d10-disp-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -866,7 +938,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro'].forEach(t => {
+      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -881,6 +953,7 @@
       if (name === 'frontier' && !window._frLoaded) { window._frLoaded = true; loadFrontierLab(); }
       if (name === 'mlv8' && !window._ml8Loaded) { window._ml8Loaded = true; loadMLv8(); }
       if (name === 'micro' && !window._mc9Loaded) { window._mc9Loaded = true; loadMicroV9(); }
+      if (name === 'deriv10' && !window._d10Loaded) { window._d10Loaded = true; loadDerivV10(); }
     }
 
     function actionStyle(a) {
@@ -1702,6 +1775,73 @@
 
       await Promise.allSettled(tasks);
       btn.textContent = 'Run v9.0 Micro Suite'; btn.disabled = false;
+    }
+
+    // ── 13. v10.0 DERIVATIVES, eSSVI, COS BATES SVJ, SIGNATURES & DISPERSION ──
+    async function loadDerivV10() {
+      const btn = document.getElementById('d10-btn');
+      const sym = (document.getElementById('d10-sym').value || 'SPY').trim().toUpperCase();
+      document.getElementById('d10-sym').value = sym;
+      btn.textContent = 'Running...'; btn.disabled = true;
+
+      const tasks = [
+        fetch(`/api/derivatives/v10/essvi-bates/${sym}`).then(r => r.json()).then(e => {
+          document.getElementById('d10-essvi-rmse').textContent = `${sym} RMSE ${e.essvi_iv_rmse_pct}% (${e.static_arbitrage_free?'0 ARB':'CHECK'})`;
+          document.getElementById('d10-essvi-meta').textContent = `Cal=${e.calendar_violations} · Bfly=${e.butterfly_violations} · ${e.source}`;
+          document.getElementById('d10-skew-meta').textContent = `T=${e.maturity_yrs}y · ρ=${e.essvi_params.rho} · Jump Wing +${e.bates_jump_left_wing_premium_pct}%`;
+          Plotly.newPlot('d10-skew-chart', [
+            { x: e.strikes, y: e.market_iv_pct, name: 'Market IV', type: 'scatter', mode: 'markers', marker: { color: '#9CA3AF', size: 6 } },
+            { x: e.strikes, y: e.essvi_iv_pct, name: 'C++17 eSSVI (Arb-Free)', type: 'scatter', mode: 'lines', line: { color: '#D4AF37', width: 2.5 } },
+            { x: e.strikes, y: e.bates_svj_iv_pct, name: 'C++17 COS Bates SVJ', type: 'scatter', mode: 'lines', line: { color: '#EA3943', dash: 'dot', width: 2 } }
+          ], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:32,l:42,r:10}, legend:{orientation:'h',y:1.15},
+            xaxis:{title:'Strike ($)',gridcolor:'#1C2029'}, yaxis:{title:'IV (%)',gridcolor:'#1C2029'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch('/api/derivatives/v10/yield-curve').then(r => r.json()).then(y => {
+          document.getElementById('d10-yc-meta').textContent = `2s10s ${y.slope_2s10s_bps>=0?'+':''}${y.slope_2s10s_bps}bp · ${y.curve_shape.replaceAll('_',' ')}`;
+          const dd = y.discrete_div_pde_demo;
+          document.getElementById('d10-div-meta').textContent = `AmPut PDE (0%→2.5% Div): $${dd.american_put_0pct_div} → $${dd.american_put_2_5pct_div} (+$${dd.dividend_put_lift})`;
+          Plotly.newPlot('d10-yc-chart', [
+            { x: y.tenors_yrs.map(t=>`${t}Y`), y: y.zero_curve_pct, name: 'Zero Curve r(T)', type: 'scatter', mode: 'lines+markers', line: { color: '#16C784', width: 2.5 } },
+            { x: y.tenors_yrs.map(t=>`${t}Y`), y: y.forward_curve_pct, name: 'Instantaneous Forward f(T)', type: 'scatter', mode: 'lines', line: { color: '#D4AF37', dash: 'dash', width: 2 } }
+          ], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:32,l:42,r:10}, legend:{orientation:'h',y:1.15},
+            xaxis:{gridcolor:'#1C2029'}, yaxis:{title:'Yield (%)',gridcolor:'#1C2029'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch('/api/derivatives/v10/path-signatures').then(r => r.json()).then(s => {
+          document.getElementById('d10-sig-lead').textContent = s.strongest_leader;
+          document.getElementById('d10-sig-meta').textContent = `SPY Lvl-3 Leverage Sig: ${s.spy_level3_leverage_signature}`;
+          document.getElementById('d10-sig-body').innerHTML = (s.top_lead_lag_pairs || []).map(p => `
+            <tr>
+              <td class="py-1.5 text-[#9CA3AF]">${p.pair}</td>
+              <td class="py-1.5 font-semibold text-white">${p.leader} <span class="text-[#D4AF37]">→</span> ${p.lagger}</td>
+              <td class="py-1.5 text-right ${p.levy_area>=0?'text-[#16C784]':'text-[#EA3943]'}">${p.levy_area}</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">${p.strength}</td>
+            </tr>`).join('');
+        }).catch(() => {}),
+
+        fetch('/api/derivatives/v10/dispersion').then(r => r.json()).then(d => {
+          document.getElementById('d10-vrp').textContent = `VRP ${d.variance_risk_premium_pct>=0?'+':''}${d.variance_risk_premium_pct}% (${d.vrp_trade.replaceAll('_',' ')})`;
+          document.getElementById('d10-vrp-meta').textContent = `Fair K_var ${d.fair_var_swap_strike_pct}% vs SPY RV30 ${d.spy_realized_vol_30d_pct}%`;
+          document.getElementById('d10-disp').textContent = `Implied ρ = ${d.implied_correlation}`;
+          document.getElementById('d10-disp-meta').textContent = `${d.dispersion_signal.replaceAll('_',' ')} (Avg Const IV ${d.avg_constituent_iv_pct}%)`;
+          document.getElementById('d10-disp-body').innerHTML = (d.constituents || []).map(c => `
+            <tr>
+              <td class="py-1.5 font-semibold text-white">${c.symbol}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${c.rv_30d_pct}%</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">${c.est_iv_pct}%</td>
+            </tr>`).join('');
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Run v10.0 Vol Suite'; btn.disabled = false;
     }
 
     loadMacroBoot();

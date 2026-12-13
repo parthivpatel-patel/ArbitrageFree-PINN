@@ -1,10 +1,12 @@
 import asyncio
+import gc
 import time
 from pathlib import Path
 from typing import Optional
 
 import numpy as np
 import torch
+torch.set_num_threads(1)
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -12,6 +14,12 @@ from pydantic import BaseModel, Field
 
 import quant_math
 from src_python.alpha_engine import InstitutionalAlphaEngine
+from src_python.derivatives_v10 import (
+    compute_bootstrapped_yield_curve,
+    compute_essvi_and_bates_svj,
+    compute_path_signature_lead_lag,
+    compute_variance_swap_and_dispersion,
+)
 from src_python.dupire_and_scanner import calibrate_live_chain_and_scan
 from src_python.econophysics_and_control import (
     compute_almgren_chriss_schedule,
@@ -52,8 +60,8 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v9.0 — Institutional Quant Terminal API",
-    version="9.0.0",
+    title="ArbitrageFree-PINN v10.0 — Institutional Quant Terminal API",
+    version="10.0.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
@@ -670,6 +678,41 @@ def post_v9_avellaneda_stoikov(req: AvellanedaStoikovRequest):
 @app.get("/api/microstructure/v9/tca")
 def get_v9_tca():
     return _ttl_cached("v9_tca", 15.0, compute_live_tca_tearsheet)
+
+
+@app.get("/api/derivatives/v10/essvi-bates/{symbol}")
+def get_v10_essvi_bates(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v10_essvi:{sym}:{prefer_live}",
+        240.0,
+        lambda: compute_essvi_and_bates_svj(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/derivatives/v10/yield-curve")
+def get_v10_yield_curve():
+    return _ttl_cached("v10_yc", 300.0, compute_bootstrapped_yield_curve)
+
+
+@app.get("/api/derivatives/v10/path-signatures")
+def get_v10_path_signatures(prefer_live: bool = True):
+    return _ttl_cached(
+        f"v10_sigs:{prefer_live}",
+        240.0,
+        lambda: compute_path_signature_lead_lag(prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/derivatives/v10/dispersion")
+def get_v10_dispersion(prefer_live: bool = True):
+    res = _ttl_cached(
+        f"v10_disp:{prefer_live}",
+        240.0,
+        lambda: compute_variance_swap_and_dispersion(prefer_live=prefer_live),
+    )
+    gc.collect()
+    return res
 
 
 @app.websocket("/ws/stream")

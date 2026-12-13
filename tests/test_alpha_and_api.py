@@ -272,3 +272,34 @@ def test_v9_microstructure_hawkes_vpin_and_tca():
     assert tca["execution_grade"] in {"A+", "A", "B", "C"}
 
 
+def test_v10_essvi_bates_yield_curve_signatures_and_dispersion():
+    import quant_math
+    from src_python.derivatives_v10 import (
+        compute_bootstrapped_yield_curve,
+        compute_essvi_and_bates_svj,
+        compute_path_signature_lead_lag,
+        compute_variance_swap_and_dispersion,
+    )
+    cpp = quant_math.AnalyticalPricingEngine()
+    iv_atm = cpp.essvi_implied_vol(0.0, 0.25, 0.01, -0.65, 1.2, 0.5)
+    assert abs(iv_atm - 0.20) < 1e-4
+    bates = cpp.cos_bates_svj_call(100.0, 100.0, 0.25, 0.045)
+    assert bates > 3.5
+
+    ev = compute_essvi_and_bates_svj("SPY", prefer_live=False)
+    assert ev["static_arbitrage_free"] is True
+    assert ev["calendar_violations"] == 0 and ev["butterfly_violations"] == 0
+
+    yc = compute_bootstrapped_yield_curve()
+    assert len(yc["zero_curve_pct"]) == 9
+    assert yc["discrete_div_pde_demo"]["dividend_put_lift"] > 0.0
+
+    sig = compute_path_signature_lead_lag(prefer_live=False)
+    assert len(sig["top_lead_lag_pairs"]) == 6
+
+    disp = compute_variance_swap_and_dispersion(prefer_live=False)
+    assert disp["fair_var_swap_strike_pct"] > 5.0
+    assert 0.05 <= disp["implied_correlation"] <= 0.98
+
+
+

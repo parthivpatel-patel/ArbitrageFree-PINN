@@ -20,6 +20,10 @@ RUN python3 setup.py build_ext --inplace
 
 ENV PYTHONPATH=/app
 ENV PORT=8000
+ENV OMP_NUM_THREADS=1
+ENV MKL_NUM_THREADS=1
+ENV OPENBLAS_NUM_THREADS=1
+ENV TORCH_NUM_THREADS=1
 EXPOSE 8000
 
 CMD ["sh", "-c", "uvicorn src_python.api_server:app --host 0.0.0.0 --port ${PORT:-8000}"]
