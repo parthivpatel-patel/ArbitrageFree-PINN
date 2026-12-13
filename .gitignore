@@ -1,12 +1,21 @@
+# Secrets & local environment — NEVER commit
+.env
+.env.*
+!.env.example
+
+# Python & C++ build artifacts
 __pycache__/
-*.pyc
-*.pyd
+*.py[cod]
 *.so
-*.o
+*.pyd
+*.obj
+*.exe
 build/
 dist/
 *.egg-info/
 .pytest_cache/
-.vscode/
-.idea/
-venv/
+
+# Local databases & runtime logs
+data/oms_blotter.db
+data/*.duckdb
+*.log

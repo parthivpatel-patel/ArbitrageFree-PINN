@@ -1,0 +1,121 @@
+import tempfile
+from pathlib import Path
+
+import quant_math
+from src_python.alpha_engine import InstitutionalAlphaEngine
+from src_python.dupire_and_scanner import calibrate_live_chain_and_scan
+from src_python.historical_backtest import InstitutionalBacktester
+from src_python.nlp_extractor import FinBERTAlphaExtractor
+from src_python.oms_engine import InstitutionalOMSEngine
+from src_python.portfolio_optimizer import optimize_institutional_portfolio
+from src_python.walkforward_alpha import run_walkforward_alpha_backtest
+from src_python.api_server import (
+    health_check,
+    compute_option_pricing,
+    scan_alpha_signals,
+    run_backtest,
+    PricingRequest,
+    AlphaScanRequest,
+    BacktestRequest,
+)
+
+
+def test_cpp_american_pde_and_parallel_batch():
+    engine = quant_math.AnalyticalPricingEngine()
+    # American Put must be >= European Put (early exercise premium > 0 for positive rates)
+    am = engine.american_option_pde(100.0, 100.0, 1.0, 0.05, 0.25, False, 0.0, 120, 120)
+    assert am.price >= am.european_price - 1e-4
+    assert am.early_exercise_premium > 0.05
+    assert -1.0 <= am.delta <= 0.0
+
+    # Parallel batch pricer matches single-call BS exactly
+    n = 10000
+    res = engine.parallel_batch_black_scholes([100.0] * n, [100.0] * n, [1.0] * n, [0.05] * n, [0.2] * n, True)
+    assert len(res) == n
+    assert abs(res[0] - 10.45058) < 1e-3
+
+
+def test_alpha_engine_sl_pt_invariants():
+    engine = InstitutionalAlphaEngine(prefer_live=False)
+    report = engine.scan_universe(portfolio_capital=1_000_000.0, risk_per_trade_pct=1.0, include_news=True)
+    assert report["summary"]["total_scanned"] == 12
+    for sig in report["signals"]:
+        assert 0.0 <= sig["conviction"] <= 100.0
+        assert sig["risk_reward"] > 1.0
+        assert -1.0 <= sig["sentiment_score"] <= 1.0
+        if sig["side"] == "LONG":
+            assert sig["stop_loss"] < sig["entry_price"] < sig["pt1"] < sig["pt2"]
+        elif sig["side"] == "SHORT":
+            assert sig["stop_loss"] > sig["entry_price"] > sig["pt1"] > sig["pt2"]
+
+
+def test_dupire_local_vol_and_scanner():
+    res = calibrate_live_chain_and_scan(symbol="SPY", epochs=50, prefer_live=False)
+    assert res["total_contracts"] > 20
+    assert len(res["dupire_surface"]["local_vol_pct"]) == 8
+    assert res["pinn_rmse"] >= 0.0
+
+
+def test_walkforward_alpha_and_ic():
+    wf = run_walkforward_alpha_backtest(initial_capital=1_000_000.0, holding_horizon=10, prefer_live=False)
+    assert wf["total_trades"] > 0
+    assert "10d" in wf["alpha_decay"]
+    assert len(wf["equity_curve"]) > 50
+
+
+def test_ledoit_wolf_beta_neutral_optimizer():
+    engine = InstitutionalAlphaEngine(prefer_live=False)
+    signals = engine.scan_universe(include_news=False)["signals"]
+    opt = optimize_institutional_portfolio(signals, mode="beta_neutral", prefer_live=False)
+    assert 0.0 <= opt["ledoit_wolf_shrinkage"] <= 1.0
+    assert abs(opt["portfolio_metrics"]["portfolio_beta_spy"]) < 0.05
+    assert len(opt["correlation_matrix"]) == 12
+
+
+def test_oms_risk_gate_and_kill_switch():
+    with tempfile.TemporaryDirectory() as td:
+        oms = InstitutionalOMSEngine(db_path=Path(td) / "test_oms.db", nav=1_000_000.0)
+        # Valid order passes
+        o1 = oms.submit_order("NVDA", "BUY", 100, 140.0, 140.0, 134.0, 150.0, 158.0)
+        assert o1["status"] == "FILLED"
+        # Fat-finger collar (>3.5% away from spot) rejected
+        o2 = oms.submit_order("NVDA", "BUY", 100, 140.0, 160.0, 134.0, 150.0, 158.0)
+        assert o2["status"] == "REJECTED"
+        assert "Fat-finger" in o2["risk_note"]
+        # Kill-switch halts all orders
+        oms.toggle_kill_switch(True)
+        o3 = oms.submit_order("AAPL", "BUY", 50, 230.0, 230.0, 224.0, 240.0, 248.0)
+        assert o3["status"] == "REJECTED"
+        assert "Kill-Switch" in o3["risk_note"]
+
+
+def test_nlp_sentiment_extractor():
+    nlp = FinBERTAlphaExtractor(prefer_live=False)
+    bull = nlp.analyze_sentiment("NVDA beats earnings, surges on record AI growth and analyst upgrade")
+    bear = nlp.analyze_sentiment("Company misses guidance, plunges amid antitrust probe and layoffs")
+    assert bull["sentiment_score"] > 0.3
+    assert bear["sentiment_score"] < -0.3
+
+
+def test_backtester_and_fastapi_endpoints():
+    bt = InstitutionalBacktester(initial_capital=1_000_000.0)
+    res = bt.run_delta_hedged_backtest(n_days=90, seed=7)
+    assert len(res["equity_curve"]) == 91
+    assert res["es_99_daily"] >= res["var_99_daily"] - 1e-6
+
+    h = health_check()
+    assert h["status"] == "healthy"
+    p = compute_option_pricing(PricingRequest(spot=100, strike=100, maturity=1.0, rate=0.05, sigma=0.2, is_call=False))
+    assert p["american_price"] >= p["bs_price"] - 1e-3
+    a = scan_alpha_signals(AlphaScanRequest(portfolio_capital=500000, risk_per_trade_pct=1.0, prefer_live=False, include_news=False))
+    assert len(a["signals"]) == 12
+    b = run_backtest(BacktestRequest(initial_capital=1000000, n_days=60))
+    assert len(b["stress_scenarios"]) == 6
+
+
+def test_env_config_provider_status():
+    from src_python.env_config import provider_key_status
+    status = provider_key_status()
+    assert isinstance(status, dict)
+    for k, v in status.items():
+        assert isinstance(v, bool)

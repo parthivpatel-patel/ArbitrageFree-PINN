@@ -1,0 +1,345 @@
+import time
+from pathlib import Path
+from typing import Optional
+
+import numpy as np
+import torch
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
+
+import quant_math
+from src_python.alpha_engine import InstitutionalAlphaEngine
+from src_python.dupire_and_scanner import calibrate_live_chain_and_scan
+from src_python.historical_backtest import InstitutionalBacktester
+from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
+from src_python.neural_greeks import NeuralGreeksCalculator
+from src_python.oms_engine import OMS_ENGINE
+from src_python.portfolio_optimizer import optimize_institutional_portfolio
+from src_python.risk_management import PortfolioRiskEngine
+from src_python.stochastic_vol import StochasticVolatilityEngine
+from src_python.train_pinn import train_arbitrage_free_pinn
+from src_python.walkforward_alpha import run_walkforward_alpha_backtest
+
+app = FastAPI(
+    title="ArbitrageFree-PINN v3.0 — Institutional Quant Terminal API",
+    version="3.0.0",
+    description=(
+        "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR "
+        "Engine, Arbitrage-Free PINN & Dupire Local Vol Scanner, Walk-Forward Alpha Validator, Ledoit-Wolf "
+        "Beta-Neutral Portfolio Optimizer, and Paper-Trading OMS/EMS with Pre-Trade Risk Kill-Switch."
+    ),
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+CPP_ENGINE = quant_math.AnalyticalPricingEngine()
+ALPHA_ENGINE = InstitutionalAlphaEngine(prefer_live=True)
+FRONTEND_PATH = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
+_PINN_CACHE: dict | None = None
+
+
+def _get_or_train_pinn(epochs: int = 120, spot: float = 100.0, rate: float = 0.05) -> dict:
+    global _PINN_CACHE
+    if _PINN_CACHE is None:
+        _PINN_CACHE = train_arbitrage_free_pinn(epochs=epochs, spot=spot, rate=rate)
+    return _PINN_CACHE
+
+
+class PricingRequest(BaseModel):
+    spot: float = Field(100.0, gt=0)
+    strike: float = Field(100.0, gt=0)
+    maturity: float = Field(1.0, gt=0, le=10.0)
+    rate: float = Field(0.05, ge=-0.05, le=0.25)
+    sigma: float = Field(0.22, gt=0.001, le=3.0)
+    is_call: bool = True
+    dividend_yield: float = 0.0
+    v0: float = 0.04
+    kappa: float = 2.0
+    theta: float = 0.045
+    sigma_v: float = 0.35
+    rho: float = -0.65
+
+
+class PINNTrainRequest(BaseModel):
+    epochs: int = Field(120, ge=20, le=300)
+    spot: float = Field(100.0, gt=0)
+    rate: float = Field(0.05, ge=0.0, le=0.2)
+    lambda_calendar: float = Field(25.0, ge=0.0)
+    lambda_butterfly: float = Field(60.0, ge=0.0)
+    lambda_monotonicity: float = Field(15.0, ge=0.0)
+
+
+class LiveChainScanRequest(BaseModel):
+    symbol: str = "SPY"
+    epochs: int = Field(100, ge=30, le=250)
+    prefer_live: bool = True
+
+
+class AlphaScanRequest(BaseModel):
+    portfolio_capital: float = Field(1_000_000.0, gt=1000)
+    risk_per_trade_pct: float = Field(1.0, ge=0.1, le=5.0)
+    prefer_live: bool = True
+    seed_offset: int = 0
+    include_news: bool = True
+
+
+class WalkForwardRequest(BaseModel):
+    initial_capital: float = Field(1_000_000.0, gt=1000)
+    holding_horizon: int = Field(10, ge=3, le=30)
+    fee_bps: float = Field(2.0, ge=0.0, le=25.0)
+    slippage_bps: float = Field(3.0, ge=0.0, le=25.0)
+    prefer_live: bool = True
+
+
+class PortfolioOptRequest(BaseModel):
+    mode: str = "beta_neutral"  # beta_neutral | risk_parity | max_sharpe
+    max_single_weight: float = Field(0.15, ge=0.05, le=0.40)
+    target_gross_leverage: float = Field(1.0, ge=0.2, le=2.0)
+    prefer_live: bool = True
+
+
+class BacktestRequest(BaseModel):
+    initial_capital: float = Field(1_000_000.0, gt=1000)
+    n_days: int = Field(252, ge=30, le=504)
+    spot0: float = Field(450.0, gt=1)
+    implied_vol: float = Field(0.22, gt=0.05, le=1.5)
+    realized_vol: float = Field(0.17, gt=0.05, le=1.5)
+    contracts: int = Field(25, ge=1, le=500)
+    seed: int = 42
+
+
+class OrderRequest(BaseModel):
+    symbol: str
+    side: str  # BUY | SELL
+    quantity: int
+    spot_price: float
+    limit_price: float
+    stop_loss: float
+    pt1: float
+    pt2: float
+    algo: str = "TWAP"
+    slices: int = 4
+
+
+class KillSwitchRequest(BaseModel):
+    active: bool
+
+
+@app.get("/")
+def serve_frontend():
+    if FRONTEND_PATH.exists():
+        return FileResponse(str(FRONTEND_PATH))
+    return {"status": "ok", "message": "ArbitrageFree-PINN v3.0 API running."}
+
+
+@app.get("/api/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "version": "3.0.0",
+        "cpp_engine": "quant_math v3.0 (C++17 European/American PDE/Heston/SABR/Multi-Core)",
+        "torch_version": torch.__version__,
+    }
+
+
+@app.get("/api/macro/live")
+def live_macro_and_providers():
+    return INSTITUTIONAL_FEEDS.get_provider_overview()
+
+
+@app.post("/api/price")
+def compute_option_pricing(req: PricingRequest):
+    t0 = time.perf_counter()
+    g = CPP_ENGINE.black_scholes_greeks(req.spot, req.strike, req.maturity, req.rate, req.sigma, req.is_call)
+    am = CPP_ENGINE.american_option_pde(
+        req.spot, req.strike, req.maturity, req.rate, req.sigma, req.is_call, req.dividend_yield, 140, 140
+    )
+    heston_call = CPP_ENGINE.heston_call(
+        req.spot, req.strike, req.maturity, req.rate, req.v0, req.kappa, req.theta, req.sigma_v, req.rho
+    )
+    heston_price = heston_call if req.is_call else max(0.0, heston_call - req.spot + req.strike * np.exp(-req.rate * req.maturity))
+    iv_roundtrip = CPP_ENGINE.implied_volatility(g.price, req.spot, req.strike, req.maturity, req.rate, req.is_call)
+    latency_us = (time.perf_counter() - t0) * 1e6
+
+    # Parallel multi-core C++17 batch benchmark (50,000 options)
+    n_batch = 50000
+    tb0 = time.perf_counter()
+    CPP_ENGINE.parallel_batch_black_scholes(
+        [req.spot] * n_batch, [req.strike] * n_batch, [req.maturity] * n_batch,
+        [req.rate] * n_batch, [req.sigma] * n_batch, req.is_call
+    )
+    batch_ms = (time.perf_counter() - tb0) * 1000.0
+
+    return {
+        "bs_price": round(g.price, 4),
+        "american_price": round(am.price, 4),
+        "early_exercise_premium": round(am.early_exercise_premium, 4),
+        "heston_price": round(heston_price, 4),
+        "iv_roundtrip_pct": round(iv_roundtrip * 100.0, 4),
+        "greeks": {
+            "delta": round(g.delta, 5),
+            "gamma": round(g.gamma, 5),
+            "vega": round(g.vega, 4),
+            "theta_annual": round(g.theta, 4),
+            "theta_daily": round(g.theta / 365.0, 4),
+            "rho": round(g.rho, 4),
+            "vanna": round(g.vanna, 5),
+            "volga": round(g.volga, 4),
+        },
+        "american_greeks": {
+            "delta": round(am.delta, 5),
+            "gamma": round(am.gamma, 5),
+            "theta_daily": round(am.theta / 365.0, 4),
+        },
+        "latency_us": round(latency_us, 2),
+        "parallel_50k_ms": round(batch_ms, 2),
+        "ns_per_call": round((batch_ms * 1e6) / n_batch, 1),
+    }
+
+
+@app.get("/api/pinn/surface")
+def get_pinn_surface():
+    res = _get_or_train_pinn()
+    return {k: v for k, v in res.items() if k != "model"}
+
+
+@app.post("/api/pinn/train")
+def retrain_pinn_surface(req: PINNTrainRequest):
+    global _PINN_CACHE
+    _PINN_CACHE = train_arbitrage_free_pinn(
+        epochs=req.epochs,
+        spot=req.spot,
+        rate=req.rate,
+        lambda_calendar=req.lambda_calendar,
+        lambda_butterfly=req.lambda_butterfly,
+        lambda_monotonicity=req.lambda_monotonicity,
+    )
+    model = _PINN_CACHE["model"]
+    calc = NeuralGreeksCalculator(model)
+    strikes_t = torch.tensor(_PINN_CACHE["strikes"], dtype=torch.float32).unsqueeze(-1)
+    mid_T = float(_PINN_CACHE["maturities"][len(_PINN_CACHE["maturities"]) // 2])
+    mats_t = torch.full_like(strikes_t, mid_T)
+    ng = calc.compute_greeks(strikes_t, mats_t, spot=req.spot, rate=req.rate)
+
+    payload = {k: v for k, v in _PINN_CACHE.items() if k != "model"}
+    payload["neural_greeks_slice"] = {
+        "maturity": mid_T,
+        "strikes": _PINN_CACHE["strikes"],
+        "delta": [round(float(x), 4) for x in ng["delta"].squeeze().tolist()],
+        "gamma": [round(float(x), 5) for x in ng["gamma"].squeeze().tolist()],
+        "risk_neutral_density": [round(float(x), 5) for x in ng["risk_neutral_density"].squeeze().tolist()],
+    }
+    return payload
+
+
+@app.post("/api/scanner/live-chain")
+def scan_live_options_chain(req: LiveChainScanRequest):
+    return calibrate_live_chain_and_scan(symbol=req.symbol, epochs=req.epochs, prefer_live=req.prefer_live)
+
+
+@app.post("/api/alpha/scan")
+def scan_alpha_signals(req: AlphaScanRequest):
+    engine = InstitutionalAlphaEngine(prefer_live=req.prefer_live)
+    return engine.scan_universe(
+        portfolio_capital=req.portfolio_capital,
+        risk_per_trade_pct=req.risk_per_trade_pct,
+        seed_offset=req.seed_offset,
+        include_news=req.include_news,
+    )
+
+
+@app.get("/api/alpha/scan")
+def get_alpha_signals(portfolio_capital: float = 1_000_000.0, risk_per_trade_pct: float = 1.0, prefer_live: bool = True):
+    engine = InstitutionalAlphaEngine(prefer_live=prefer_live)
+    return engine.scan_universe(portfolio_capital=portfolio_capital, risk_per_trade_pct=risk_per_trade_pct)
+
+
+@app.post("/api/alpha/walkforward")
+def run_alpha_walkforward(req: WalkForwardRequest):
+    return run_walkforward_alpha_backtest(
+        initial_capital=req.initial_capital,
+        holding_horizon=req.holding_horizon,
+        fee_bps=req.fee_bps,
+        slippage_bps=req.slippage_bps,
+        prefer_live=req.prefer_live,
+    )
+
+
+@app.post("/api/portfolio/optimize")
+def optimize_portfolio(req: PortfolioOptRequest):
+    engine = InstitutionalAlphaEngine(prefer_live=req.prefer_live)
+    alpha_res = engine.scan_universe(include_news=False)
+    return optimize_institutional_portfolio(
+        alpha_signals=alpha_res["signals"],
+        mode=req.mode,
+        max_single_weight=req.max_single_weight,
+        target_gross_leverage=req.target_gross_leverage,
+        prefer_live=req.prefer_live,
+    )
+
+
+@app.post("/api/backtest")
+def run_backtest(req: BacktestRequest):
+    bt = InstitutionalBacktester(initial_capital=req.initial_capital)
+    res = bt.run_delta_hedged_backtest(
+        n_days=req.n_days,
+        spot0=req.spot0,
+        implied_vol=req.implied_vol,
+        realized_vol=req.realized_vol,
+        contracts=req.contracts,
+        seed=req.seed,
+    )
+    risk = PortfolioRiskEngine(confidence_level=0.99)
+    g = CPP_ENGINE.black_scholes_greeks(req.spot0, req.spot0, 30.0 / 252.0, 0.045, req.implied_vol, True)
+    mult = -100.0 * req.contracts if req.implied_vol >= req.realized_vol else 100.0 * req.contracts
+    res["stress_scenarios"] = risk.stress_test_scenarios(
+        net_delta=0.0,
+        net_gamma=g.gamma * mult,
+        net_vega=g.vega * mult,
+        spot=req.spot0,
+        iv=req.implied_vol,
+    )
+    return res
+
+
+@app.get("/api/oms/blotter")
+def get_oms_blotter():
+    return OMS_ENGINE.get_blotter()
+
+
+@app.post("/api/oms/order")
+def submit_oms_order(req: OrderRequest):
+    return OMS_ENGINE.submit_order(
+        symbol=req.symbol,
+        side=req.side,
+        quantity=req.quantity,
+        spot_price=req.spot_price,
+        limit_price=req.limit_price,
+        stop_loss=req.stop_loss,
+        pt1=req.pt1,
+        pt2=req.pt2,
+        algo=req.algo,
+        slices=req.slices,
+    )
+
+
+@app.post("/api/oms/killswitch")
+def toggle_oms_killswitch(req: KillSwitchRequest):
+    return OMS_ENGINE.toggle_kill_switch(req.active)
+
+
+@app.get("/api/calibrate/sabr")
+def calibrate_sabr_demo():
+    strikes = np.linspace(85.0, 115.0, 11)
+    maturities = np.full_like(strikes, 0.5)
+    market_vols = 0.22 - 0.18 * np.log(strikes / 100.0) + 0.35 * (np.log(strikes / 100.0) ** 2)
+    sv = StochasticVolatilityEngine(model_type="SABR")
+    return sv.calibrate(strikes, maturities, market_vols, spot=100.0, rate=0.05)

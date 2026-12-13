@@ -1,8 +1,17 @@
 #define _USE_MATH_DEFINES
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
+#include <algorithm>
 #include <cmath>
+#include <complex>
+#include <stdexcept>
+#include <string>
+#include <thread>
 #include <vector>
+
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 #ifndef M_SQRT1_2
 #define M_SQRT1_2 0.70710678118654752440
@@ -10,24 +19,488 @@
 
 namespace py = pybind11;
 
+struct OptionGreeks {
+    double price;
+    double delta;
+    double gamma;
+    double vega;
+    double theta;
+    double rho;
+    double vanna;
+    double volga;
+};
+
+struct AmericanOptionResult {
+    double price;
+    double european_price;
+    double early_exercise_premium;
+    double delta;
+    double gamma;
+    double theta;
+};
+
+struct ArbitrageAuditResult {
+    int calendar_violations;
+    int butterfly_violations;
+    int monotonicity_violations;
+    double max_calendar_violation;
+    double max_butterfly_violation;
+    double max_monotonicity_violation;
+    bool is_arbitrage_free;
+};
+
 class AnalyticalPricingEngine {
 public:
-    double black_scholes_call(double S, double K, double T, double r, double sigma) {
-        if (T <= 0.0) return std::max(0.0, S - K);
-        double d1 = (std::log(S / K) + (r + 0.5 * sigma * sigma) * T) / (sigma * std::sqrt(T));
-        double d2 = d1 - sigma * std::sqrt(T);
+    static inline double norm_cdf(double x) {
+        return 0.5 * std::erfc(-x * M_SQRT1_2);
+    }
+
+    static inline double norm_pdf(double x) {
+        static constexpr double INV_SQRT_2PI = 0.39894228040143267794;
+        return INV_SQRT_2PI * std::exp(-0.5 * x * x);
+    }
+
+    double black_scholes_call(double S, double K, double T, double r, double sigma) const {
+        if (T <= 0.0 || sigma <= 0.0) return std::max(0.0, S - K);
+        const double sqrt_T = std::sqrt(T);
+        const double vol_sqrt_T = sigma * sqrt_T;
+        const double d1 = (std::log(S / K) + (r + 0.5 * sigma * sigma) * T) / vol_sqrt_T;
+        const double d2 = d1 - vol_sqrt_T;
         return S * norm_cdf(d1) - K * std::exp(-r * T) * norm_cdf(d2);
     }
 
-private:
-    double norm_cdf(double value) {
-        return 0.5 * std::erfc(-value * M_SQRT1_2);
+    double black_scholes_put(double S, double K, double T, double r, double sigma) const {
+        if (T <= 0.0 || sigma <= 0.0) return std::max(0.0, K - S);
+        const double sqrt_T = std::sqrt(T);
+        const double vol_sqrt_T = sigma * sqrt_T;
+        const double d1 = (std::log(S / K) + (r + 0.5 * sigma * sigma) * T) / vol_sqrt_T;
+        const double d2 = d1 - vol_sqrt_T;
+        return K * std::exp(-r * T) * norm_cdf(-d2) - S * norm_cdf(-d1);
+    }
+
+    OptionGreeks black_scholes_greeks(double S, double K, double T, double r, double sigma, bool is_call = true) const {
+        OptionGreeks g{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+        if (T <= 1e-12 || sigma <= 1e-12) {
+            if (is_call) {
+                g.price = std::max(0.0, S - K);
+                g.delta = (S > K) ? 1.0 : 0.0;
+            } else {
+                g.price = std::max(0.0, K - S);
+                g.delta = (S < K) ? -1.0 : 0.0;
+            }
+            return g;
+        }
+
+        const double sqrt_T = std::sqrt(T);
+        const double vol_sqrt_T = sigma * sqrt_T;
+        const double d1 = (std::log(S / K) + (r + 0.5 * sigma * sigma) * T) / vol_sqrt_T;
+        const double d2 = d1 - vol_sqrt_T;
+        const double pdf_d1 = norm_pdf(d1);
+        const double disc = std::exp(-r * T);
+
+        if (is_call) {
+            const double nd1 = norm_cdf(d1);
+            const double nd2 = norm_cdf(d2);
+            g.price = S * nd1 - K * disc * nd2;
+            g.delta = nd1;
+            g.theta = -(S * pdf_d1 * sigma) / (2.0 * sqrt_T) - r * K * disc * nd2;
+            g.rho = K * T * disc * nd2;
+        } else {
+            const double nmd1 = norm_cdf(-d1);
+            const double nmd2 = norm_cdf(-d2);
+            g.price = K * disc * nmd2 - S * nmd1;
+            g.delta = norm_cdf(d1) - 1.0;
+            g.theta = -(S * pdf_d1 * sigma) / (2.0 * sqrt_T) + r * K * disc * nmd2;
+            g.rho = -K * T * disc * nmd2;
+        }
+
+        g.gamma = pdf_d1 / (S * vol_sqrt_T);
+        g.vega = S * pdf_d1 * sqrt_T;
+        g.vanna = -pdf_d1 * d2 / sigma;
+        g.volga = g.vega * d1 * d2 / sigma;
+        return g;
+    }
+
+    // Safeguarded Newton-Raphson + bisection implied volatility solver
+    double implied_volatility(double market_price, double S, double K, double T, double r, bool is_call = true,
+                              double tol = 1e-8, int max_iter = 100) const {
+        if (T <= 0.0 || market_price <= 0.0) return 0.0;
+        const double disc = std::exp(-r * T);
+        const double intrinsic = is_call ? std::max(0.0, S - K * disc) : std::max(0.0, K * disc - S);
+        if (market_price <= intrinsic + 1e-12) return 1e-6;
+
+        double lo = 1e-5;
+        double hi = 5.0;
+        double sigma = std::sqrt(2.0 * std::abs(std::log(S / K) + r * T) / T);
+        sigma = std::clamp(sigma, 0.05, 2.0);
+
+        for (int i = 0; i < max_iter; ++i) {
+            OptionGreeks g = black_scholes_greeks(S, K, T, r, sigma, is_call);
+            double diff = g.price - market_price;
+            if (std::abs(diff) < tol) return sigma;
+
+            if (diff > 0.0) hi = sigma;
+            else lo = sigma;
+
+            if (g.vega > 1e-10) {
+                double next_sigma = sigma - diff / g.vega;
+                if (next_sigma > lo && next_sigma < hi) {
+                    sigma = next_sigma;
+                    continue;
+                }
+            }
+            sigma = 0.5 * (lo + hi);
+        }
+        return sigma;
+    }
+
+    // Single-threaded vectorized batch Black-Scholes call pricing
+    std::vector<double> batch_black_scholes_call(
+        const std::vector<double>& S,
+        const std::vector<double>& K,
+        const std::vector<double>& T,
+        const std::vector<double>& r,
+        const std::vector<double>& sigma
+    ) const {
+        const size_t n = K.size();
+        if (S.size() != n || T.size() != n || r.size() != n || sigma.size() != n) {
+            throw std::invalid_argument("All input vectors must have the same length.");
+        }
+        std::vector<double> out(n);
+        for (size_t i = 0; i < n; ++i) {
+            out[i] = black_scholes_call(S[i], K[i], T[i], r[i], sigma[i]);
+        }
+        return out;
+    }
+
+    // Multi-core C++17 std::thread parallel batch pricer (releases Python GIL)
+    std::vector<double> parallel_batch_black_scholes(
+        const std::vector<double>& S,
+        const std::vector<double>& K,
+        const std::vector<double>& T,
+        const std::vector<double>& r,
+        const std::vector<double>& sigma,
+        bool is_call = true
+    ) const {
+        const size_t n = K.size();
+        if (S.size() != n || T.size() != n || r.size() != n || sigma.size() != n) {
+            throw std::invalid_argument("All input vectors must have the same length.");
+        }
+        std::vector<double> out(n);
+        if (n == 0) return out;
+
+        unsigned int n_threads = std::max(1u, std::thread::hardware_concurrency());
+        if (n < 4096) n_threads = 1;
+
+        py::gil_scoped_release release;
+        if (n_threads == 1) {
+            for (size_t i = 0; i < n; ++i) {
+                out[i] = is_call ? black_scholes_call(S[i], K[i], T[i], r[i], sigma[i])
+                                 : black_scholes_put(S[i], K[i], T[i], r[i], sigma[i]);
+            }
+            return out;
+        }
+
+        std::vector<std::thread> workers;
+        workers.reserve(n_threads);
+        const size_t chunk = (n + n_threads - 1) / n_threads;
+
+        for (unsigned int t = 0; t < n_threads; ++t) {
+            const size_t start = t * chunk;
+            const size_t end = std::min(n, start + chunk);
+            if (start >= end) break;
+            workers.emplace_back([&, start, end]() {
+                for (size_t i = start; i < end; ++i) {
+                    out[i] = is_call ? black_scholes_call(S[i], K[i], T[i], r[i], sigma[i])
+                                     : black_scholes_put(S[i], K[i], T[i], r[i], sigma[i]);
+                }
+            });
+        }
+        for (auto& w : workers) w.join();
+        return out;
+    }
+
+    // American Option Pricer via Crank-Nicolson Finite-Difference PDE + Projected SOR (PSOR)
+    // Accurately prices US equity single-stock American Calls/Puts (with dividend yield q)
+    AmericanOptionResult american_option_pde(
+        double S, double K, double T, double r, double sigma,
+        bool is_call = false, double q = 0.0, int M = 140, int N = 140
+    ) const {
+        AmericanOptionResult res{0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+        const double euro = is_call ? black_scholes_call(S, K, T, r, sigma)
+                                    : black_scholes_put(S, K, T, r, sigma);
+        res.european_price = euro;
+
+        if (T <= 1e-10 || sigma <= 1e-10) {
+            res.price = is_call ? std::max(0.0, S - K) : std::max(0.0, K - S);
+            return res;
+        }
+
+        const double S_max = std::max(3.0 * K, 2.5 * S);
+        const double dS = S_max / static_cast<double>(M);
+        const double dt = T / static_cast<double>(N);
+
+        std::vector<double> grid_S(M + 1), payoff(M + 1), V(M + 1), V_prev(M + 1);
+        for (int i = 0; i <= M; ++i) {
+            grid_S[i] = i * dS;
+            payoff[i] = is_call ? std::max(0.0, grid_S[i] - K) : std::max(0.0, K - grid_S[i]);
+            V[i] = payoff[i];
+        }
+
+        // Precompute Crank-Nicolson coefficients for interior nodes i = 1..M-1
+        std::vector<double> a(M + 1), b(M + 1), c(M + 1);
+        const double sig2 = sigma * sigma;
+        for (int i = 1; i < M; ++i) {
+            double i_d = static_cast<double>(i);
+            double alpha = 0.25 * dt * (sig2 * i_d * i_d - (r - q) * i_d);
+            double beta  = -0.5 * dt * (sig2 * i_d * i_d + r);
+            double gamma = 0.25 * dt * (sig2 * i_d * i_d + (r - q) * i_d);
+            a[i] = -alpha;
+            b[i] = 1.0 - beta;
+            c[i] = -gamma;
+        }
+
+        std::vector<double> rhs(M + 1);
+        const double omega = 1.25;  // PSOR relaxation factor
+
+        for (int n = 0; n < N; ++n) {
+            V_prev = V;
+            double tau_next = (n + 1) * dt;
+            double bc_low = is_call ? 0.0 : K;
+            double bc_high = is_call ? std::max(0.0, S_max - K * std::exp(-r * tau_next)) : 0.0;
+
+            for (int i = 1; i < M; ++i) {
+                rhs[i] = -a[i] * V_prev[i - 1] + (2.0 - b[i]) * V_prev[i] - c[i] * V_prev[i + 1];
+            }
+            rhs[1] -= a[1] * bc_low;
+            rhs[M - 1] -= c[M - 1] * bc_high;
+
+            V[0] = bc_low;
+            V[M] = bc_high;
+
+            // PSOR iterations enforcing V[i] >= payoff[i]
+            for (int iter = 0; iter < 60; ++iter) {
+                double max_err = 0.0;
+                for (int i = 1; i < M; ++i) {
+                    double gs = (rhs[i] - a[i] * V[i - 1] - c[i] * V[i + 1]) / b[i];
+                    double updated = std::max(payoff[i], V[i] + omega * (gs - V[i]));
+                    max_err = std::max(max_err, std::abs(updated - V[i]));
+                    V[i] = updated;
+                }
+                if (max_err < 1e-8) break;
+            }
+        }
+
+        // Interpolate price, delta, gamma, theta at S
+        int idx = std::clamp(static_cast<int>(S / dS), 1, M - 2);
+        double frac = (S - grid_S[idx]) / dS;
+        res.price = V[idx] * (1.0 - frac) + V[idx + 1] * frac;
+        res.price = std::max(res.price, is_call ? std::max(0.0, S - K) : std::max(0.0, K - S));
+        res.early_exercise_premium = std::max(0.0, res.price - euro);
+        res.delta = (V[idx + 1] - V[idx - 1]) / (2.0 * dS);
+        res.gamma = (V[idx + 1] - 2.0 * V[idx] + V[idx - 1]) / (dS * dS);
+        double v_prev_interp = V_prev[idx] * (1.0 - frac) + V_prev[idx + 1] * frac;
+        res.theta = -(res.price - v_prev_interp) / dt;
+        return res;
+    }
+
+    // Heston (1993) semi-analytical European call price using the Little Heston Trap (Albrecher et al., 2007)
+    double heston_call(double S, double K, double T, double r,
+                       double v0, double kappa, double theta, double sigma_v, double rho) const {
+        if (T <= 0.0) return std::max(0.0, S - K);
+
+        using cdouble = std::complex<double>;
+        const cdouble I(0.0, 1.0);
+        const double x = std::log(S);
+        const double lnK = std::log(K);
+
+        auto char_fn = [&](double u, int j) -> cdouble {
+            double b = (j == 1) ? (kappa - rho * sigma_v) : kappa;
+            double u_shift = (j == 1) ? 0.5 : -0.5;
+            cdouble iu = I * u;
+            cdouble a = kappa * theta;
+            cdouble d = std::sqrt(std::pow(rho * sigma_v * iu - b, 2.0) -
+                                  sigma_v * sigma_v * (2.0 * u_shift * iu - u * u));
+            cdouble numer = b - rho * sigma_v * iu - d;
+            cdouble denom = b - rho * sigma_v * iu + d;
+            cdouble g = numer / denom;
+            cdouble exp_dT = std::exp(-d * T);
+
+            cdouble C = r * iu * T +
+                        (a / (sigma_v * sigma_v)) *
+                            (numer * T - 2.0 * std::log((1.0 - g * exp_dT) / (1.0 - g)));
+            cdouble D = (numer / (sigma_v * sigma_v)) * ((1.0 - exp_dT) / (1.0 - g * exp_dT));
+            return std::exp(C + D * v0 + iu * x);
+        };
+
+        auto integrand = [&](double u, int j) -> double {
+            if (u < 1e-10) return 0.0;
+            cdouble val = std::exp(-I * u * lnK) * char_fn(u, j) / (I * u);
+            return std::real(val);
+        };
+
+        const double u_min = 1e-5;
+        const double u_max = 120.0;
+        const int N = 400;
+        const double h = (u_max - u_min) / N;
+
+        double sum1 = integrand(u_min, 1) + integrand(u_max, 1);
+        double sum2 = integrand(u_min, 2) + integrand(u_max, 2);
+
+        for (int i = 1; i < N; ++i) {
+            double u = u_min + i * h;
+            double w = (i % 2 == 0) ? 2.0 : 4.0;
+            sum1 += w * integrand(u, 1);
+            sum2 += w * integrand(u, 2);
+        }
+
+        double P1 = 0.5 + (h / (3.0 * M_PI)) * sum1;
+        double P2 = 0.5 + (h / (3.0 * M_PI)) * sum2;
+        return std::max(0.0, S * P1 - K * std::exp(-r * T) * P2);
+    }
+
+    // Hagan et al. (2002) SABR Implied Volatility approximation
+    double sabr_implied_vol(double F, double K, double T,
+                            double alpha, double beta, double rho, double nu) const {
+        if (F <= 0.0 || K <= 0.0 || T <= 0.0 || alpha <= 0.0) return 0.0;
+        const double one_minus_beta = 1.0 - beta;
+
+        if (std::abs(F - K) < 1e-8 * F) {
+            double F_pow = std::pow(F, one_minus_beta);
+            double term1 = (one_minus_beta * one_minus_beta / 24.0) * (alpha * alpha) / (F_pow * F_pow);
+            double term2 = 0.25 * rho * beta * nu * alpha / F_pow;
+            double term3 = ((2.0 - 3.0 * rho * rho) / 24.0) * nu * nu;
+            return (alpha / F_pow) * (1.0 + (term1 + term2 + term3) * T);
+        }
+
+        double FK = F * K;
+        double FK_pow = std::pow(FK, 0.5 * one_minus_beta);
+        double log_FK = std::log(F / K);
+        double log_FK2 = log_FK * log_FK;
+        double log_FK4 = log_FK2 * log_FK2;
+
+        double z = (nu / alpha) * FK_pow * log_FK;
+        double sqrt_term = std::sqrt(1.0 - 2.0 * rho * z + z * z);
+        double x_z = std::log((sqrt_term + z - rho) / (1.0 - rho));
+        double z_over_xz = (std::abs(z) < 1e-7) ? 1.0 : (z / x_z);
+
+        double denom_factor = 1.0 + (one_minus_beta * one_minus_beta / 24.0) * log_FK2 +
+                              (std::pow(one_minus_beta, 4.0) / 1920.0) * log_FK4;
+
+        double corr1 = (one_minus_beta * one_minus_beta / 24.0) * (alpha * alpha) / (FK_pow * FK_pow);
+        double corr2 = 0.25 * rho * beta * nu * alpha / FK_pow;
+        double corr3 = ((2.0 - 3.0 * rho * rho) / 24.0) * nu * nu;
+
+        return (alpha / (FK_pow * denom_factor)) * z_over_xz * (1.0 + (corr1 + corr2 + corr3) * T);
+    }
+
+    // Static No-Arbitrage Auditor on a 2D call price grid [n_maturities x n_strikes]
+    ArbitrageAuditResult audit_surface_arbitrage(
+        const std::vector<double>& strikes,
+        const std::vector<double>& maturities,
+        const std::vector<std::vector<double>>& call_prices,
+        double tol = 1e-6
+    ) const {
+        ArbitrageAuditResult res{0, 0, 0, 0.0, 0.0, 0.0, true};
+        const size_t nT = maturities.size();
+        const size_t nK = strikes.size();
+        if (call_prices.size() != nT || nT == 0 || nK == 0) return res;
+
+        for (size_t i = 0; i + 1 < nT; ++i) {
+            for (size_t j = 0; j < nK; ++j) {
+                double diff = call_prices[i + 1][j] - call_prices[i][j];
+                if (diff < -tol) {
+                    res.calendar_violations++;
+                    res.max_calendar_violation = std::max(res.max_calendar_violation, -diff);
+                }
+            }
+        }
+
+        for (size_t i = 0; i < nT; ++i) {
+            for (size_t j = 0; j + 1 < nK; ++j) {
+                double diff = call_prices[i][j] - call_prices[i][j + 1];
+                if (diff < -tol) {
+                    res.monotonicity_violations++;
+                    res.max_monotonicity_violation = std::max(res.max_monotonicity_violation, -diff);
+                }
+            }
+        }
+
+        for (size_t i = 0; i < nT; ++i) {
+            for (size_t j = 1; j + 1 < nK; ++j) {
+                double dK1 = strikes[j] - strikes[j - 1];
+                double dK2 = strikes[j + 1] - strikes[j];
+                double slope1 = (call_prices[i][j] - call_prices[i][j - 1]) / dK1;
+                double slope2 = (call_prices[i][j + 1] - call_prices[i][j]) / dK2;
+                double convexity = (slope2 - slope1) / (0.5 * (dK1 + dK2));
+                if (convexity < -tol) {
+                    res.butterfly_violations++;
+                    res.max_butterfly_violation = std::max(res.max_butterfly_violation, -convexity);
+                }
+            }
+        }
+
+        res.is_arbitrage_free = (res.calendar_violations == 0 &&
+                                 res.butterfly_violations == 0 &&
+                                 res.monotonicity_violations == 0);
+        return res;
     }
 };
 
 PYBIND11_MODULE(quant_math, m) {
-    m.doc() = "High-performance C++ pricing and quantitative finance module";
+    m.doc() = "Institutional C++17 pricing, American PDE, multi-core batch, Greeks, IV, Heston/SABR, and arbitrage audit engine";
+
+    py::class_<OptionGreeks>(m, "OptionGreeks")
+        .def_readonly("price", &OptionGreeks::price)
+        .def_readonly("delta", &OptionGreeks::delta)
+        .def_readonly("gamma", &OptionGreeks::gamma)
+        .def_readonly("vega", &OptionGreeks::vega)
+        .def_readonly("theta", &OptionGreeks::theta)
+        .def_readonly("rho", &OptionGreeks::rho)
+        .def_readonly("vanna", &OptionGreeks::vanna)
+        .def_readonly("volga", &OptionGreeks::volga);
+
+    py::class_<AmericanOptionResult>(m, "AmericanOptionResult")
+        .def_readonly("price", &AmericanOptionResult::price)
+        .def_readonly("european_price", &AmericanOptionResult::european_price)
+        .def_readonly("early_exercise_premium", &AmericanOptionResult::early_exercise_premium)
+        .def_readonly("delta", &AmericanOptionResult::delta)
+        .def_readonly("gamma", &AmericanOptionResult::gamma)
+        .def_readonly("theta", &AmericanOptionResult::theta);
+
+    py::class_<ArbitrageAuditResult>(m, "ArbitrageAuditResult")
+        .def_readonly("calendar_violations", &ArbitrageAuditResult::calendar_violations)
+        .def_readonly("butterfly_violations", &ArbitrageAuditResult::butterfly_violations)
+        .def_readonly("monotonicity_violations", &ArbitrageAuditResult::monotonicity_violations)
+        .def_readonly("max_calendar_violation", &ArbitrageAuditResult::max_calendar_violation)
+        .def_readonly("max_butterfly_violation", &ArbitrageAuditResult::max_butterfly_violation)
+        .def_readonly("max_monotonicity_violation", &ArbitrageAuditResult::max_monotonicity_violation)
+        .def_readonly("is_arbitrage_free", &ArbitrageAuditResult::is_arbitrage_free);
+
     py::class_<AnalyticalPricingEngine>(m, "AnalyticalPricingEngine")
         .def(py::init<>())
-        .def("black_scholes_call", &AnalyticalPricingEngine::black_scholes_call);
+        .def("black_scholes_call", &AnalyticalPricingEngine::black_scholes_call,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"), py::arg("sigma"))
+        .def("black_scholes_put", &AnalyticalPricingEngine::black_scholes_put,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"), py::arg("sigma"))
+        .def("black_scholes_greeks", &AnalyticalPricingEngine::black_scholes_greeks,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"), py::arg("sigma"), py::arg("is_call") = true)
+        .def("implied_volatility", &AnalyticalPricingEngine::implied_volatility,
+             py::arg("market_price"), py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"),
+             py::arg("is_call") = true, py::arg("tol") = 1e-8, py::arg("max_iter") = 100)
+        .def("batch_black_scholes_call", &AnalyticalPricingEngine::batch_black_scholes_call,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"), py::arg("sigma"))
+        .def("parallel_batch_black_scholes", &AnalyticalPricingEngine::parallel_batch_black_scholes,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"), py::arg("sigma"), py::arg("is_call") = true)
+        .def("american_option_pde", &AnalyticalPricingEngine::american_option_pde,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"), py::arg("sigma"),
+             py::arg("is_call") = false, py::arg("q") = 0.0, py::arg("M") = 140, py::arg("N") = 140)
+        .def("heston_call", &AnalyticalPricingEngine::heston_call,
+             py::arg("S"), py::arg("K"), py::arg("T"), py::arg("r"),
+             py::arg("v0"), py::arg("kappa"), py::arg("theta"), py::arg("sigma_v"), py::arg("rho"))
+        .def("sabr_implied_vol", &AnalyticalPricingEngine::sabr_implied_vol,
+             py::arg("F"), py::arg("K"), py::arg("T"),
+             py::arg("alpha"), py::arg("beta"), py::arg("rho"), py::arg("nu"))
+        .def("audit_surface_arbitrage", &AnalyticalPricingEngine::audit_surface_arbitrage,
+             py::arg("strikes"), py::arg("maturities"), py::arg("call_prices"), py::arg("tol") = 1e-6);
 }
