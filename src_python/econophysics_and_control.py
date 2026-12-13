@@ -1,4 +1,5 @@
 import math
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import torch
 from scipy.sparse.csgraph import minimum_spanning_tree
@@ -20,12 +21,15 @@ def compute_rmt_marchenko_pastur_and_mst(prefer_live: bool = True) -> dict:
     """
     MARKET_DATA_HUB.prefer_live = prefer_live
     symbols = [s["symbol"] for s in INSTITUTIONAL_UNIVERSE]
+
+    def _fetch(sym: str):
+        return sym, MARKET_DATA_HUB.get_ohlcv(sym, n_days=252)["close"]
+
     closes = {}
-    min_len = 10**9
-    for sym in symbols:
-        c = MARKET_DATA_HUB.get_ohlcv(sym, n_days=252)["close"]
-        closes[sym] = c
-        min_len = min(min_len, len(c))
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for sym, c in pool.map(_fetch, symbols):
+            closes[sym] = c
+    min_len = min(len(closes[s]) for s in symbols)
 
     R = np.column_stack([np.diff(np.log(closes[s][-min_len:])) for s in symbols])
     T, N = R.shape
@@ -181,7 +185,7 @@ def compute_breeden_litzenberger_tail_pdf(
 
     # Compare ATM Rough Bergomi (H=0.10) vs Classical Black-Scholes
     cpp = quant_math.AnalyticalPricingEngine()
-    rb_call = cpp.rough_bergomi_call(spot, spot, maturity, rate, 0.04, 1.9, -0.75, 0.10, 4000, 24)
+    rb_call = cpp.rough_bergomi_call(spot, spot, maturity, rate, 0.04, 1.9, -0.75, 0.10, 2500, 20)
     bs_call = cpp.black_scholes_call(spot, spot, maturity, rate, 0.20)
 
     return {

@@ -221,3 +221,27 @@ def test_hmm_conformal_and_deep_hedging():
     dh = run_deep_hedging_cvar_benchmark(epochs=25)
     assert dh["deep_hedge_cvar_95"] > 0.0
     assert dh["bs_cvar_95"] > 0.0
+
+
+def test_v8_meta_labeling_cpcv_and_7factor_neutralizer():
+    from src_python.institutional_ml_v8 import (
+        compute_cross_sectional_7factor_neutralizer,
+        compute_triple_barrier_meta_labeling,
+        run_cpcv_dsr_pbo,
+    )
+    ml = compute_triple_barrier_meta_labeling("SPY", prefer_live=False)
+    assert 0.0 <= ml["meta_win_probability_pct"] <= 100.0
+    assert 0.0 <= ml["recommended_bet_size_pct"] <= 100.0
+    assert 0.1 <= ml["ffd"]["optimal_d"] <= 1.0
+    assert ml["dollar_bars"]["n_dollar_bars"] >= 5
+
+    cpcv = run_cpcv_dsr_pbo("SPY", prefer_live=False)
+    assert cpcv["cpcv_splits"] == 15
+    assert 0.0 <= cpcv["pbo_overfit_prob_pct"] <= 100.0
+    assert 0.0 <= cpcv["deflated_sharpe_prob_pct"] <= 100.0
+
+    fac = compute_cross_sectional_7factor_neutralizer(prefer_live=False)
+    assert fac["n_universe"] == 12
+    assert fac["beta_neutralized"] is True
+    assert fac["top_long"] != fac["top_short"]
+

@@ -27,6 +27,11 @@ from src_python.hmm_conformal_deephedge import (
     run_deep_hedging_cvar_benchmark,
 )
 from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
+from src_python.institutional_ml_v8 import (
+    compute_cross_sectional_7factor_neutralizer,
+    compute_triple_barrier_meta_labeling,
+    run_cpcv_dsr_pbo,
+)
 from src_python.macro_regime_ensemble import evaluate_macro_regime_gate, run_macro_gated_5d_ensemble
 from src_python.neural_greeks import NeuralGreeksCalculator
 from src_python.oms_engine import OMS_ENGINE
@@ -41,12 +46,12 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v3.0 — Institutional Quant Terminal API",
-    version="3.0.0",
+    title="ArbitrageFree-PINN v8.0 — Institutional Quant Terminal API",
+    version="8.0.0",
     description=(
-        "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR "
-        "Engine, Arbitrage-Free PINN & Dupire Local Vol Scanner, Walk-Forward Alpha Validator, Ledoit-Wolf "
-        "Beta-Neutral Portfolio Optimizer, and Paper-Trading OMS/EMS with Pre-Trade Risk Kill-Switch."
+        "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
+        "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
+        "RMT + 3-State HMM + Conformal SL/PT + Deep Hedging, and Paper-Trading OMS/EMS with Pre-Trade Risk Kill-Switch."
     ),
 )
 
@@ -62,6 +67,17 @@ CPP_ENGINE = quant_math.AnalyticalPricingEngine()
 ALPHA_ENGINE = InstitutionalAlphaEngine(prefer_live=True)
 FRONTEND_PATH = Path(__file__).resolve().parent.parent / "frontend" / "index.html"
 _PINN_CACHE: dict | None = None
+_ENDPOINT_TTL_CACHE: dict[str, tuple[float, object]] = {}
+
+
+def _ttl_cached(key: str, ttl_sec: float, fn):
+    now = time.time()
+    hit = _ENDPOINT_TTL_CACHE.get(key)
+    if hit and (now - hit[0]) < ttl_sec:
+        return hit[1]
+    val = fn()
+    _ENDPOINT_TTL_CACHE[key] = (now, val)
+    return val
 
 
 def _get_or_train_pinn(epochs: int = 120, spot: float = 100.0, rate: float = 0.05) -> dict:
@@ -532,17 +548,19 @@ def run_autopilot(req: AutopilotRunRequest):
 
 @app.get("/api/frontier/rmt")
 def get_frontier_rmt(prefer_live: bool = True):
-    return compute_rmt_marchenko_pastur_and_mst(prefer_live=prefer_live)
+    return _ttl_cached(f"rmt:{prefer_live}", 300.0, lambda: compute_rmt_marchenko_pastur_and_mst(prefer_live=prefer_live))
 
 
 @app.get("/api/frontier/hmm/{symbol}")
 def get_frontier_hmm(symbol: str, prefer_live: bool = True):
-    return fit_3state_gaussian_hmm(symbol=symbol, prefer_live=prefer_live)
+    sym = symbol.strip().upper()
+    return _ttl_cached(f"hmm:{sym}:{prefer_live}", 180.0, lambda: fit_3state_gaussian_hmm(symbol=sym, prefer_live=prefer_live))
 
 
 @app.get("/api/frontier/conformal/{symbol}")
 def get_frontier_conformal(symbol: str, prefer_live: bool = True):
-    return compute_conformal_sl_pt(symbol=symbol, prefer_live=prefer_live)
+    sym = symbol.strip().upper()
+    return _ttl_cached(f"conf:{sym}:{prefer_live}", 180.0, lambda: compute_conformal_sl_pt(symbol=sym, prefer_live=prefer_live))
 
 
 class AlmgrenChrissRequest(BaseModel):
@@ -564,12 +582,49 @@ def get_almgren_chriss(req: AlmgrenChrissRequest):
 
 @app.get("/api/frontier/tail-pdf")
 def get_tail_pdf(spot: float = 100.0, maturity: float = 0.25):
-    return compute_breeden_litzenberger_tail_pdf(spot=spot, maturity=maturity)
+    return _ttl_cached(
+        f"tail_pdf:{round(spot,2)}:{round(maturity,3)}",
+        600.0,
+        lambda: compute_breeden_litzenberger_tail_pdf(spot=spot, maturity=maturity),
+    )
 
 
 @app.get("/api/frontier/deep-hedging")
 def get_deep_hedging(tx_cost_bps: float = 10.0):
-    return run_deep_hedging_cvar_benchmark(tx_cost_bps=tx_cost_bps)
+    return _ttl_cached(
+        f"deep_hedge:{round(tx_cost_bps,2)}",
+        600.0,
+        lambda: run_deep_hedging_cvar_benchmark(tx_cost_bps=tx_cost_bps),
+    )
+
+
+@app.get("/api/ml/v8/meta-label/{symbol}")
+def get_v8_meta_label(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v8_meta:{sym}:{prefer_live}",
+        180.0,
+        lambda: compute_triple_barrier_meta_labeling(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/ml/v8/cpcv/{symbol}")
+def get_v8_cpcv(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v8_cpcv:{sym}:{prefer_live}",
+        300.0,
+        lambda: run_cpcv_dsr_pbo(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/ml/v8/factors")
+def get_v8_factors(prefer_live: bool = True):
+    return _ttl_cached(
+        f"v8_factors:{prefer_live}",
+        300.0,
+        lambda: compute_cross_sectional_7factor_neutralizer(prefer_live=prefer_live),
+    )
 
 
 @app.websocket("/ws/stream")

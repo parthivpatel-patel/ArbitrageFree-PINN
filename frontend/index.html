@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v7.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v8.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -142,6 +142,9 @@
       </button>
       <button onclick="switchTab('frontier')" id="nav-frontier" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">10</span><span>Frontier Physics &amp; AI</span>
+      </button>
+      <button onclick="switchTab('mlv8')" id="nav-mlv8" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">11</span><span>ML Alpha &amp; CPCV</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -630,6 +633,68 @@
           <div id="fr-pdf-chart" class="h-60 w-full"></div>
         </div>
       </section>
+
+      <!-- ==================== 11. v8.0 INSTITUTIONAL ML ALPHA, META-LABELING & CPCV ==================== -->
+      <section id="panel-mlv8" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Two Sigma / López de Prado Anti-Overfitting Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Meta-Labeling, FFD, CPCV / DSR / PBO &amp; 7-Factor Neutralizer</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="ml8-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <button onclick="loadMLv8()" id="ml8-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v8.0 ML Suite</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">META-LABELING PROBABILITY</div>
+            <div id="ml8-meta-prob" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="ml8-meta-lift" class="text-[10px] text-[#16C784] mt-0.5">Precision Lift: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">CONTINUOUS BET SIZE &amp; FFD(d*)</div>
+            <div id="ml8-bet-size" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="ml8-ffd-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Optimal d*: -- · ADF: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">CUSUM &amp; SHANNON ENTROPY</div>
+            <div id="ml8-entropy" class="text-base font-semibold text-[#60A5FA] mt-1">--</div>
+            <div id="ml8-cusum" class="text-[10px] text-[#9CA3AF] mt-0.5">Breaks: -- · Dollar Bars: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">CPCV OVERFITTING PROOF (DSR / PBO)</div>
+            <div id="ml8-cpcv-verdict" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="ml8-cpcv-meta" class="text-[10px] text-[#D4AF37] mt-0.5">DSR: -- · PBO: --</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">CPCV 15-Path OOS Sharpe Distribution</span><span id="ml8-cpcv-chart-meta" class="text-[#7E8594]">--</span></div>
+            <div id="ml8-cpcv-chart" class="h-72 w-full"></div>
+          </div>
+          <div class="lg:col-span-7 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Cross-Sectional 7-Factor OLS Neutralized Idiosyncratic Alpha</span>
+              <span id="ml8-factors-meta" class="text-[#7E8594]">Beta &amp; Vol Neutralized</span>
+            </div>
+            <div class="overflow-x-auto max-h-72">
+              <table class="w-full text-left mono text-[11px]">
+                <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1.5">SYM</th><th class="py-1.5 text-right">SPOT</th><th class="py-1.5 text-right">β SPY</th>
+                    <th class="py-1.5 text-right">MOM Z</th><th class="py-1.5 text-right">QUAL Z</th>
+                    <th class="py-1.5 text-right">NEUTRAL α</th><th class="py-1.5 text-right">BOOK SIDE</th>
+                  </tr>
+                </thead>
+                <tbody id="ml8-factors-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -710,7 +775,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier'].forEach(t => {
+      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -723,6 +788,7 @@
       if (name === 'pricer' && !window._prLoaded) { window._prLoaded = true; runPricer(); }
       if (name === 'oms') { loadOMS(); loadWatchlists(); loadJournalAndAutopilot(); }
       if (name === 'frontier' && !window._frLoaded) { window._frLoaded = true; loadFrontierLab(); }
+      if (name === 'mlv8' && !window._ml8Loaded) { window._ml8Loaded = true; loadMLv8(); }
     }
 
     function actionStyle(a) {
@@ -1327,69 +1393,138 @@
       loadJournalAndAutopilot();
     }
 
-    // ── 10. FRONTIER PHYSICS, ECONOPHYSICS & AI LAB ──────────────────────────
+    // ── 10. FRONTIER PHYSICS, ECONOPHYSICS & AI LAB (PROGRESSIVE NON-BLOCKING) ──
     async function loadFrontierLab() {
       const btn = document.getElementById('fr-btn');
       const sym = (document.getElementById('fr-sym').value || 'SPY').trim().toUpperCase();
       document.getElementById('fr-sym').value = sym;
       btn.textContent = 'Computing...'; btn.disabled = true;
-      try {
-        const [hmmRes, confRes, rmtRes, acRes, pdfRes, dhRes] = await Promise.all([
-          fetch(`/api/frontier/hmm/${sym}`),
-          fetch(`/api/frontier/conformal/${sym}`),
-          fetch('/api/frontier/rmt'),
-          fetch('/api/frontier/almgren-chriss', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({total_shares:50000, spot:150, daily_vol:0.022, risk_aversion_lambda:2e-6}) }),
-          fetch('/api/frontier/tail-pdf?spot=100&maturity=0.25'),
-          fetch('/api/frontier/deep-hedging?tx_cost_bps=10')
-        ]);
-        const [hmm, conf, rmt, ac, pdf, dh] = await Promise.all([hmmRes.json(), confRes.json(), rmtRes.json(), acRes.json(), pdfRes.json(), dhRes.json()]);
 
-        document.getElementById('fr-hmm-state').textContent = `${sym}: ${hmm.current_regime.replaceAll('_', ' ')}`;
-        const pp = hmm.posterior_probs_pct;
-        document.getElementById('fr-hmm-probs').textContent = `Calm ${pp.CALM_EXPANSION}% · Trans ${pp.CHOPPY_TRANSITION}% · Crisis ${pp.VOLATILITY_CRISIS}%`;
+      const safeFetch = async (url, opts = {}) => {
+        const res = await fetch(url, opts);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      };
 
-        document.getElementById('fr-conf-90').textContent = `$${conf.conformal_90_low} – $${conf.conformal_90_high}`;
-        document.getElementById('fr-conf-95').textContent = `95% Band: $${conf.conformal_95_low} – $${conf.conformal_95_high} (±${conf.radius_95_pct}%)`;
+      const tasks = [
+        safeFetch(`/api/frontier/hmm/${sym}`).then(hmm => {
+          document.getElementById('fr-hmm-state').textContent = `${sym}: ${hmm.current_regime.replaceAll('_', ' ')}`;
+          const pp = hmm.posterior_probs_pct;
+          document.getElementById('fr-hmm-probs').textContent = `Calm ${pp.CALM_EXPANSION}% · Trans ${pp.CHOPPY_TRANSITION}% · Crisis ${pp.VOLATILITY_CRISIS}%`;
+        }).catch(() => { document.getElementById('fr-hmm-state').textContent = `${sym}: Retry`; }),
 
-        document.getElementById('fr-dh-cvar').textContent = `CVaR ${dh.deep_hedge_cvar_95} (${dh.cvar_improvement_pct>=0?'+':''}${dh.cvar_improvement_pct}% vs BS)`;
-        document.getElementById('fr-dh-cost').textContent = `Tx Cost Savings: ${dh.tx_cost_savings_pct}% (${dh.tx_cost_bps}bps)`;
+        safeFetch(`/api/frontier/conformal/${sym}`).then(conf => {
+          document.getElementById('fr-conf-90').textContent = `$${conf.conformal_90_low} – $${conf.conformal_90_high}`;
+          document.getElementById('fr-conf-95').textContent = `95% Band: $${conf.conformal_95_low} – $${conf.conformal_95_high} (±${conf.radius_95_pct}%)`;
+        }).catch(() => { document.getElementById('fr-conf-90').textContent = 'Retry'; }),
 
-        document.getElementById('fr-tail-prob').textContent = `P(Drop>5%)=${pdf.prob_drop_5pct}% · P(Drop>10%)=${pdf.prob_drop_10pct}%`;
-        document.getElementById('fr-rb-call').textContent = `rBergomi (H=0.10): $${pdf.rough_bergomi_atm_call} vs BS $${pdf.bs_atm_call}`;
+        safeFetch('/api/frontier/almgren-chriss', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({total_shares:50000, spot:150, daily_vol:0.022, risk_aversion_lambda:2e-6})
+        }).then(ac => {
+          document.getElementById('fr-ac-meta').textContent = `κ=${ac.urgency_kappa} · Risk Reduction: ${ac.inventory_risk_reduction_pct}% vs TWAP`;
+          Plotly.newPlot('fr-ac-chart', [
+            { x: ac.time_labels, y: ac.ac_inventory, name: 'Almgren-Chriss Optimal', type: 'scatter', mode: 'lines+markers', line: { color: '#16C784', width: 2.5 } },
+            { x: ac.time_labels, y: ac.twap_inventory, name: 'Naive Linear TWAP', type: 'scatter', mode: 'lines', line: { color: '#7E8594', dash: 'dot', width: 1.5 } }
+          ], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:30,l:52,r:10}, legend:{orientation:'h',y:1.15},
+            xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029',title:'Remaining Shares'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
 
-        const hubs = (rmt.contagion_hubs || []).slice(0,3).map(h=>`${h.symbol}(${h.degree})`).join(', ');
-        document.getElementById('fr-rmt-meta').textContent = `λ+=${rmt.lambda_plus} · ${rmt.signal_eigenmodes} Signal / ${rmt.noise_eigenmodes} Noise · Hubs: ${hubs}`;
-        Plotly.newPlot('fr-rmt-chart', [
-          { x: rmt.raw_eigenvalues.map((_,i)=>`λ${i+1}`), y: rmt.raw_eigenvalues, name: 'Empirical', type: 'bar', marker: { color: '#60A5FA' } },
-          { x: rmt.denoised_eigenvalues.map((_,i)=>`λ${i+1}`), y: rmt.denoised_eigenvalues, name: 'RMT Denoised', type: 'scatter', mode: 'lines+markers', line: { color: '#D4AF37', width: 2 } }
-        ], {
-          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
-          margin:{t:10,b:30,l:38,r:10}, legend:{orientation:'h',y:1.15},
-          shapes:[{type:'line',x0:0,x1:1,xref:'paper',y0:rmt.lambda_plus,y1:rmt.lambda_plus,line:{color:'#EA3943',dash:'dot',width:1.5}}],
-          xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029'}
-        }, {displayModeBar:false,responsive:true});
+        safeFetch('/api/frontier/rmt').then(rmt => {
+          const hubs = (rmt.contagion_hubs || []).slice(0,3).map(h=>`${h.symbol}(${h.degree})`).join(', ');
+          document.getElementById('fr-rmt-meta').textContent = `λ+=${rmt.lambda_plus} · ${rmt.signal_eigenmodes} Signal / ${rmt.noise_eigenmodes} Noise · Hubs: ${hubs}`;
+          Plotly.newPlot('fr-rmt-chart', [
+            { x: rmt.raw_eigenvalues.map((_,i)=>`λ${i+1}`), y: rmt.raw_eigenvalues, name: 'Empirical', type: 'bar', marker: { color: '#60A5FA' } },
+            { x: rmt.denoised_eigenvalues.map((_,i)=>`λ${i+1}`), y: rmt.denoised_eigenvalues, name: 'RMT Denoised', type: 'scatter', mode: 'lines+markers', line: { color: '#D4AF37', width: 2 } }
+          ], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:30,l:38,r:10}, legend:{orientation:'h',y:1.15},
+            shapes:[{type:'line',x0:0,x1:1,xref:'paper',y0:rmt.lambda_plus,y1:rmt.lambda_plus,line:{color:'#EA3943',dash:'dot',width:1.5}}],
+            xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => { document.getElementById('fr-rmt-meta').textContent = 'Retry RMT'; }),
 
-        document.getElementById('fr-ac-meta').textContent = `κ=${ac.urgency_kappa} · Risk Reduction: ${ac.inventory_risk_reduction_pct}% vs TWAP`;
-        Plotly.newPlot('fr-ac-chart', [
-          { x: ac.time_labels, y: ac.ac_inventory, name: 'Almgren-Chriss Optimal', type: 'scatter', mode: 'lines+markers', line: { color: '#16C784', width: 2.5 } },
-          { x: ac.time_labels, y: ac.twap_inventory, name: 'Naive Linear TWAP', type: 'scatter', mode: 'lines', line: { color: '#7E8594', dash: 'dot', width: 1.5 } }
-        ], {
-          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
-          margin:{t:10,b:30,l:52,r:10}, legend:{orientation:'h',y:1.15},
-          xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029',title:'Remaining Shares'}
-        }, {displayModeBar:false,responsive:true});
+        safeFetch('/api/frontier/deep-hedging?tx_cost_bps=10').then(dh => {
+          document.getElementById('fr-dh-cvar').textContent = `CVaR ${dh.deep_hedge_cvar_95} (${dh.cvar_improvement_pct>=0?'+':''}${dh.cvar_improvement_pct}% vs BS)`;
+          document.getElementById('fr-dh-cost').textContent = `Tx Cost Savings: ${dh.tx_cost_savings_pct}% (${dh.tx_cost_bps}bps)`;
+        }).catch(() => { document.getElementById('fr-dh-cvar').textContent = 'Click Run to retry'; }),
 
-        document.getElementById('fr-pdf-meta').textContent = `Fourier-PINN RMSE $${pdf.pinn_rmse} · Arb-Free=${pdf.arbitrage_free} · P(Rally>5%)=${pdf.prob_rally_5pct}%`;
-        Plotly.newPlot('fr-pdf-chart', [{
-          x: pdf.strikes, y: pdf.density, type: 'scatter', mode: 'lines', fill: 'tozeroy',
-          line: { color: '#D4AF37', width: 2.5 }, fillcolor: 'rgba(212,175,55,0.12)'
-        }], {
-          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
-          margin:{t:10,b:32,l:48,r:15},
-          shapes:[{type:'line',x0:pdf.spot,x1:pdf.spot,y0:0,y1:1,yref:'paper',line:{color:'#F2F1EC',dash:'dot',width:1.5}}],
-          xaxis:{title:'Terminal Price K ($)',gridcolor:'#1C2029'}, yaxis:{title:'Density p(K)',gridcolor:'#1C2029'}
-        }, {displayModeBar:false,responsive:true});
-      } finally { btn.textContent = 'Run Frontier Suite'; btn.disabled = false; }
+        safeFetch('/api/frontier/tail-pdf?spot=100&maturity=0.25').then(pdf => {
+          document.getElementById('fr-tail-prob').textContent = `P(Drop>5%)=${pdf.prob_drop_5pct}% · P(Drop>10%)=${pdf.prob_drop_10pct}%`;
+          document.getElementById('fr-rb-call').textContent = `rBergomi (H=0.10): $${pdf.rough_bergomi_atm_call} vs BS $${pdf.bs_atm_call}`;
+          document.getElementById('fr-pdf-meta').textContent = `Fourier-PINN RMSE $${pdf.pinn_rmse} · Arb-Free=${pdf.arbitrage_free} · P(Rally>5%)=${pdf.prob_rally_5pct}%`;
+          Plotly.newPlot('fr-pdf-chart', [{
+            x: pdf.strikes, y: pdf.density, type: 'scatter', mode: 'lines', fill: 'tozeroy',
+            line: { color: '#D4AF37', width: 2.5 }, fillcolor: 'rgba(212,175,55,0.12)'
+          }], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:32,l:48,r:15},
+            shapes:[{type:'line',x0:pdf.spot,x1:pdf.spot,y0:0,y1:1,yref:'paper',line:{color:'#F2F1EC',dash:'dot',width:1.5}}],
+            xaxis:{title:'Terminal Price K ($)',gridcolor:'#1C2029'}, yaxis:{title:'Density p(K)',gridcolor:'#1C2029'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => { document.getElementById('fr-tail-prob').textContent = 'Click Run to retry'; })
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Run Frontier Suite'; btn.disabled = false;
+    }
+
+    // ── 11. v8.0 INSTITUTIONAL ML ALPHA, META-LABELING, CPCV & 7-FACTOR NEUTRALIZER ──
+    async function loadMLv8() {
+      const btn = document.getElementById('ml8-btn');
+      const sym = (document.getElementById('ml8-sym').value || 'SPY').trim().toUpperCase();
+      document.getElementById('ml8-sym').value = sym;
+      btn.textContent = 'Running...'; btn.disabled = true;
+
+      const tasks = [
+        fetch(`/api/ml/v8/meta-label/${sym}`).then(r => r.json()).then(m => {
+          document.getElementById('ml8-meta-prob').textContent = `${m.primary_side} · P(Win) ${m.meta_win_probability_pct}% (${m.meta_action.replaceAll('_',' ')})`;
+          document.getElementById('ml8-meta-lift').textContent = `OOS Hit: ${m.oos_primary_hit_rate_pct}% → ${m.oos_meta_hit_rate_pct}% (${m.precision_lift_pct>=0?'+':''}${m.precision_lift_pct}% lift)`;
+          document.getElementById('ml8-bet-size').textContent = `Bet Size ${m.recommended_bet_size_pct}% · PT +${m.triple_barrier_pt_pct}% / SL -${m.triple_barrier_sl_pct}%`;
+          document.getElementById('ml8-ffd-meta').textContent = `Optimal FFD d*=${m.ffd.optimal_d} · ADF=${m.ffd.adf_stat} · MemCorr=${m.ffd.memory_corr}`;
+          document.getElementById('ml8-entropy').textContent = `${m.cusum_entropy.predictability_regime.replaceAll('_',' ')} (H=${m.cusum_entropy.normalized_entropy})`;
+          document.getElementById('ml8-cusum').textContent = `CUSUM Breaks: ${m.cusum_entropy.structural_breaks_count} (${m.cusum_entropy.last_break_direction}) · Dollar Bars: ${m.dollar_bars.n_dollar_bars}`;
+        }).catch(() => {}),
+
+        fetch(`/api/ml/v8/cpcv/${sym}`).then(r => r.json()).then(c => {
+          const vc = c.verdict === 'INSTITUTIONAL_PASS' ? 'text-[#16C784]' : (c.verdict === 'CAUTIOUS_WATCH' ? 'text-[#D4AF37]' : 'text-[#EA3943]');
+          const el = document.getElementById('ml8-cpcv-verdict');
+          el.className = `text-base font-semibold mt-1 ${vc}`;
+          el.textContent = `${c.verdict.replaceAll('_',' ')} (SR ${c.observed_sharpe})`;
+          document.getElementById('ml8-cpcv-meta').textContent = `DSR Prob ${c.deflated_sharpe_prob_pct}% · PBO Overfit ${c.pbo_overfit_prob_pct}%`;
+          document.getElementById('ml8-cpcv-chart-meta').textContent = `${c.cpcv_splits} Purged Splits · Median OOS SR ${c.median_oos_sharpe}`;
+          Plotly.newPlot('ml8-cpcv-chart', [{
+            x: c.oos_sharpe_paths.map((_, i) => `P${i+1}`),
+            y: c.oos_sharpe_paths,
+            type: 'bar',
+            marker: { color: c.oos_sharpe_paths.map(v => v >= 0 ? '#16C784' : '#EA3943') }
+          }], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:30,l:38,r:10},
+            xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029',title:'OOS Sharpe'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch('/api/ml/v8/factors').then(r => r.json()).then(f => {
+          document.getElementById('ml8-factors-meta').textContent = `Top Long: ${f.top_long} · Top Short: ${f.top_short} · Beta/Vol Neutralized`;
+          document.getElementById('ml8-factors-body').innerHTML = (f.factors || []).map(row => `
+            <tr class="hover:bg-[#11141B] cursor-pointer" onclick="document.getElementById('ml8-sym').value='${row.symbol}';loadMLv8();">
+              <td class="py-1.5 font-semibold text-white">${row.symbol}</td>
+              <td class="py-1.5 text-right">$${row.spot}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${row.beta_spy}</td>
+              <td class="py-1.5 text-right ${row.mom_z>=0?'text-[#16C784]':'text-[#EA3943]'}">${row.mom_z}</td>
+              <td class="py-1.5 text-right ${row.quality_z>=0?'text-[#16C784]':'text-[#EA3943]'}">${row.quality_z}</td>
+              <td class="py-1.5 text-right font-semibold ${row.neutral_alpha_z>=0?'text-[#D4AF37]':'text-[#EA3943]'}">${row.neutral_alpha_z}</td>
+              <td class="py-1.5 text-right ${row.book_side==='LONG_IDIO'?'text-[#16C784]':(row.book_side==='SHORT_IDIO'?'text-[#EA3943]':'text-[#7E8594]')}">${row.book_side}</td>
+            </tr>`).join('');
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Run v8.0 ML Suite'; btn.disabled = false;
     }
 
     loadMacroBoot();

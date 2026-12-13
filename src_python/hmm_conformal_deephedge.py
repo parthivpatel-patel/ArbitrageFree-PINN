@@ -180,7 +180,7 @@ def run_deep_hedging_cvar_benchmark(
     maturity: float = 30.0 / 365.0,
     vol: float = 0.25,
     tx_cost_bps: float = 10.0,
-    epochs: int = 45,
+    epochs: int = 35,
 ) -> dict:
     """
     Deep Hedging (Bühler, Gonon, Teichmann, Wood 2019 — J.P. Morgan AI Research):
@@ -190,8 +190,8 @@ def run_deep_hedging_cvar_benchmark(
       - Benchmarks Deep Hedging CVaR & Transaction Costs vs. Classical Black-Scholes Delta Hedging.
     """
     torch.manual_seed(42)
-    n_paths = 512
-    n_steps = 15
+    n_paths = 320
+    n_steps = 12
     dt = maturity / n_steps
     cost_rate = tx_cost_bps / 10_000.0
 
