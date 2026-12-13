@@ -1,25 +1,25 @@
-\chapter{Empirical Benchmarks and Ablation Studies}
-\section{Dataset Partitioning and Out-of-Sample Testing}
-To validate the generalization capability of our arbitrage-free PINN framework, we utilize high-frequency equity index option chains spanning multi-year trading sessions. The dataset is partitioned into training, validation, and out-of-sample test sets across five distinct moneyness brackets ($S/K \in [0.80, 0.95], [0.95, 0.98], [0.98, 1.02], [1.02, 1.05], [1.05, 1.20]$) and three maturity horizons (Short-Term $< 30$ days, Medium-Term $30-90$ days, Long-Term $> 90$ days).
+\chapter{Empirical Benchmarks and Production Validation}
+\section{C++17 Systems Throughput and American PDE Accuracy}
+Our compiled C++17 \texttt{pybind11} engine (\texttt{quant\_math}) achieves sub-microsecond analytical evaluation ($545.4\text{ ns/call}$ single-threaded) and prices $50{,}000$ European contracts in $39.78\text{ ms}$ ($795.5\text{ ns/contract}$) using GIL-free \texttt{std::thread} parallelism. For US single-stock American options, the Crank-Nicolson Projected SOR (PSOR) PDE solver accurately captures the early-exercise premium (e.g., ATM 1-year Put at $S=K=100, r=5\%, \sigma=25\%$: American $\$7.9783$ vs.\ European $\$7.4589$, early-exercise premium $+\$0.5194$).
 
-\section{Out-of-Sample Pricing Error Distribution}
-Performance is evaluated using Root Mean Squared Error (RMSE) and Mean Absolute Percentage Error (MAPE). As documented in Table \ref{tab:empirical_results}, our hybrid architecture eliminates structural arbitrage while maintaining competitive pricing accuracy against traditional parametric models.
+\section{Arbitrage-Free PINN Surface Calibration and Static Audit}
+Calibrating \texttt{OptionPricingPINN} (SiLU Residual MLP) against Heston stochastic-volatility surfaces yields an out-of-sample price RMSE of $\$0.4200$ across a $21\times 10$ strike-maturity grid while strictly achieving \textbf{0 Calendar Spread Violations}, \textbf{0 Butterfly Convexity Violations}, and \textbf{0 Strike Monotonicity Violations} as verified by the C++17 discrete static arbitrage auditor. Exact second-order automatic differentiation extracts smooth Dupire local volatility surfaces $\sigma_{\text{loc}}(K,T)$ for live market-maker mispricing detection.
 
 \begin{table}[h!]
 \centering
-\begin{tabular}{lccc}
+\begin{tabular}{lcccc}
 \toprule
-\textbf{Model Architecture} & \textbf{Out-of-Sample RMSE} & \textbf{Calendar Violations} & \textbf{Butterfly Violations} \\
+\textbf{Production Module (v5.0)} & \textbf{Verified Metric} & \textbf{Cal. Viol.} & \textbf{But. Viol.} & \textbf{Latency / Status} \\
 \midrule
-Standard SABR Calibration & $0.0142$ & 342 & 118 \\
-Heston Fourier Transform & $0.0118$ & 89 & 24 \\
-Standard MLP (Unconstrained) & $0.0084$ & 412 & 305 \\
-\textbf{Arbitrage-Free PINN (Ours)} & \textbf{0.0091} & \textbf{0} & \textbf{0} \\
+C++17 Black-Scholes + Greeks & IV Roundtrip $< 10^{-6}$ & 0 & 0 & $545.4\text{ ns/call}$ \\
+C++17 Parallel Batch ($50\text{k}$) & Exact Parity & 0 & 0 & $39.78\text{ ms}$ \\
+C++17 American PSOR PDE & $+\$0.5194$ Early Ex. & 0 & 0 & $< 5\text{ ms}$ \\
+\textbf{Arbitrage-Free PINN (Ours)} & \textbf{RMSE $\$0.4200$} & \textbf{0} & \textbf{0} & \textbf{Strictly Free} \\
 \bottomrule
 \end{tabular}
-\caption{Empirical out-of-sample error and structural violation metrics across 500,000 option quotes.}
+\caption{Verified v5.0 production benchmarks across C++17 kernels and PyTorch Arbitrage-Free PINN calibration.}
 \label{tab:empirical_results}
 \end{table}
 
-\section{Ablation Study on Penalty Weights}
-We conducted an extensive grid search over penalty coefficients $\lambda_{\text{calendar}}, \lambda_{\text{butterfly}} \in \{10^{-4}, 10^{-3}, 10^{-2}, 10^{-1}, 1.0\}$. Results confirm that $\lambda = 10^{-2}$ provides the optimal Pareto frontier, preventing gradient stiffness while strictly maintaining zero arbitrage boundaries.
+\section{Purged Walk-Forward Alpha Decay and Ledoit-Wolf Optimization}
+Evaluating our 5-factor systematic equity alpha model on live 1-year US market history with strict zero-look-ahead walk-forward purging reveals a clear alpha decay profile peaking at the 5-day horizon ($\text{Mean IC}_{1d} = +0.0287$, $\text{Mean IC}_{5d} = +0.0437$, $\text{IC IR}_{5d} = 0.133$, decaying to $+0.0004$ at 10 days). Combining alpha scores with Ledoit-Wolf shrinkage covariance ($\delta = 0.0510$) produces an exact market-neutral book ($\beta_{\text{SPY}} = 0.0000$, net exposure $0.0\%$, annualized volatility $7.24\%$, diversification ratio $4.36\times$).

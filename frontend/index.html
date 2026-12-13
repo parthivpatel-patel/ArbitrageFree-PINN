@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v4.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v5.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -113,26 +113,32 @@
     <!-- LEFT INSTITUTIONAL RAIL -->
     <aside class="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-[#1C2029] bg-[#090B0E] flex md:flex-col overflow-x-auto">
       <div class="hidden md:block px-4 pt-4 pb-2 text-[10px] mono uppercase tracking-[0.18em] text-[#5B6270]">Execution Desks</div>
-      <button onclick="switchTab('alpha')" id="nav-alpha" class="nav-item nav-active px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+      <button onclick="switchTab('alpha')" id="nav-alpha" class="nav-item nav-active px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">01</span><span>Alpha &amp; Candlesticks</span>
       </button>
-      <button onclick="switchTab('gex')" id="nav-gex" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+      <button onclick="switchTab('gex')" id="nav-gex" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#7E8594]">02</span><span>Dealer GEX &amp; Payoff</span>
       </button>
-      <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+      <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#7E8594]">03</span><span>Dupire PINN &amp; Vol Arb</span>
       </button>
-      <button onclick="switchTab('walkforward')" id="nav-walkforward" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">04</span><span>Walk-Forward &amp; IC</span>
+      <button onclick="switchTab('statarb')" id="nav-statarb" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">04</span><span>Stat-Arb Cointegration</span>
       </button>
-      <button onclick="switchTab('portfolio')" id="nav-portfolio" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">05</span><span>Ledoit-Wolf Optimizer</span>
+      <button onclick="switchTab('sectors')" id="nav-sectors" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">05</span><span>Sectors &amp; Book Risk</span>
       </button>
-      <button onclick="switchTab('pricer')" id="nav-pricer" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">06</span><span>C++17 American PDE</span>
+      <button onclick="switchTab('walkforward')" id="nav-walkforward" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">06</span><span>Walk-Forward &amp; IC</span>
       </button>
-      <button onclick="switchTab('oms')" id="nav-oms" class="nav-item px-4 py-3 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">07</span><span>OMS &amp; Live L2 Depth</span>
+      <button onclick="switchTab('portfolio')" id="nav-portfolio" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">07</span><span>Ledoit-Wolf Optimizer</span>
+      </button>
+      <button onclick="switchTab('pricer')" id="nav-pricer" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">08</span><span>C++17 American PDE</span>
+      </button>
+      <button onclick="switchTab('oms')" id="nav-oms" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">09</span><span>OMS, Watchlists &amp; Alerts</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -305,6 +311,75 @@
         </div>
       </section>
 
+      <!-- ==================== 04. STAT-ARB COINTEGRATION PAIRS DESK ==================== -->
+      <section id="panel-statarb" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Two Sigma / HRT Relative-Value Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Statistical Arbitrage, Engle-Granger Cointegration &amp; OU Half-Life</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="pair-a" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono uppercase text-white" />
+            <span class="mono text-[#7E8594]">/</span>
+            <input id="pair-b" type="text" value="AMD" class="w-20 panel-inset px-2.5 py-1.5 mono uppercase text-white" />
+            <button onclick="analyzeCustomPair()" class="px-3.5 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Test Custom Pair</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel overflow-x-auto">
+            <table class="w-full text-left text-xs mono">
+              <thead class="bg-[#090B0F] text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                <tr><th class="px-3 py-2.5">Pair</th><th class="px-3 py-2.5 text-right">Z-Score</th><th class="px-3 py-2.5 text-right">Hedge β</th><th class="px-3 py-2.5 text-right">ADF p</th><th class="px-3 py-2.5 text-right">OU Half-Life</th><th class="px-3 py-2.5 text-right">Hurst H</th><th class="px-3 py-2.5">Signal</th></tr>
+              </thead>
+              <tbody id="statarb-body" class="divide-y divide-[#1C2029]"></tbody>
+            </table>
+          </div>
+          <div class="lg:col-span-5 panel p-4 space-y-2">
+            <div class="flex justify-between items-center mono text-[11px]">
+              <span id="statarb-chart-title" class="text-[#D4AF37] uppercase">SPREAD Z-SCORE (±1.75σ ENTRY / ±3.5σ STOP)</span>
+              <span id="statarb-chart-meta" class="text-[#7E8594]">Click any pair</span>
+            </div>
+            <div id="statarb-z-chart" class="h-72 w-full"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 05. SECTOR ROTATION TREEMAP & LIVE BOOK RISK ==================== -->
+      <section id="panel-sectors" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Goldman Marquee Macro &amp; Risk Cockpit</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Sector Rotation Treemap &amp; Live Alpaca Book Risk</h2>
+          </div>
+          <button onclick="loadSectorsAndRisk()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold text-xs">Refresh Live Risk</button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mono">
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">BOOK SOURCE</div><div id="risk-source" class="text-xs font-semibold text-[#D4AF37] mt-1.5">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">BOOK BETA (SPY)</div><div id="risk-beta" class="text-xl font-semibold text-white mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">DAILY 99% VAR</div><div id="risk-var" class="text-xl font-semibold text-[#EA3943] mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">EXPECTED SHORTFALL</div><div id="risk-es" class="text-xl font-semibold text-[#EA3943] mt-1">--</div></div>
+          <div class="panel p-4"><div class="text-[10px] text-[#7E8594]">SECTOR BREADTH</div><div id="sector-breadth" class="text-xl font-semibold text-[#16C784] mt-1">--</div></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel p-4">
+            <div class="mono text-[11px] uppercase text-[#7E8594] mb-2">Multi-Asset 20-Day Sector Rotation Treemap (Colored by Return %)</div>
+            <div id="sector-treemap-chart" class="h-[360px] w-full"></div>
+          </div>
+          <div class="lg:col-span-5 panel p-4 overflow-x-auto">
+            <div class="mono text-[11px] uppercase text-[#7E8594] mb-2">Live Book 6-Scenario Macro Crisis Stress Test</div>
+            <table class="w-full text-left text-xs mono">
+              <thead class="text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                <tr><th class="py-2">Crisis Scenario</th><th class="py-2 text-right">Mkt Shock</th><th class="py-2 text-right">Est. Book PnL</th></tr>
+              </thead>
+              <tbody id="live-stress-body" class="divide-y divide-[#1C2029]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== 04. WALK-FORWARD & IC DECAY ==================== -->
       <section id="panel-walkforward" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
@@ -432,6 +507,30 @@
             <tbody id="oms-body" class="divide-y divide-[#1C2029]"></tbody>
           </table>
         </div>
+
+        <!-- SAVED WATCHLISTS + PRE-MARKET DISCORD/SLACK ALERT DISPATCHER -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="mono text-[11px] uppercase text-[#D4AF37]">Saved Institutional Watchlists (SQLite)</span>
+              <div class="flex gap-1.5 text-xs">
+                <input id="wl-name" type="text" value="Mag 7 & AI" class="w-28 panel-inset px-2 py-1 text-white" />
+                <input id="wl-sym" type="text" placeholder="PLTR" class="w-16 panel-inset px-2 py-1 mono uppercase text-white" />
+                <button onclick="addWatchlistSym()" class="px-2.5 py-1 bg-[#D4AF37] text-[#07080A] font-semibold">+ Add</button>
+              </div>
+            </div>
+            <div id="watchlists-container" class="space-y-2.5 text-xs"></div>
+          </div>
+
+          <div class="lg:col-span-6 panel p-4 space-y-3">
+            <div class="mono text-[11px] uppercase text-[#D4AF37]">Pre-Market Alpha Alerts (Discord / Slack Webhook)</div>
+            <div class="flex gap-2 text-xs">
+              <input id="alert-webhook" type="text" placeholder="Optional Discord or Slack Webhook URL (leave blank for preview)" class="flex-1 panel-inset px-2.5 py-1.5 mono text-white" />
+              <button id="alert-btn" onclick="dispatchAlertBriefing()" class="px-3.5 py-1.5 bg-[#16C784] text-[#07080A] font-bold whitespace-nowrap">Dispatch Briefing</button>
+            </div>
+            <pre id="alert-preview" class="panel-inset p-3 text-[11px] mono text-[#9CA3AF] whitespace-pre-wrap max-h-44 overflow-y-auto">Click "Dispatch Briefing" to generate &amp; send live Entry/SL/PT trade tickets.</pre>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -513,16 +612,18 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','walkforward','portfolio','pricer','oms'].forEach(t => {
+      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
       if (name === 'gex' && !window._gexLoaded) { window._gexLoaded = true; loadGEX(); }
       if (name === 'scanner' && !window._scLoaded) { window._scLoaded = true; runLiveScanner(); }
+      if (name === 'statarb' && !window._saLoaded) { window._saLoaded = true; loadStatArb(); }
+      if (name === 'sectors' && !window._secLoaded) { window._secLoaded = true; loadSectorsAndRisk(); }
       if (name === 'walkforward' && !window._wfLoaded) { window._wfLoaded = true; runWalkForward(); }
       if (name === 'portfolio' && !window._poLoaded) { window._poLoaded = true; runOptimizer(); }
       if (name === 'pricer' && !window._prLoaded) { window._prLoaded = true; runPricer(); }
-      if (name === 'oms') { loadOMS(); }
+      if (name === 'oms') { loadOMS(); loadWatchlists(); }
     }
 
     function actionStyle(a) {
@@ -930,6 +1031,138 @@
         }
         if (d.crypto_l2 && d.crypto_l2.orderbooks) renderL2Books(d.crypto_l2.orderbooks);
       } catch (e) {}
+    }
+
+    // ── 04. STAT-ARB COINTEGRATION PAIRS ─────────────────────────────────────
+    let _statArbPairs = [];
+    async function loadStatArb() {
+      const res = await fetch('/api/statarb/scan');
+      const d = await res.json();
+      _statArbPairs = d.pairs || [];
+      renderStatArbTable();
+      if (_statArbPairs[0]) plotPairZ(_statArbPairs[0]);
+    }
+
+    function renderStatArbTable() {
+      document.getElementById('statarb-body').innerHTML = _statArbPairs.map((p, idx) => `
+        <tr onclick="plotPairZ(_statArbPairs[${idx}])" class="hover:bg-[#11141B] cursor-pointer">
+          <td class="px-3 py-2.5 font-semibold text-white">${p.pair} <span class="text-[#5B6270] font-sans text-[10px]">${p.sector}</span></td>
+          <td class="px-3 py-2.5 text-right font-semibold ${Math.abs(p.zscore)>=1.75?'text-[#D4AF37]':'text-[#9CA3AF]'}">${p.zscore>=0?'+':''}${p.zscore}σ</td>
+          <td class="px-3 py-2.5 text-right text-[#9CA3AF]">${p.hedge_ratio_beta}</td>
+          <td class="px-3 py-2.5 text-right ${p.coint_pvalue<=0.10?'text-[#16C784]':'text-[#7E8594]'}">${p.coint_pvalue}</td>
+          <td class="px-3 py-2.5 text-right text-white">${p.ou_half_life_days}d</td>
+          <td class="px-3 py-2.5 text-right ${p.hurst_exponent<0.5?'text-[#16C784]':'text-[#EA3943]'}">${p.hurst_exponent}</td>
+          <td class="px-3 py-2.5 text-[11px] font-semibold ${p.side==='LONG_SPREAD'?'text-[#16C784]':(p.side==='SHORT_SPREAD'?'text-[#EA3943]':'text-[#7E8594]')}">${p.signal}</td>
+        </tr>`).join('');
+    }
+
+    function plotPairZ(p) {
+      document.getElementById('statarb-chart-title').textContent = `${p.pair} SPREAD Z-SCORE`;
+      document.getElementById('statarb-chart-meta').textContent = `β=${p.hedge_ratio_beta} · Corr=${p.correlation} · HL=${p.ou_half_life_days}d`;
+      Plotly.newPlot('statarb-z-chart', [
+        { x: p.dates, y: p.zscore_series, type: 'scatter', mode: 'lines', line: { color: '#D4AF37', width: 2 }, name: 'Z-Score' }
+      ], {
+        paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+        margin:{t:12,b:30,l:38,r:10},
+        shapes:[
+          {type:'line',x0:0,x1:1,xref:'paper',y0:1.75,y1:1.75,line:{color:'#EA3943',dash:'dot',width:1}},
+          {type:'line',x0:0,x1:1,xref:'paper',y0:-1.75,y1:-1.75,line:{color:'#16C784',dash:'dot',width:1}},
+          {type:'line',x0:0,x1:1,xref:'paper',y0:0,y1:0,line:{color:'#475569',dash:'dash',width:1}}
+        ],
+        xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029',title:'σ'}
+      }, {displayModeBar:false,responsive:true});
+    }
+
+    async function analyzeCustomPair() {
+      const a = document.getElementById('pair-a').value.trim().toUpperCase();
+      const b = document.getElementById('pair-b').value.trim().toUpperCase();
+      if (!a || !b) return;
+      const res = await fetch('/api/statarb/pair', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ sym_a: a, sym_b: b, prefer_live: true })
+      });
+      const p = await res.json();
+      _statArbPairs = [p, ..._statArbPairs.filter(x => x.pair !== p.pair)];
+      renderStatArbTable();
+      plotPairZ(p);
+    }
+
+    // ── 05. SECTOR ROTATION TREEMAP & LIVE BOOK RISK ─────────────────────────
+    async function loadSectorsAndRisk() {
+      const [sRes, rRes] = await Promise.all([fetch('/api/sectors/rotation'), fetch('/api/risk/live-book')]);
+      const sd = await sRes.json();
+      const rd = await rRes.json();
+
+      document.getElementById('risk-source').textContent = rd.book_source;
+      document.getElementById('risk-beta').textContent = rd.portfolio_beta_spy.toFixed(3);
+      document.getElementById('risk-var').textContent = `$${rd.var_99_daily.toLocaleString()}`;
+      document.getElementById('risk-es').textContent = `$${rd.es_99_daily.toLocaleString()}`;
+      document.getElementById('sector-breadth').textContent = `${sd.breadth_advancing}/${sd.breadth_total} (${sd.breadth_pct}%)`;
+
+      Plotly.newPlot('sector-treemap-chart', [{
+        type: 'treemap',
+        labels: sd.sectors.map(s => `${s.symbol}<br>${s.name}<br>${s.ret_20d_pct>=0?'+':''}${s.ret_20d_pct}%`),
+        parents: sd.sectors.map(() => ''),
+        values: sd.sectors.map(s => Math.max(2, Math.abs(s.ret_20d_pct) + 4)),
+        marker: {
+          colors: sd.sectors.map(s => s.ret_20d_pct),
+          colorscale: [[0,'#991B1B'],[0.45,'#1C2029'],[1,'#16C784']],
+          cmid: 0, line: { color: '#07080A', width: 2 }
+        },
+        textfont: { family: 'IBM Plex Mono', size: 11, color: '#F2F1EC' }
+      }], { paper_bgcolor:'rgba(0,0,0,0)', margin:{t:4,b:4,l:4,r:4} }, {displayModeBar:false,responsive:true});
+
+      document.getElementById('live-stress-body').innerHTML = rd.stress_scenarios.map(sc => `
+        <tr>
+          <td class="py-2.5 text-[#F2F1EC] font-sans">${sc.scenario}</td>
+          <td class="py-2.5 text-right text-[#7E8594]">${sc.market_shock_pct>0?'+':''}${sc.market_shock_pct}%</td>
+          <td class="py-2.5 text-right font-semibold ${sc.est_book_pnl>=0?'text-[#16C784]':'text-[#EA3943]'}">${sc.est_book_pnl>=0?'+':''}$${sc.est_book_pnl.toLocaleString()}</td>
+        </tr>`).join('');
+    }
+
+    // ── 09. SAVED WATCHLISTS & PRE-MARKET ALERT DISPATCHER ───────────────────
+    async function loadWatchlists() {
+      const res = await fetch('/api/watchlists');
+      const d = await res.json();
+      const wls = d.watchlists || {};
+      document.getElementById('watchlists-container').innerHTML = Object.entries(wls).map(([name, syms]) => `
+        <div class="panel-inset p-2.5 space-y-1.5">
+          <div class="text-[10px] mono uppercase text-[#9CA3AF]">${name}</div>
+          <div class="flex flex-wrap gap-1.5">
+            ${syms.map(s => `
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 bg-[#07080A] border border-[#2A303E] mono text-[11px] text-white">
+                <button onclick="jumpAlpha('${s}','${s}')" class="hover:text-[#D4AF37]">${s}</button>
+                <button onclick="removeWatchlistSym('${name.replace(/'/g,'')}','${s}')" class="text-[#5B6270] hover:text-[#EA3943]">×</button>
+              </span>`).join('')}
+          </div>
+        </div>`).join('');
+    }
+
+    async function addWatchlistSym() {
+      const name = document.getElementById('wl-name').value.trim();
+      const sym = document.getElementById('wl-sym').value.trim().toUpperCase();
+      if (!sym) return;
+      await fetch('/api/watchlists/add', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, symbol: sym}) });
+      document.getElementById('wl-sym').value = '';
+      loadWatchlists();
+    }
+
+    async function removeWatchlistSym(name, sym) {
+      await fetch('/api/watchlists/remove', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name, symbol: sym}) });
+      loadWatchlists();
+    }
+
+    async function dispatchAlertBriefing() {
+      const btn = document.getElementById('alert-btn'); btn.textContent = 'Generating...'; btn.disabled = true;
+      try {
+        const url = document.getElementById('alert-webhook').value.trim();
+        const res = await fetch('/api/alerts/dispatch', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ webhook_url: url, prefer_live: true, top_n: 4 })
+        });
+        const d = await res.json();
+        document.getElementById('alert-preview').textContent = `[${d.status_note}]\n\n${d.briefing_text}`;
+      } finally { btn.textContent = 'Dispatch Briefing'; btn.disabled = false; }
     }
 
     loadMacroBoot();

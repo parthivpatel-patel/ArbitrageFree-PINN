@@ -138,3 +138,33 @@ def test_candlesticks_and_ridge_ml():
     res = get_candlestick_and_ridge_alpha("NVDA", prefer_live=False)
     assert len(res["candles"]) >= 60
     assert "predicted_5d_return_pct" in res["ridge_ml"]
+
+
+def test_stat_arb_cointegration_and_ou_halflife():
+    from src_python.stat_arb import analyze_cointegrated_pair
+    p = analyze_cointegrated_pair("NVDA", "AMD", prefer_live=False)
+    assert p["ou_half_life_days"] >= 1.0
+    assert 0.05 <= p["hurst_exponent"] <= 0.95
+    assert len(p["zscore_series"]) == 60
+
+
+def test_sector_rotation_and_live_book_risk():
+    from src_python.sector_and_book_risk import get_sector_rotation_heatmap, compute_live_book_risk
+    sec = get_sector_rotation_heatmap(prefer_live=False)
+    assert len(sec["sectors"]) == 12
+    rk = compute_live_book_risk(prefer_live=False)
+    assert rk["var_99_daily"] >= 0.0
+    assert len(rk["stress_scenarios"]) == 6
+
+
+def test_watchlists_and_alert_briefing():
+    from src_python.watchlists_and_alerts import WatchlistAndAlertEngine
+    with tempfile.TemporaryDirectory() as td:
+        wl = WatchlistAndAlertEngine(db_path=Path(td) / "wl.db")
+        res = wl.add_symbol("My Desk", "PLTR")
+        assert "PLTR" in res["watchlists"]["My Desk"]
+        res2 = wl.remove_symbol("My Desk", "PLTR")
+        assert "PLTR" not in res2["watchlists"].get("My Desk", [])
+        alert = wl.dispatch_alpha_briefing(webhook_url="", prefer_live=False, top_n=3)
+        assert alert["ticket_count"] >= 1
+        assert "ARBITRAGEFREE" in alert["briefing_text"]

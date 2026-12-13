@@ -16,6 +16,6 @@ dist/
 .pytest_cache/
 
 # Local databases & runtime logs
-data/oms_blotter.db
+data/*.db
 data/*.duckdb
 *.log

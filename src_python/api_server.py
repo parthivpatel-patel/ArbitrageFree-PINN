@@ -21,9 +21,12 @@ from src_python.neural_greeks import NeuralGreeksCalculator
 from src_python.oms_engine import OMS_ENGINE
 from src_python.portfolio_optimizer import optimize_institutional_portfolio
 from src_python.risk_management import PortfolioRiskEngine
+from src_python.sector_and_book_risk import compute_live_book_risk, get_sector_rotation_heatmap
+from src_python.stat_arb import analyze_cointegrated_pair, scan_stat_arb_pairs
 from src_python.stochastic_vol import StochasticVolatilityEngine
 from src_python.train_pinn import train_arbitrage_free_pinn
 from src_python.walkforward_alpha import run_walkforward_alpha_backtest
+from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
     title="ArbitrageFree-PINN v3.0 — Institutional Quant Terminal API",
@@ -409,19 +412,88 @@ def get_symbol_fundamentals(symbol: str):
     return get_fundamentals_and_sec_filings(symbol=symbol)
 
 
+@app.get("/api/statarb/scan")
+def get_stat_arb_scan(prefer_live: bool = True):
+    return scan_stat_arb_pairs(prefer_live=prefer_live)
+
+
+class PairRequest(BaseModel):
+    sym_a: str
+    sym_b: str
+    prefer_live: bool = True
+
+
+@app.post("/api/statarb/pair")
+def analyze_custom_pair(req: PairRequest):
+    return analyze_cointegrated_pair(req.sym_a, req.sym_b, sector="Custom US Pair", prefer_live=req.prefer_live)
+
+
+@app.get("/api/sectors/rotation")
+def get_sectors_rotation(prefer_live: bool = True):
+    return get_sector_rotation_heatmap(prefer_live=prefer_live)
+
+
+@app.get("/api/risk/live-book")
+def get_live_book_risk_api(prefer_live: bool = True):
+    return compute_live_book_risk(prefer_live=prefer_live)
+
+
+@app.get("/api/watchlists")
+def list_user_watchlists():
+    return WATCHLIST_ENGINE.list_watchlists()
+
+
+class WatchlistItemRequest(BaseModel):
+    name: str
+    symbol: str
+
+
+@app.post("/api/watchlists/add")
+def add_watchlist_symbol(req: WatchlistItemRequest):
+    return WATCHLIST_ENGINE.add_symbol(req.name, req.symbol)
+
+
+@app.post("/api/watchlists/remove")
+def remove_watchlist_symbol(req: WatchlistItemRequest):
+    return WATCHLIST_ENGINE.remove_symbol(req.name, req.symbol)
+
+
+class AlertDispatchRequest(BaseModel):
+    webhook_url: str = ""
+    prefer_live: bool = True
+    top_n: int = 4
+
+
+@app.post("/api/alerts/dispatch")
+def dispatch_alerts(req: AlertDispatchRequest):
+    return WATCHLIST_ENGINE.dispatch_alpha_briefing(
+        webhook_url=req.webhook_url, prefer_live=req.prefer_live, top_n=req.top_n
+    )
+
+
 @app.websocket("/ws/stream")
 async def live_telemetry_websocket(ws: WebSocket):
-    """Real-time WebSocket pushing live 24/7 Kraken/Coinbase L2 orderbooks & macro pulse every 3s."""
+    """Real-time WebSocket pushing live 24/7 Kraken/Coinbase L2 orderbooks + Alpaca IEX equity pulse every 3s."""
     await ws.accept()
     try:
         while True:
-            # Force fresh L2 read for live ticking orderbook
             INSTITUTIONAL_FEEDS._cache.pop("crypto_l2", None)
             crypto = INSTITUTIONAL_FEEDS.get_crypto_l2_orderbooks()
+            eq_ticks = []
+            for sym in ("SPY", "QQQ", "NVDA"):
+                q = INSTITUTIONAL_FEEDS.get_alpaca_latest_quote(sym)
+                if q and q.get("bid") and q.get("ask"):
+                    eq_ticks.append({
+                        "symbol": sym,
+                        "mid": round(0.5 * (q["bid"] + q["ask"]), 2),
+                        "bid": round(q["bid"], 2),
+                        "ask": round(q["ask"], 2),
+                    })
             await ws.send_json({
                 "type": "l2_tick",
                 "timestamp_utc": crypto["timestamp_utc"],
                 "orderbooks": crypto["orderbooks"],
+                "equity_ticks": eq_ticks,
             })
             await asyncio.sleep(3.0)
     except WebSocketDisconnect:
