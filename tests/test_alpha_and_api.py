@@ -168,3 +168,20 @@ def test_watchlists_and_alert_briefing():
         alert = wl.dispatch_alpha_briefing(webhook_url="", prefer_live=False, top_n=3)
         assert alert["ticket_count"] >= 1
         assert "ARBITRAGEFREE" in alert["briefing_text"]
+
+
+def test_macro_regime_gate_and_5d_ensemble():
+    from src_python.macro_regime_ensemble import evaluate_macro_regime_gate, run_macro_gated_5d_ensemble
+    gate = evaluate_macro_regime_gate(prefer_live=False)
+    assert 0.35 <= gate["exposure_multiplier"] <= 1.0
+    ens = run_macro_gated_5d_ensemble(prefer_live=False)
+    assert ens["holding_horizon_days"] == 5
+    assert len(ens["equity_curve"]) > 10
+
+
+def test_autopilot_safe_dry_run():
+    from src_python.trade_journal_and_autopilot import AutopilotExecutionEngine
+    ap = AutopilotExecutionEngine()
+    assert ap.armed is False
+    res = ap.run_cycle(dry_run=True, prefer_live=False)
+    assert res["mode"] == "DRY_RUN_PREVIEW"

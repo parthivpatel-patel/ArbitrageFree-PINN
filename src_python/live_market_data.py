@@ -235,6 +235,14 @@ class LiveMarketDataHub:
 
         ohlcv = self.get_ohlcv(symbol, n_days=90)
         spot = float(ohlcv["close"][-1])
+        macro = INSTITUTIONAL_FEEDS.get_live_macro_dashboard() if self.prefer_live else {}
+        live_rate = float(macro.get("risk_free_rate", 0.045))
+
+        if self._can_reach_live_apis():
+            # 0. Primary: Alpaca Native Options Snapshot API (zero Yahoo rate limits!)
+            alp_chain = INSTITUTIONAL_FEEDS.get_alpaca_options_chain(symbol, spot=spot, rate=live_rate)
+            if alp_chain is not None:
+                return self._set_cached(cache_key, alp_chain)
 
         if self._can_reach_live_apis() and yf is not None:
             try:

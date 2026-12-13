@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v5.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v6.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -173,6 +173,16 @@
           </div>
         </div>
 
+        <!-- LIVE FRED MACRO REGIME GATE BANNER -->
+        <div id="macro-regime-banner" class="panel-inset px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 mono text-xs border-l-2 border-l-[#D4AF37]">
+          <div class="flex items-center gap-3">
+            <span class="text-[10px] uppercase tracking-wider text-[#D4AF37]">FRED MACRO GATE</span>
+            <strong id="mg-regime" class="text-white">EVALUATING...</strong>
+            <span id="mg-mult" class="px-2 py-0.5 bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">SIZING --x</span>
+          </div>
+          <span id="mg-guidance" class="text-[11px] text-[#9CA3AF] font-sans">Calibrating volatility-targeted exposure from live VIX &amp; HY OAS...</span>
+        </div>
+
         <!-- KPI STRIP -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Top Conviction</div><div id="kpi-top-pick" class="mono text-2xl font-semibold text-white mt-1">--</div><div id="kpi-top-action" class="mono text-[11px] text-[#16C784] mt-0.5">Scanning live...</div></div>
@@ -181,7 +191,7 @@
           <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Primary Feed</div><div id="kpi-source" class="mono text-sm font-semibold text-[#D4AF37] mt-2">--</div><div class="text-[11px] text-[#7E8594] mt-0.5">Alpaca / Yahoo / Finnhub</div></div>
         </div>
 
-        <!-- DEEP-DIVE WORKBENCH (TRADINGVIEW CANDLESTICKS + FUNDAMENTALS + SEC 8-K + RIDGE ML) -->
+        <!-- DEEP-DIVE WORKBENCH (TRADINGVIEW CANDLESTICKS + FUNDAMENTALS + SEC 8-K + RIDGE ML + 5M VWAP) -->
         <div id="alpha-detail" class="hidden panel p-5 space-y-5 border-[#D4AF37]/40">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C2029] pb-4">
             <div>
@@ -201,13 +211,16 @@
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <!-- TradingView Lightweight Candlestick Chart -->
-            <div class="lg:col-span-8 space-y-2">
+            <!-- TradingView Lightweight Candlestick Chart + Intraday 5-Min VWAP/ORB -->
+            <div class="lg:col-span-8 space-y-2.5">
               <div class="flex items-center justify-between text-[11px] mono text-[#7E8594]">
                 <span>CANDLESTICKS · EMA 9 / 21 / 50 · ENTRY / STOP-LOSS / PT1 / PT2 ZONES</span>
                 <span id="candle-source">--</span>
               </div>
               <div id="tv-candle-chart" class="h-[340px] w-full panel-inset"></div>
+              <div id="intraday-vwap-strip" class="panel-inset px-3 py-2 flex flex-wrap items-center justify-between gap-3 mono text-[11px] text-[#9CA3AF]">
+                <span>INTRADAY 5M VWAP / ORB: Loading Alpaca IEX microstructure...</span>
+              </div>
             </div>
 
             <!-- Execution Ladder + Fundamentals + SEC 8-K -->
@@ -531,6 +544,34 @@
             <pre id="alert-preview" class="panel-inset p-3 text-[11px] mono text-[#9CA3AF] whitespace-pre-wrap max-h-44 overflow-y-auto">Click "Dispatch Briefing" to generate &amp; send live Entry/SL/PT trade tickets.</pre>
           </div>
         </div>
+
+        <!-- OPT-IN AUTONOMOUS PAPER-TRADING LOOP + CLOSED-LOOP REALIZED TRADE JOURNAL -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 panel p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="mono text-[11px] uppercase text-[#D4AF37]">Autonomous Paper Loop (Opt-In)</span>
+              <button id="autopilot-arm-btn" onclick="toggleAutopilotArm()" class="px-2.5 py-1 mono text-[10px] font-bold border border-[#2A303E] text-[#9CA3AF] bg-[#11141B]">DISARMED (SAFE)</button>
+            </div>
+            <div class="flex gap-2 text-xs">
+              <button onclick="runAutopilotCycle(true)" class="flex-1 py-1.5 bg-[#11141B] hover:bg-[#1A1F2B] border border-[#2A303E] text-white mono">Dry-Run Preview</button>
+              <button onclick="runAutopilotCycle(false)" class="flex-1 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-bold mono">Execute Armed Cycle</button>
+            </div>
+            <pre id="autopilot-log" class="panel-inset p-3 text-[11px] mono text-[#9CA3AF] whitespace-pre-wrap max-h-44 overflow-y-auto">Autopilot is DISARMED by default. Run a Dry-Run Preview anytime or Arm to route macro-gated Alpaca Paper Brackets.</pre>
+          </div>
+
+          <div class="lg:col-span-7 panel p-4 space-y-2 overflow-x-auto">
+            <div class="flex items-center justify-between mono text-[11px]">
+              <span class="uppercase text-[#D4AF37]">Closed-Loop Realized Trade Journal (Alpaca Paper)</span>
+              <span id="journal-meta" class="text-[#7E8594]">--</span>
+            </div>
+            <table class="w-full text-left text-xs mono">
+              <thead class="text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                <tr><th class="py-2">Time</th><th class="py-2">Sym</th><th class="py-2">Side</th><th class="py-2 text-right">Qty</th><th class="py-2 text-right">Fill</th><th class="py-2 text-right">Slip (bps)</th><th class="py-2 text-right">Venue</th></tr>
+              </thead>
+              <tbody id="journal-body" class="divide-y divide-[#1C2029]"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </main>
   </div>
@@ -623,7 +664,7 @@
       if (name === 'walkforward' && !window._wfLoaded) { window._wfLoaded = true; runWalkForward(); }
       if (name === 'portfolio' && !window._poLoaded) { window._poLoaded = true; runOptimizer(); }
       if (name === 'pricer' && !window._prLoaded) { window._prLoaded = true; runPricer(); }
-      if (name === 'oms') { loadOMS(); loadWatchlists(); }
+      if (name === 'oms') { loadOMS(); loadWatchlists(); loadJournalAndAutopilot(); }
     }
 
     function actionStyle(a) {
@@ -1165,7 +1206,79 @@
       } finally { btn.textContent = 'Dispatch Briefing'; btn.disabled = false; }
     }
 
+    // ── v6.0 FRED MACRO GATE, REALIZED TRADE JOURNAL & OPT-IN AUTOPILOT ──────
+    let _autopilotArmed = false;
+    async function loadMacroGate() {
+      try {
+        const res = await fetch('/api/ensemble/macro-gate');
+        const g = await res.json();
+        document.getElementById('mg-regime').textContent = g.regime.replaceAll('_', ' ');
+        document.getElementById('mg-mult').textContent = `EXPOSURE ${g.exposure_multiplier}x`;
+        document.getElementById('mg-guidance').textContent = `${g.guidance} (VIX ${g.vix} · HY OAS ${g.hy_oas_pct}%)`;
+      } catch (e) {}
+    }
+
+    async function loadJournalAndAutopilot() {
+      try {
+        const [jRes, aRes] = await Promise.all([fetch('/api/oms/journal'), fetch('/api/autopilot/status')]);
+        const j = await jRes.json();
+        const a = await aRes.json();
+        document.getElementById('journal-.textContent = 'Dispatch Briefing'; btn.disabled = false; }
+    }
+
     loadMacroBoot();
+    connectWebSocket();
+    loadAlpha();
+  </script>
+</body>
+</html>
+').innerHTML = (j.trades || []).slice(0, 10).map(t => `
+          <tr>
+            <td class="py-1.5 text-[#7E8594]">${String(t.timestamp).slice(5,16)}</td>
+            <td class="py-1.5 font-semibold text-white">${t.symbol}</td>
+            <td class="py-1.5 ${t.side==='BUY'?'text-[#16C784]':'text-[#EA3943]'}">${t.side}</td>
+            <td class="py-1.5 text-right">${t.qty}</td>
+            <td class="py-1.5 text-right">$${t.fill_price}</td>
+            <td class="py-1.5 text-right text-[#D4AF37]">${t.slippage_bps}</td>
+            <td class="py-1.5 text-right text-[#9CA3AF]">${t.venue}</td>
+          </tr>`).join('') || '<tr><td colspan="7" class="py-4 text-center text-[#7E8594]">No closed fills yet.</td></tr>';
+
+        _autopilotArmed = Boolean(a.armed);
+        const btn = document.getElementById('autopilot-arm-btn');
+        btn.textContent = _autopilotArmed ? 'ARMED (LIVE PAPER)' : 'DISARMED (SAFE)';
+        btn.className = `px-2.5 py-1 mono text-[10px] font-bold border ${_autopilotArmed ? 'border-[#EA3943] text-white bg-[#EA3943]' : 'border-[#2A303E] text-[#9CA3AF] bg-[#11141B]'}`;
+      } catch (e) {}
+    }
+
+    async function toggleAutopilotArm() {
+      await fetch('/api/autopilot/toggle', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ armed: !_autopilotArmed })
+      });
+      loadJournalAndAutopilot();
+    }
+
+    async function runAutopilotCycle(dryRun) {
+      const log = document.getElementById('autopilot-log');
+      log.textContent = dryRun ? 'Running Macro-Gated Dry-Run Preview...' : 'Executing Autopilot Cycle...';
+      const url = (document.getElementById('alert-webhook')?.value || '').trim();
+      const res = await fetch('/api/autopilot/run', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ dry_run: dryRun, prefer_live: true, webhook_url: url })
+      });
+      const d = await res.json();
+      const lines = [
+        `[${d.mode}] ${d.timestamp_utc}`,
+        `Macro Gate: ${d.macro_regime} (${d.exposure_multiplier}x) · NAV $${(d.nav_used||0).toLocaleString()}`,
+        ...(d.actions || []).map(a => `• ${a.side} ${a.qty} ${a.symbol} @ $${a.entry} | SL $${a.sl} | PT2 $${a.pt2} -> ${a.status}`)
+      ];
+      log.textContent = lines.join('\n');
+      loadOMS();
+      loadJournalAndAutopilot();
+    }
+
+    loadMacroBoot();
+    loadMacroGate();
     connectWebSocket();
     loadAlpha();
   </script>

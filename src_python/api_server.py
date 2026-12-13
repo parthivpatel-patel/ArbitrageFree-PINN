@@ -17,6 +17,7 @@ from src_python.fundamentals_and_ml import get_candlestick_and_ridge_alpha, get_
 from src_python.gex_and_payoff import compute_dealer_gex_and_skew, compute_strategy_payoff_heatmap
 from src_python.historical_backtest import InstitutionalBacktester
 from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
+from src_python.macro_regime_ensemble import evaluate_macro_regime_gate, run_macro_gated_5d_ensemble
 from src_python.neural_greeks import NeuralGreeksCalculator
 from src_python.oms_engine import OMS_ENGINE
 from src_python.portfolio_optimizer import optimize_institutional_portfolio
@@ -24,6 +25,7 @@ from src_python.risk_management import PortfolioRiskEngine
 from src_python.sector_and_book_risk import compute_live_book_risk, get_sector_rotation_heatmap
 from src_python.stat_arb import analyze_cointegrated_pair, scan_stat_arb_pairs
 from src_python.stochastic_vol import StochasticVolatilityEngine
+from src_python.trade_journal_and_autopilot import AUTOPILOT_ENGINE, get_realized_trade_journal
 from src_python.train_pinn import train_arbitrage_free_pinn
 from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
@@ -468,6 +470,53 @@ class AlertDispatchRequest(BaseModel):
 def dispatch_alerts(req: AlertDispatchRequest):
     return WATCHLIST_ENGINE.dispatch_alpha_briefing(
         webhook_url=req.webhook_url, prefer_live=req.prefer_live, top_n=req.top_n
+    )
+
+
+@app.get("/api/intraday/{symbol}")
+def get_intraday_microstructure(symbol: str):
+    return INSTITUTIONAL_FEEDS.get_intraday_vwap_orb(symbol)
+
+
+@app.get("/api/ensemble/macro-gate")
+def get_macro_regime_gate(prefer_live: bool = True):
+    return evaluate_macro_regime_gate(prefer_live=prefer_live)
+
+
+@app.get("/api/ensemble/macro-5d")
+def get_macro_gated_ensemble(prefer_live: bool = True):
+    return run_macro_gated_5d_ensemble(prefer_live=prefer_live)
+
+
+@app.get("/api/oms/journal")
+def get_oms_realized_journal():
+    return get_realized_trade_journal()
+
+
+@app.get("/api/autopilot/status")
+def get_autopilot_status():
+    return AUTOPILOT_ENGINE.status()
+
+
+class AutopilotToggleRequest(BaseModel):
+    armed: bool
+
+
+@app.post("/api/autopilot/toggle")
+def toggle_autopilot(req: AutopilotToggleRequest):
+    return AUTOPILOT_ENGINE.set_armed(req.armed)
+
+
+class AutopilotRunRequest(BaseModel):
+    dry_run: bool = True
+    prefer_live: bool = True
+    webhook_url: str = ""
+
+
+@app.post("/api/autopilot/run")
+def run_autopilot(req: AutopilotRunRequest):
+    return AUTOPILOT_ENGINE.run_cycle(
+        dry_run=req.dry_run, prefer_live=req.prefer_live, webhook_url=req.webhook_url
     )
 
 
