@@ -364,6 +364,41 @@ def test_v13_cio_brain_and_friction_backtest():
     assert bt["total_friction_usd"] >= 0.0
 
 
+def test_v14_signal_lake_shadow_ab_and_macro_parity(tmp_path):
+    from src_python.lake_shadow_macro_v14 import (
+        SignalLakeStore,
+        compute_cross_asset_macro_parity,
+        compute_shadow_ab_leaderboard,
+    )
+    lake = SignalLakeStore(db_path=str(tmp_path / "test_lake.db"))
+    rec = lake.record_snapshot("SPY", 500.0, "BUY", 42.5, 63.0, 5)
+    assert rec["recorded"] is True
+    assert len(lake.list_recent(5)) == 1
+
+    sb = compute_shadow_ab_leaderboard(prefer_live=False)
+    assert len(sb["leaderboard"]) == 4
+    assert sb["leaderboard"][0]["status"] == "CHAMPION_PROMOTED"
+
+    mp = compute_cross_asset_macro_parity(target_vol_pct=10.0, prefer_live=False)
+    assert len(mp["sleeves"]) == 7
+    assert mp["vol_scaler"] > 0.0
+
+
+def test_v15_earnings_pead_and_iv_crush():
+    from src_python.catalyst_pead_v15 import (
+        analyze_earnings_pead_and_iv_crush,
+        scan_pead_and_iv_crush_universe,
+    )
+    res = analyze_earnings_pead_and_iv_crush("NVDA", prefer_live=False)
+    assert res["pead_signal"] in {"BULLISH_PEAD_DRIFT", "BEARISH_PEAD_DRIFT", "NEUTRAL_PEAD"}
+    assert res["iv_crush_trade"] in {"SELL_IV_CRUSH_CONDOR", "BUY_GAMMA_STRADDLE", "FAIR_EVENT_PRICING"}
+
+    scan = scan_pead_and_iv_crush_universe(prefer_live=False)
+    assert scan["n_scanned"] == 6
+
+
+
+
 
 
 

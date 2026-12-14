@@ -19,6 +19,10 @@ from src_python.altdata_portfolio_v11 import (
     compute_hrp_and_black_litterman,
     run_historical_crisis_replay,
 )
+from src_python.catalyst_pead_v15 import (
+    analyze_earnings_pead_and_iv_crush,
+    scan_pead_and_iv_crush_universe,
+)
 from src_python.cio_brain_v13 import (
     compute_cio_unified_conviction,
     run_friction_event_backtest,
@@ -50,6 +54,11 @@ from src_python.institutional_ml_v8 import (
     compute_triple_barrier_meta_labeling,
     run_cpcv_dsr_pbo,
 )
+from src_python.lake_shadow_macro_v14 import (
+    SIGNAL_LAKE_V14,
+    compute_cross_asset_macro_parity,
+    compute_shadow_ab_leaderboard,
+)
 from src_python.macro_regime_ensemble import evaluate_macro_regime_gate, run_macro_gated_5d_ensemble
 from src_python.microstructure_v9 import (
     compute_avellaneda_stoikov_and_propagator,
@@ -76,8 +85,8 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v13.0 — Institutional Quant Terminal API",
-    version="13.0.0",
+    title="ArbitrageFree-PINN v15.0 — Institutional Quant Terminal API",
+    version="15.0.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
@@ -853,6 +862,56 @@ def get_v13_friction_backtest(symbol: str, capital: float = 1_000_000.0, prefer_
         f"v13_fbt:{sym}:{round(capital,0)}:{prefer_live}",
         240.0,
         lambda: run_friction_event_backtest(symbol=sym, initial_capital=capital, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v14/shadow-leaderboard")
+def get_v14_shadow_leaderboard(prefer_live: bool = True):
+    return _ttl_cached(
+        f"v14_shadow:{prefer_live}",
+        300.0,
+        lambda: compute_shadow_ab_leaderboard(prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v14/cross-asset-macro")
+def get_v14_cross_asset_macro(target_vol_pct: float = 10.0, prefer_live: bool = True):
+    return _ttl_cached(
+        f"v14_macro:{round(target_vol_pct,1)}:{prefer_live}",
+        300.0,
+        lambda: compute_cross_asset_macro_parity(target_vol_pct=target_vol_pct, prefer_live=prefer_live),
+    )
+
+
+@app.post("/api/v14/lake/record/{symbol}")
+def post_v14_record_snapshot(symbol: str, prefer_live: bool = True):
+    t = compute_cio_unified_conviction(symbol=symbol, prefer_live=prefer_live)
+    return SIGNAL_LAKE_V14.record_snapshot(
+        symbol=t["symbol"],
+        spot=t["spot"],
+        verdict=t["verdict"],
+        score=t["unified_conviction_score"],
+        meta_win_prob=t["meta_win_prob_pct"],
+        gates_passed=t["gates_passed"],
+    )
+
+
+@app.get("/api/v15/pead/{symbol}")
+def get_v15_pead(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v15_pead:{sym}:{prefer_live}",
+        300.0,
+        lambda: analyze_earnings_pead_and_iv_crush(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v15/pead-scan")
+def get_v15_pead_scan(prefer_live: bool = True):
+    return _ttl_cached(
+        f"v15_pead_scan:{prefer_live}",
+        300.0,
+        lambda: scan_pead_and_iv_crush_universe(prefer_live=prefer_live),
     )
 
 

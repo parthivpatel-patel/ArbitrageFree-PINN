@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v13.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v15.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -160,6 +160,9 @@
       </button>
       <button onclick="switchTab('v12')" id="nav-v12" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">15</span><span>Strategy Builder &amp; Firewall</span>
+      </button>
+      <button onclick="switchTab('v15')" id="nav-v15" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">16</span><span>Shadow Lake, Macro &amp; PEAD</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -1079,6 +1082,77 @@
         </div>
         <div id="cio-exec-log" class="hidden panel-inset p-3 mono text-[11px] text-[#D4AF37]"></div>
       </section>
+
+      <!-- ==================== 16. v14/v15 SHADOW MODE A/B LAKE, CROSS-ASSET MACRO PARITY & EARNINGS PEAD ==================== -->
+      <section id="panel-v15" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Bridgewater / AQR / Point72 Macro &amp; Event-Driven Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Shadow Mode A/B Leaderboard, Signal Lake, 10% Vol-Target Macro &amp; Earnings PEAD</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="v15-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <button onclick="loadDeskV15()" id="v15-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v15.0 Suite</button>
+            <button onclick="recordLakeSnapshot()" class="px-3.5 py-1.5 border border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#D4AF37]/10 mono font-semibold">Persist CIO Snapshot</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Shadow Mode A/B Model Leaderboard (Trailing 180d)</span>
+              <span id="v15-champ" class="text-[#16C784]">Champion: --</span>
+            </div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">MODEL</th><th class="py-1.5 text-right">RET</th><th class="py-1.5 text-right">SHARPE</th><th class="py-1.5 text-right">SORTINO</th><th class="py-1.5 text-right">MAX DD</th><th class="py-1.5 text-right">STATUS</th></tr>
+              </thead>
+              <tbody id="v15-shadow-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Cross-Asset 10%-Vol-Targeted Macro Parity Book</span>
+              <span id="v15-macro-meta" class="text-[#7E8594]">--</span>
+            </div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">SLEEVE</th><th class="py-1.5 text-right">ANN VOL</th><th class="py-1.5 text-right">60D MOM</th><th class="py-1.5 text-right">VOL-TGT WT</th><th class="py-1.5 text-right">REGIME</th></tr>
+              </thead>
+              <tbody id="v15-macro-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Earnings PEAD Drift &amp; Pre-Earnings IV Crush Screener</span>
+              <span id="v15-pead-meta" class="text-[#7E8594]">--</span>
+            </div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">SYM</th><th class="py-1.5 text-right">AVG SURP</th><th class="py-1.5 text-right">IMP MOVE</th><th class="py-1.5 text-right">HIST 96%</th><th class="py-1.5 text-right">IV CRUSH</th><th class="py-1.5 text-right">SIGNAL</th></tr>
+              </thead>
+              <tbody id="v15-pead-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+
+          <div class="lg:col-span-5 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Persistent SQLite Signal Lake (Recent Snapshots)</span>
+              <span id="v15-lake-meta" class="text-[#7E8594]">data/signal_lake.db</span>
+            </div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">TIME</th><th class="py-1.5">SYM</th><th class="py-1.5">VERDICT</th><th class="py-1.5 text-right">SCORE</th><th class="py-1.5 text-right">GATES</th></tr>
+              </thead>
+              <tbody id="v15-lake-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1159,7 +1233,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12'].forEach(t => {
+      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -1178,6 +1252,7 @@
       if (name === 'deriv10' && !window._d10Loaded) { window._d10Loaded = true; loadDerivV10(); }
       if (name === 'alt11' && !window._a11Loaded) { window._a11Loaded = true; loadAltV11(); }
       if (name === 'v12' && !window._v12Loaded) { window._v12Loaded = true; loadDeskV12(); }
+      if (name === 'v15' && !window._v15Loaded) { window._v15Loaded = true; loadDeskV15(); }
     }
 
     function actionStyle(a) {
@@ -2302,6 +2377,70 @@
       });
       const o = await res.json();
       log.textContent = `[OMS ${o.status}] ${o.side} ${o.quantity} ${o.symbol} @ $${o.limit_price} | SL $${o.stop_loss} | PT2 $${o.pt2} — ${o.risk_note}`;
+    }
+
+    // ── 16. v14/v15 SHADOW A/B LEADERBOARD, MACRO PARITY, SIGNAL LAKE & PEAD ──
+    async function loadDeskV15() {
+      const btn = document.getElementById('v15-btn');
+      btn.textContent = 'Running...'; btn.disabled = true;
+
+      const tasks = [
+        fetch('/api/v14/shadow-leaderboard').then(r => r.json()).then(d => {
+          document.getElementById('v15-champ').textContent = `Champion: ${d.champion}`;
+          document.getElementById('v15-shadow-body').innerHTML = (d.leaderboard || []).map(row => `
+            <tr>
+              <td class="py-1.5 font-semibold text-white">${row.rank}. ${row.model}</td>
+              <td class="py-1.5 text-right ${row.ann_return_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${row.ann_return_pct>=0?'+':''}${row.ann_return_pct}%</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">${row.sharpe}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${row.sortino}</td>
+              <td class="py-1.5 text-right text-[#EA3943]">${row.max_drawdown_pct}%</td>
+              <td class="py-1.5 text-right text-[10px] ${row.status==='CHAMPION_PROMOTED'?'text-[#16C784]':'text-[#9CA3AF]'}">${row.status.replaceAll('_',' ')}</td>
+            </tr>`).join('');
+
+          document.getElementById('v15-lake-body').innerHTML = (d.lake_snapshots || []).map(s => `
+            <tr>
+              <td class="py-1.5 text-[#7E8594]">${String(s.timestamp_utc).slice(5,16)}</td>
+              <td class="py-1.5 font-semibold text-white">${s.symbol}</td>
+              <td class="py-1.5 text-[#D4AF37]">${s.verdict}</td>
+              <td class="py-1.5 text-right">${s.score}</td>
+              <td class="py-1.5 text-right text-[#16C784]">${s.gates_passed}/6</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="py-3 text-center text-[#7E8594]">Click "Persist CIO Snapshot" to record live signals.</td></tr>';
+        }).catch(() => {}),
+
+        fetch('/api/v14/cross-asset-macro').then(r => r.json()).then(m => {
+          document.getElementById('v15-macro-meta').textContent = `Scaler ${m.vol_scaler}x · Gross ${m.gross_exposure_pct}% · Net ${m.net_exposure_pct}%`;
+          document.getElementById('v15-macro-body').innerHTML = (m.sleeves || []).map(s => `
+            <tr>
+              <td class="py-1.5 font-semibold text-white">${s.symbol} <span class="text-[#7E8594] font-normal">${s.asset_class}</span></td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${s.ann_vol_pct}%</td>
+              <td class="py-1.5 text-right ${s.mom_60d_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.mom_60d_pct>=0?'+':''}${s.mom_60d_pct}%</td>
+              <td class="py-1.5 text-right font-semibold text-[#D4AF37]">${s.vol_target_weight_pct>=0?'+':''}${s.vol_target_weight_pct}%</td>
+              <td class="py-1.5 text-right text-[10px] ${s.regime==='LONG_TREND'?'text-[#16C784]':(s.regime==='SHORT_HEDGE'?'text-[#EA3943]':'text-[#9CA3AF]')}">${s.regime.replaceAll('_',' ')}</td>
+            </tr>`).join('');
+        }).catch(() => {}),
+
+        fetch('/api/v15/pead-scan').then(r => r.json()).then(p => {
+          document.getElementById('v15-pead-meta').textContent = `Top IV Crush: ${p.top_iv_crush_candidate} (${p.n_scanned} Scanned)`;
+          document.getElementById('v15-pead-body').innerHTML = (p.candidates || []).map(c => `
+            <tr>
+              <td class="py-1.5 font-semibold text-white">${c.symbol}</td>
+              <td class="py-1.5 text-right ${c.avg_eps_surprise_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${c.avg_eps_surprise_pct>=0?'+':''}${c.avg_eps_surprise_pct}%</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">±${c.implied_event_move_pct}%</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">±${c.hist_96pct_move_pct}%</td>
+              <td class="py-1.5 text-right font-semibold ${c.iv_crush_edge_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${c.iv_crush_edge_pct>=0?'+':''}${c.iv_crush_edge_pct}%</td>
+              <td class="py-1.5 text-right text-[10px] text-[#60A5FA]">${c.iv_crush_trade.replaceAll('_',' ')}</td>
+            </tr>`).join('');
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Run v15.0 Suite'; btn.disabled = false;
+    }
+
+    async function recordLakeSnapshot() {
+      const sym = (document.getElementById('v15-sym').value || 'NVDA').trim().toUpperCase();
+      await fetch(`/api/v14/lake/record/${encodeURIComponent(sym)}`, { method: 'POST' });
+      loadDeskV15();
     }
 
     loadMacroBoot();
