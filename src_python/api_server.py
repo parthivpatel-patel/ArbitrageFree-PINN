@@ -14,6 +14,11 @@ from pydantic import BaseModel, Field
 
 import quant_math
 from src_python.alpha_engine import InstitutionalAlphaEngine
+from src_python.altdata_portfolio_v11 import (
+    analyze_sec_altdata_and_uoa,
+    compute_hrp_and_black_litterman,
+    run_historical_crisis_replay,
+)
 from src_python.derivatives_v10 import (
     compute_bootstrapped_yield_curve,
     compute_essvi_and_bates_svj,
@@ -60,8 +65,8 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v10.0 — Institutional Quant Terminal API",
-    version="10.0.0",
+    title="ArbitrageFree-PINN v11.0 — Institutional Quant Terminal API",
+    version="11.0.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
@@ -713,6 +718,34 @@ def get_v10_dispersion(prefer_live: bool = True):
     )
     gc.collect()
     return res
+
+
+@app.get("/api/altdata/v11/sec-uoa/{symbol}")
+def get_v11_sec_uoa(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v11_sec_uoa:{sym}:{prefer_live}",
+        240.0,
+        lambda: analyze_sec_altdata_and_uoa(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/altdata/v11/hrp-bl")
+def get_v11_hrp_bl(prefer_live: bool = True):
+    return _ttl_cached(
+        f"v11_hrp_bl:{prefer_live}",
+        300.0,
+        lambda: compute_hrp_and_black_litterman(prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/altdata/v11/crisis-replay")
+def get_v11_crisis_replay(portfolio_value: float = 1_000_000.0, prefer_live: bool = True):
+    return _ttl_cached(
+        f"v11_crisis:{round(portfolio_value,0)}:{prefer_live}",
+        300.0,
+        lambda: run_historical_crisis_replay(portfolio_value=portfolio_value, prefer_live=prefer_live),
+    )
 
 
 @app.websocket("/ws/stream")

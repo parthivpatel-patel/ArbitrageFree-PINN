@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v10.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v11.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -151,6 +151,9 @@
       </button>
       <button onclick="switchTab('deriv10')" id="nav-deriv10" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">13</span><span>Derivatives &amp; eSSVI</span>
+      </button>
+      <button onclick="switchTab('alt11')" id="nav-alt11" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">14</span><span>Alt-Data, HRP &amp; Stress</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -858,6 +861,86 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 14. v11.0 ALT-DATA, SEC FORM 4/13D, UOA, HRP/BL & CRISIS REPLAY ==================== -->
+      <section id="panel-alt11" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Point72 / Millennium / Bridgewater / AQR Multi-Pod Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">SEC Form 4 &amp; 13D/13G, Loughran-McDonald NLP, UOA, HRP / Black-Litterman &amp; Crisis Replay</h2>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <input id="a11-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <button onclick="loadAltV11()" id="a11-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v11.0 Suite</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">SEC FORM 4 &amp; 13D/13G CROWDING</div>
+            <div id="a11-sec-main" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="a11-sec-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Form 4 (90d): -- · Crowding: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">LOUGHRAN-MCDONALD NLP TONE</div>
+            <div id="a11-lm-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="a11-lm-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Pos/Neg Hits: -- · Articles: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">UNUSUAL OPTIONS ACTIVITY (UOA)</div>
+            <div id="a11-uoa-main" class="text-base font-semibold text-[#60A5FA] mt-1">--</div>
+            <div id="a11-uoa-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">P/C Ratio: -- · Max Vol/OI: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">HRP vs. BLACK-LITTERMAN SHARPE</div>
+            <div id="a11-hrp-main" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="a11-hrp-meta" class="text-[10px] text-[#D4AF37] mt-0.5">Worst Crisis: --</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">HRP vs. Black-Litterman Portfolio Weights (%)</span><span id="a11-alloc-meta" class="text-[#7E8594]">Zero Covariance Inversion</span></div>
+            <div id="a11-hrp-chart" class="h-64 w-full"></div>
+          </div>
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">6-Regime Historical Crisis Stress Replay ($1M Book)</span><span id="a11-crisis-meta" class="text-[#7E8594]">HRP Cushion vs. SPY</span></div>
+            <div class="overflow-x-auto max-h-64">
+              <table class="w-full text-left mono text-[11px]">
+                <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1.5">HISTORICAL CRISIS</th><th class="py-1.5 text-right">SPY DD</th>
+                    <th class="py-1.5 text-right">HRP DD</th><th class="py-1.5 text-right">HRP P&amp;L</th>
+                    <th class="py-1.5 text-right">CUSHION</th>
+                  </tr>
+                </thead>
+                <tbody id="a11-crisis-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Unusual Options Sweeps (Vol / OI)</span><span id="a11-uoa-src" class="text-[#7E8594]">--</span></div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">CONTRACT</th><th class="py-1.5">TYPE</th><th class="py-1.5 text-right">STRIKE</th><th class="py-1.5 text-right">VOL/OI</th><th class="py-1.5 text-right">IV</th></tr>
+              </thead>
+              <tbody id="a11-uoa-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Recent SEC EDGAR Institutional &amp; Insider Filings</span><span id="a11-sec-src" class="text-[#7E8594]">--</span></div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">FORM</th><th class="py-1.5">DATE</th><th class="py-1.5">DESCRIPTION</th></tr>
+              </thead>
+              <tbody id="a11-sec-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -938,7 +1021,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10'].forEach(t => {
+      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -954,6 +1037,7 @@
       if (name === 'mlv8' && !window._ml8Loaded) { window._ml8Loaded = true; loadMLv8(); }
       if (name === 'micro' && !window._mc9Loaded) { window._mc9Loaded = true; loadMicroV9(); }
       if (name === 'deriv10' && !window._d10Loaded) { window._d10Loaded = true; loadDerivV10(); }
+      if (name === 'alt11' && !window._a11Loaded) { window._a11Loaded = true; loadAltV11(); }
     }
 
     function actionStyle(a) {
@@ -1842,6 +1926,78 @@
 
       await Promise.allSettled(tasks);
       btn.textContent = 'Run v10.0 Vol Suite'; btn.disabled = false;
+    }
+
+    // ── 14. v11.0 ALT-DATA, SEC FORM 4/13D, UOA, HRP/BL & CRISIS REPLAY ──────
+    async function loadAltV11() {
+      const btn = document.getElementById('a11-btn');
+      const sym = (document.getElementById('a11-sym').value || 'NVDA').trim().toUpperCase();
+      document.getElementById('a11-sym').value = sym;
+      btn.textContent = 'Running...'; btn.disabled = true;
+
+      const tasks = [
+        fetch(`/api/altdata/v11/sec-uoa/${sym}`).then(r => r.json()).then(d => {
+          const sec = d.sec_edgar;
+          const lm = d.loughran_mcdonald_nlp;
+          const uoa = d.unusual_options;
+          document.getElementById('a11-sec-main').textContent = `${sym}: ${sec.insider_signal.replaceAll('_',' ')}`;
+          document.getElementById('a11-sec-meta').textContent = `Form 4 (90d): ${sec.form4_filings_90d} · 13D/G: ${sec.inst_13dg_filings} · Crowding ${sec.crowding_score_100}/100`;
+          document.getElementById('a11-sec-src').textContent = `${sec.source} · 10-Q/K: ${sec.latest_10q_10k}`;
+
+          const lmEl = document.getElementById('a11-lm-main');
+          lmEl.className = `text-base font-semibold mt-1 ${lm.net_sentiment>=0.15?'text-[#16C784]':(lm.net_sentiment<=-0.15?'text-[#EA3943]':'text-[#D4AF37]')}`;
+          lmEl.textContent = `${lm.tone.replaceAll('_',' ')} (${lm.net_sentiment>=0?'+':''}${lm.net_sentiment})`;
+          document.getElementById('a11-lm-meta').textContent = `+${lm.positive_hits} / -${lm.negative_hits} LM Hits · ${lm.articles_analyzed} Articles`;
+
+          document.getElementById('a11-uoa-main').textContent = uoa.uoa_signal.replaceAll('_',' ');
+          document.getElementById('a11-uoa-meta').textContent = `P/C ${uoa.put_call_vol_ratio} · Max Vol/OI ${uoa.max_vol_oi_ratio}x · IV ${uoa.avg_iv_pct}%`;
+          document.getElementById('a11-uoa-src').textContent = uoa.source;
+
+          document.getElementById('a11-uoa-body').innerHTML = (uoa.top_sweeps || []).map(s => `
+            <tr>
+              <td class="py-1.5 text-white">${s.contract}</td>
+              <td class="py-1.5 font-semibold ${s.type==='CALL'?'text-[#16C784]':'text-[#EA3943]'}">${s.type}</td>
+              <td class="py-1.5 text-right">$${s.strike}</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">${s.vol_oi_ratio}x</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${s.iv_pct}%</td>
+            </tr>`).join('') || '<tr><td colspan="5" class="py-3 text-center text-[#7E8594]">No unusual sweeps detected.</td></tr>';
+
+          document.getElementById('a11-sec-body').innerHTML = (sec.recent_filings || []).map(f => `
+            <tr>
+              <td class="py-1.5 font-semibold text-[#D4AF37]">${f.form}</td>
+              <td class="py-1.5 text-[#9CA3AF]">${f.date}</td>
+              <td class="py-1.5 text-white">${f.desc}</td>
+            </tr>`).join('') || '<tr><td colspan="3" class="py-3 text-center text-[#7E8594]">No recent SEC filings cached.</td></tr>';
+        }).catch(() => {}),
+
+        fetch('/api/altdata/v11/hrp-bl').then(r => r.json()).then(h => {
+          document.getElementById('a11-hrp-main').textContent = `HRP SR ${h.hrp_stats.sharpe} · BL SR ${h.bl_stats.sharpe}`;
+          document.getElementById('a11-alloc-meta').textContent = `HRP Vol ${h.hrp_stats.ann_vol_pct}% (Div ${h.hrp_stats.diversification_ratio}x) vs BL Vol ${h.bl_stats.ann_vol_pct}%`;
+          Plotly.newPlot('a11-hrp-chart', [
+            { x: h.allocations.map(a=>a.symbol), y: h.allocations.map(a=>a.hrp_weight_pct), name: 'HRP (%)', type: 'bar', marker: { color: '#D4AF37' } },
+            { x: h.allocations.map(a=>a.symbol), y: h.allocations.map(a=>a.bl_weight_pct), name: 'Black-Litterman (%)', type: 'bar', marker: { color: '#60A5FA' } }
+          ], {
+            barmode: 'group', paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+            font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10}, margin:{t:10,b:30,l:38,r:10},
+            legend:{orientation:'h',y:1.15}, xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029',title:'Weight %'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch('/api/altdata/v11/crisis-replay').then(r => r.json()).then(c => {
+          document.getElementById('a11-hrp-meta').textContent = `Worst: ${c.worst_scenario} ($${Number(c.worst_hrp_pnl_usd).toLocaleString()})`;
+          document.getElementById('a11-crisis-body').innerHTML = (c.scenarios || []).map(s => `
+            <tr>
+              <td class="py-1.5 text-white">${s.scenario}</td>
+              <td class="py-1.5 text-right text-[#EA3943]">${s.spy_drawdown_pct}%</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">${s.hrp_drawdown_pct}%</td>
+              <td class="py-1.5 text-right ${s.hrp_pnl_usd>=0?'text-[#16C784]':'text-[#EA3943]'}">$${Number(s.hrp_pnl_usd).toLocaleString()}</td>
+              <td class="py-1.5 text-right font-semibold ${s.hrp_cushion_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.hrp_cushion_pct>=0?'+':''}${s.hrp_cushion_pct}%</td>
+            </tr>`).join('');
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Run v11.0 Suite'; btn.disabled = false;
     }
 
     loadMacroBoot();

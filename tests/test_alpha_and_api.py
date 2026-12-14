@@ -302,4 +302,25 @@ def test_v10_essvi_bates_yield_curve_signatures_and_dispersion():
     assert 0.05 <= disp["implied_correlation"] <= 0.98
 
 
+def test_v11_altdata_hrp_bl_and_crisis_replay():
+    from src_python.altdata_portfolio_v11 import (
+        analyze_sec_altdata_and_uoa,
+        compute_hrp_and_black_litterman,
+        run_historical_crisis_replay,
+    )
+    alt = analyze_sec_altdata_and_uoa("NVDA", prefer_live=False)
+    assert -1.0 <= alt["loughran_mcdonald_nlp"]["net_sentiment"] <= 1.0
+    assert alt["unusual_options"]["put_call_vol_ratio"] > 0.0
+
+    hrp = compute_hrp_and_black_litterman(prefer_live=False)
+    assert hrp["n_assets"] == 12
+    assert abs(sum(a["hrp_weight_pct"] for a in hrp["allocations"]) - 100.0) < 0.2
+    assert abs(sum(a["bl_weight_pct"] for a in hrp["allocations"]) - 100.0) < 0.2
+
+    cr = run_historical_crisis_replay(portfolio_value=1_000_000.0, prefer_live=False)
+    assert len(cr["scenarios"]) == 6
+    assert cr["worst_hrp_pnl_usd"] < 0.0
+
+
+
 
