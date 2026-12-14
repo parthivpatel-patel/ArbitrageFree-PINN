@@ -19,6 +19,11 @@ from src_python.altdata_portfolio_v11 import (
     compute_hrp_and_black_litterman,
     run_historical_crisis_replay,
 )
+from src_python.cio_brain_v13 import (
+    compute_cio_unified_conviction,
+    run_friction_event_backtest,
+    scan_top_cio_convictions,
+)
 from src_python.derivatives_v10 import (
     compute_bootstrapped_yield_curve,
     compute_essvi_and_bates_svj,
@@ -71,8 +76,8 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v12.0 — Institutional Quant Terminal API",
-    version="12.0.0",
+    title="ArbitrageFree-PINN v13.0 — Institutional Quant Terminal API",
+    version="13.0.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
@@ -796,6 +801,7 @@ class StrategyBuilderRequest(BaseModel):
     spot: Optional[float] = None
     iv: float = Field(0.22, gt=0.02, le=2.0)
     days_to_exp: int = Field(30, ge=1, le=365)
+    custom_legs: Optional[list[dict]] = None
 
 
 @app.post("/api/v12/options/strategy-builder")
@@ -806,6 +812,7 @@ def post_v12_strategy_builder(req: StrategyBuilderRequest):
         spot=req.spot,
         iv=req.iv,
         days_to_exp=req.days_to_exp,
+        custom_legs=req.custom_legs,
     )
 
 
@@ -818,6 +825,35 @@ def get_v12_tearsheet(symbol: str, prefer_live: bool = True):
         lambda: generate_institutional_tearsheet_html(symbol=sym, prefer_live=prefer_live),
     )
     return HTMLResponse(content=html_doc)
+
+
+@app.get("/api/v13/cio-conviction/{symbol}")
+def get_v13_cio_conviction(symbol: str, capital: float = 1_000_000.0, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v13_cio:{sym}:{round(capital,0)}:{prefer_live}",
+        180.0,
+        lambda: compute_cio_unified_conviction(symbol=sym, capital=capital, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v13/cio-scan")
+def get_v13_cio_scan(prefer_live: bool = True):
+    return _ttl_cached(
+        f"v13_cio_scan:{prefer_live}",
+        240.0,
+        lambda: scan_top_cio_convictions(prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v13/friction-backtest/{symbol}")
+def get_v13_friction_backtest(symbol: str, capital: float = 1_000_000.0, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v13_fbt:{sym}:{round(capital,0)}:{prefer_live}",
+        240.0,
+        lambda: run_friction_event_backtest(symbol=sym, initial_capital=capital, prefer_live=prefer_live),
+    )
 
 
 @app.websocket("/ws/stream")

@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v12.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v13.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -113,6 +113,9 @@
     <!-- LEFT INSTITUTIONAL RAIL -->
     <aside class="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-[#1C2029] bg-[#090B0E] flex md:flex-col overflow-x-auto">
       <div class="hidden md:block px-4 pt-4 pb-2 text-[10px] mono uppercase tracking-[0.18em] text-[#5B6270]">Execution Desks</div>
+      <button onclick="switchTab('cio')" id="nav-cio" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">00</span><span>CIO Command Center</span>
+      </button>
       <button onclick="switchTab('alpha')" id="nav-alpha" class="nav-item nav-active px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">01</span><span>Alpha &amp; Candlesticks</span>
       </button>
@@ -1019,6 +1022,63 @@
           <div id="fw-result" class="panel-inset p-3 mono text-[11px] text-[#9CA3AF]">Click "Validate Order" to run all 5 synchronous institutional risk checks.</div>
         </div>
       </section>
+
+      <!-- ==================== 00. v13.0 CIO COMMAND CENTER (UNIFIED 15-DESK BRAIN & FRICTION BACKTEST) ==================== -->
+      <section id="panel-cio" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel / Two Sigma / Millennium Unified Master Controller</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">CIO Command Center &mdash; 15-Desk Unified Conviction &amp; Friction Simulator</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="cio-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <button onclick="loadCIO()" id="cio-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Synthesize Ticket</button>
+            <button onclick="executeCIOTicket()" id="cio-exec-btn" class="px-3.5 py-1.5 border border-[#16C784]/60 text-[#16C784] hover:bg-[#16C784]/10 mono font-semibold">Route to Firewall OMS</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">UNIFIED CIO VERDICT</div>
+            <div id="cio-verdict" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="cio-score-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Score: -- · P(Win): -- · HMM: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">EXACT CONFORMAL ENTRY / SL / PT</div>
+            <div id="cio-levels" class="text-sm font-semibold text-white mt-1">--</div>
+            <div id="cio-rr" class="text-[10px] text-[#16C784] mt-0.5">PT1 / PT2 / R:R: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">6-GATE INSTITUTIONAL SAFETY VETO</div>
+            <div id="cio-gates-count" class="text-base font-semibold text-[#60A5FA] mt-1">--</div>
+            <div id="cio-sizing" class="text-[10px] text-[#9CA3AF] mt-0.5">Throttle: -- · Shares: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">FRICTION-REALISTIC NET SHARPE</div>
+            <div id="cio-bt-sharpe" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="cio-bt-meta" class="text-[10px] text-[#D4AF37] mt-0.5">Jensen α: -- · Drag: --</div>
+          </div>
+        </div>
+
+        <div id="cio-gates-strip" class="grid grid-cols-2 md:grid-cols-6 gap-2 mono text-[10px]"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Top Unified Conviction Leaderboard (Click to Inspect)</span><span id="cio-scan-meta" class="text-[#7E8594]">6 Core Leaders</span></div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">SYM</th><th class="py-1.5">VERDICT</th><th class="py-1.5 text-right">SCORE</th><th class="py-1.5 text-right">GATES</th><th class="py-1.5 text-right">SL / PT2</th></tr>
+              </thead>
+              <tbody id="cio-scan-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+          <div class="lg:col-span-6 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Event-Driven Gross vs. Net Equity (Spread + √Impact + SOFR)</span><span id="cio-bt-chart-meta" class="text-[#7E8594]">--</span></div>
+            <div id="cio-bt-chart" class="h-64 w-full"></div>
+          </div>
+        </div>
+        <div id="cio-exec-log" class="hidden panel-inset p-3 mono text-[11px] text-[#D4AF37]"></div>
+      </section>
     </main>
   </div>
 
@@ -1099,10 +1159,11 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12'].forEach(t => {
+      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
+      if (name === 'cio' && !window._cioLoaded) { window._cioLoaded = true; loadCIO(); }
       if (name === 'gex' && !window._gexLoaded) { window._gexLoaded = true; loadGEX(); }
       if (name === 'scanner' && !window._scLoaded) { window._scLoaded = true; runLiveScanner(); }
       if (name === 'statarb' && !window._saLoaded) { window._saLoaded = true; loadStatArb(); }
@@ -2161,6 +2222,86 @@
       const badge = d.decision === 'APPROVED' ? 'text-[#16C784]' : 'text-[#EA3943]';
       const checksHtml = (d.checks || []).map(c => `<span class="${c.passed?'text-[#16C784]':'text-[#EA3943]'}">${c.passed?'✓':'✗'} ${c.rule} (${c.detail})</span>`).join(' &nbsp;|&nbsp; ');
       document.getElementById('fw-result').innerHTML = `<span class="font-bold ${badge}">[${d.decision}]</span> ${d.side} ${d.qty} ${d.symbol} @ $${d.limit_price} ($${Number(d.notional_usd).toLocaleString()})<br/>${checksHtml}`;
+    }
+
+    // ── 00. v13.0 CIO COMMAND CENTER (UNIFIED 15-DESK BRAIN & FRICTION BACKTEST) ──
+    let _lastCIOTicket = null;
+    async function loadCIO() {
+      const btn = document.getElementById('cio-btn');
+      const sym = (document.getElementById('cio-sym').value || 'SPY').trim().toUpperCase();
+      document.getElementById('cio-sym').value = sym;
+      btn.textContent = 'Synthesizing...'; btn.disabled = true;
+
+      const tasks = [
+        fetch(`/api/v13/cio-conviction/${sym}`).then(r => r.json()).then(t => {
+          _lastCIOTicket = t;
+          const vc = t.verdict.includes('BUY') ? 'text-[#16C784]' : (t.verdict.includes('SELL') ? 'text-[#EA3943]' : 'text-[#D4AF37]');
+          const el = document.getElementById('cio-verdict');
+          el.className = `text-base font-semibold mt-1 ${vc}`;
+          el.textContent = `${t.symbol}: ${t.verdict.replaceAll('_',' ')} (${t.unified_conviction_score>=0?'+':''}${t.unified_conviction_score})`;
+          document.getElementById('cio-score-meta').textContent = `P(Win) ${t.meta_win_prob_pct}% · HMM: ${t.hmm_regime.replaceAll('_',' ')}`;
+          document.getElementById('cio-levels').textContent = `Entry $${t.entry_price} · SL $${t.stop_loss}`;
+          document.getElementById('cio-rr').textContent = `PT1 $${t.pt1} · PT2 $${t.pt2} · R:R ${t.reward_risk_ratio}x`;
+          document.getElementById('cio-gates-count').textContent = `${t.gates_passed} / ${t.gates_total} GATES PASSED`;
+          document.getElementById('cio-sizing').textContent = `Throttle ${t.size_throttle_multiplier}x · ${t.recommended_shares} sh ($${Number(t.notional_usd).toLocaleString()})`;
+
+          document.getElementById('cio-gates-strip').innerHTML = (t.safety_gates || []).map(g => `
+            <div class="panel-inset px-2.5 py-2 border ${g.passed?'border-[#16C784]/40':'border-[#EA3943]/40'}">
+              <div class="${g.passed?'text-[#16C784]':'text-[#EA3943]'} font-semibold">${g.passed?'✓':'✗'} ${g.gate}</div>
+              <div class="text-[#9CA3AF] mt-0.5">${g.detail}</div>
+            </div>`).join('');
+        }).catch(() => {}),
+
+        fetch(`/api/v13/friction-backtest/${sym}`).then(r => r.json()).then(b => {
+          document.getElementById('cio-bt-sharpe').textContent = `Net SR ${b.net_sharpe} (Gross ${b.gross_sharpe})`;
+          document.getElementById('cio-bt-meta').textContent = `Jensen α ${b.jensen_alpha_ann_pct>=0?'+':''}${b.jensen_alpha_ann_pct}% · β ${b.beta_to_spy} · Drag ${b.friction_drag_bps}bps`;
+          document.getElementById('cio-bt-chart-meta').textContent = `${b.n_trades} Trades · Max DD ${b.max_drawdown_pct}% · Friction $${Number(b.total_friction_usd).toLocaleString()}`;
+          Plotly.newPlot('cio-bt-chart', [
+            { x: b.dates, y: b.gross_equity, name: 'Gross Equity ($)', type: 'scatter', mode: 'lines', line: { color: '#7E8594', dash: 'dot', width: 1.5 } },
+            { x: b.dates, y: b.net_equity, name: 'Net Equity After Friction ($)', type: 'scatter', mode: 'lines', line: { color: '#D4AF37', width: 2.5 } }
+          ], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:30,l:58,r:10}, legend:{orientation:'h',y:1.15},
+            xaxis:{gridcolor:'#1C2029'}, yaxis:{gridcolor:'#1C2029'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch('/api/v13/cio-scan').then(r => r.json()).then(sc => {
+          document.getElementById('cio-scan-meta').textContent = `Top Pick: ${sc.top_pick} (${sc.n_scanned} Scanned)`;
+          document.getElementById('cio-scan-body').innerHTML = (sc.tickets || []).map(row => `
+            <tr class="hover:bg-[#11141B] cursor-pointer" onclick="document.getElementById('cio-sym').value='${row.symbol}';loadCIO();">
+              <td class="py-1.5 font-semibold text-white">${row.symbol}</td>
+              <td class="py-1.5 ${row.verdict.includes('BUY')?'text-[#16C784]':(row.verdict.includes('SELL')?'text-[#EA3943]':'text-[#D4AF37]')}">${row.verdict.replaceAll('_',' ')}</td>
+              <td class="py-1.5 text-right text-white">${row.unified_conviction_score}</td>
+              <td class="py-1.5 text-right ${row.gates_passed>=4?'text-[#16C784]':'text-[#EA3943]'}">${row.gates_passed}/6</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">$${row.stop_loss} / $${row.pt2}</td>
+            </tr>`).join('');
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Synthesize Ticket'; btn.disabled = false;
+    }
+
+    async function executeCIOTicket() {
+      const log = document.getElementById('cio-exec-log');
+      log.classList.remove('hidden');
+      if (!_lastCIOTicket || _lastCIOTicket.recommended_shares <= 0) {
+        log.textContent = '[VETOED] Current ticket has 0 recommended shares (blocked by Safety Gates).';
+        return;
+      }
+      const t = _lastCIOTicket;
+      const res = await fetch('/api/oms/order', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+          symbol: t.symbol, side: t.side, quantity: t.recommended_shares,
+          spot_price: t.spot, limit_price: t.entry_price,
+          stop_loss: t.stop_loss, pt1: t.pt1, pt2: t.pt2,
+          algo: 'TWAP', slices: 4, route_to_alpaca: false
+        })
+      });
+      const o = await res.json();
+      log.textContent = `[OMS ${o.status}] ${o.side} ${o.quantity} ${o.symbol} @ $${o.limit_price} | SL $${o.stop_loss} | PT2 $${o.pt2} — ${o.risk_note}`;
     }
 
     loadMacroBoot();

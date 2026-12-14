@@ -107,6 +107,11 @@ class InstitutionalOMSEngine:
 
     def toggle_kill_switch(self, active: bool) -> dict:
         self.kill_switch_active = bool(active)
+        try:
+            from src_python.production_firewall_v12 import FIREWALL_V12
+            FIREWALL_V12.kill_switch_tripped = self.kill_switch_active
+        except Exception:
+            pass
         return {"kill_switch_active": self.kill_switch_active}
 
     def get_blotter(self, limit: int = 25) -> dict:
@@ -168,6 +173,18 @@ class InstitutionalOMSEngine:
             if (blotter["gross_notional"] + notional) / self.nav > self.max_gross_leverage:
                 status = "REJECTED"
                 risk_note = f"BLOCKED: Gross leverage would exceed {self.max_gross_leverage}x cap"
+            else:
+                try:
+                    from src_python.production_firewall_v12 import FIREWALL_V12
+                    fw_res = FIREWALL_V12.validate_order(
+                        symbol=symbol, side=side, qty=quantity,
+                        limit_price=limit_price, ref_price=spot_price, nav=self.nav,
+                    )
+                    if fw_res["decision"] != "APPROVED":
+                        status = "REJECTED"
+                        risk_note = f"BLOCKED BY v12 FIREWALL: {', '.join(fw_res['failed_rules'])}"
+                except Exception:
+                    pass
 
         # Optional Real Alpaca Paper Bracket Order Routing (Entry + SL + PT)
         if status == "FILLED" and route_to_alpaca:

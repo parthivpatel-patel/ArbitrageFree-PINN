@@ -349,6 +349,22 @@ def test_v12_firewall_drift_strategy_builder_and_tearsheet():
     assert "ArbitrageFree-PINN v12.0" in memo and "SPY" in memo
 
 
+def test_v13_cio_brain_and_friction_backtest():
+    from src_python.cio_brain_v13 import (
+        compute_cio_unified_conviction,
+        run_friction_event_backtest,
+    )
+    t = compute_cio_unified_conviction("SPY", capital=1_000_000.0, prefer_live=False)
+    assert -100.0 <= t["unified_conviction_score"] <= 100.0
+    assert t["gates_total"] == 6 and 0 <= t["gates_passed"] <= 6
+    assert t["reward_risk_ratio"] > 0.5
+
+    bt = run_friction_event_backtest("SPY", initial_capital=1_000_000.0, prefer_live=False)
+    assert len(bt["net_equity"]) > 20
+    assert bt["total_friction_usd"] >= 0.0
+
+
+
 
 
 
