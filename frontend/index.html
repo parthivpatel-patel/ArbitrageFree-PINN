@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v11.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v12.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -154,6 +154,9 @@
       </button>
       <button onclick="switchTab('alt11')" id="nav-alt11" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">14</span><span>Alt-Data, HRP &amp; Stress</span>
+      </button>
+      <button onclick="switchTab('v12')" id="nav-v12" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">15</span><span>Strategy Builder &amp; Firewall</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -941,6 +944,81 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 15. v12.0 MULTI-LEG STRATEGY BUILDER, RISK FIREWALL, MLOPS DRIFT & TEARSHEET ==================== -->
+      <section id="panel-v12" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel Tech / Goldman Marquee Production Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Multi-Leg Options Builder, Pre-Trade Risk Firewall, MLOps Drift &amp; Tearsheet</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="v12-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <select id="v12-preset" onchange="loadDeskV12()" class="panel-inset px-2.5 py-1.5 mono text-xs text-white outline-none">
+              <option value="IRON_CONDOR">Iron Condor</option>
+              <option value="BULL_CALL_SPREAD">Bull Call Spread</option>
+              <option value="LONG_STRADDLE">Long Straddle</option>
+              <option value="LONG_STRANGLE">Long Strangle</option>
+              <option value="IRON_BUTTERFLY">Iron Butterfly</option>
+            </select>
+            <input id="v12-dte" type="number" value="30" min="1" max="365" class="w-16 panel-inset px-2 py-1.5 mono text-white outline-none" title="DTE" />
+            <button onclick="loadDeskV12()" id="v12-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Evaluate Desk</button>
+            <button onclick="openTearsheetV12()" class="px-3.5 py-1.5 border border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#D4AF37]/10 mono font-semibold">Export PDF Tearsheet ↗</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PROBABILITY OF PROFIT &amp; PAYOFF</div>
+            <div id="v12-pop" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="v12-minmax" class="text-[10px] text-[#9CA3AF] mt-0.5">Max Profit / Loss: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">C++17 NET STRATEGY GREEKS</div>
+            <div id="v12-greeks-1" class="text-sm font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="v12-greeks-2" class="text-[10px] text-[#9CA3AF] mt-0.5">Vanna / Volga / Breakevens: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">MLOPS DRIFT GATE (PSI / IC / BRIER)</div>
+            <div id="v12-drift-gate" class="text-base font-semibold text-[#60A5FA] mt-1">--</div>
+            <div id="v12-drift-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Max PSI: -- · IC: -- · Brier: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PRE-TRADE RISK FIREWALL</div>
+            <div id="v12-fw-status" class="text-base font-semibold text-[#16C784] mt-1">ARMED (5 RULES)</div>
+            <div id="v12-fw-limits" class="text-[10px] text-[#9CA3AF] mt-0.5">Collar ±3% · Max $100k · 12/min</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel p-4 space-y-1">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Multi-Leg Strategy Expiry vs. Midpoint P&amp;L Curve ($ per Contract)</span><span id="v12-payoff-meta" class="text-[#7E8594]">--</span></div>
+            <div id="v12-payoff-chart" class="h-64 w-full"></div>
+          </div>
+          <div class="lg:col-span-5 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]"><span class="text-[#D4AF37] uppercase">Structure Legs (C++17 Priced)</span><span id="v12-cost-meta" class="text-[#7E8594]">--</span></div>
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr><th class="py-1.5">SIDE</th><th class="py-1.5">TYPE</th><th class="py-1.5 text-right">STRIKE</th><th class="py-1.5 text-right">PRICE</th><th class="py-1.5 text-right">NET Δ</th></tr>
+              </thead>
+              <tbody id="v12-legs-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <span class="mono text-[11px] text-[#D4AF37] uppercase">Interactive Pre-Trade Risk Firewall Simulator (Test Fat-Finger / Notional / Rate Limits)</span>
+            <div class="flex flex-wrap items-center gap-2 mono text-xs">
+              <input id="fw-qty" type="number" value="100" class="w-20 panel-inset px-2 py-1 text-white" title="Qty" />
+              <input id="fw-px" type="number" value="500" step="1" class="w-24 panel-inset px-2 py-1 text-white" title="Order Limit Price" />
+              <input id="fw-ref" type="number" value="500" step="1" class="w-24 panel-inset px-2 py-1 text-white" title="Live Ref Price" />
+              <button onclick="runFirewallCheck()" class="px-3 py-1 bg-[#D4AF37] text-[#07080A] font-semibold">Validate Order</button>
+            </div>
+          </div>
+          <div id="fw-result" class="panel-inset p-3 mono text-[11px] text-[#9CA3AF]">Click "Validate Order" to run all 5 synchronous institutional risk checks.</div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1021,7 +1099,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11'].forEach(t => {
+      ['alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -1038,6 +1116,7 @@
       if (name === 'micro' && !window._mc9Loaded) { window._mc9Loaded = true; loadMicroV9(); }
       if (name === 'deriv10' && !window._d10Loaded) { window._d10Loaded = true; loadDerivV10(); }
       if (name === 'alt11' && !window._a11Loaded) { window._a11Loaded = true; loadAltV11(); }
+      if (name === 'v12' && !window._v12Loaded) { window._v12Loaded = true; loadDeskV12(); }
     }
 
     function actionStyle(a) {
@@ -1998,6 +2077,90 @@
 
       await Promise.allSettled(tasks);
       btn.textContent = 'Run v11.0 Suite'; btn.disabled = false;
+    }
+
+    // ── 15. v12.0 STRATEGY BUILDER, PRE-TRADE FIREWALL, MLOPS DRIFT & TEARSHEET ──
+    function openTearsheetV12() {
+      const sym = (document.getElementById('v12-sym').value || 'SPY').trim().toUpperCase();
+      window.open(`/api/v12/tearsheet/${encodeURIComponent(sym)}`, '_blank');
+    }
+
+    async function loadDeskV12() {
+      const btn = document.getElementById('v12-btn');
+      const sym = (document.getElementById('v12-sym').value || 'SPY').trim().toUpperCase();
+      const preset = document.getElementById('v12-preset').value;
+      const dte = parseInt(document.getElementById('v12-dte').value, 10) || 30;
+      document.getElementById('v12-sym').value = sym;
+      btn.textContent = 'Running...'; btn.disabled = true;
+
+      const tasks = [
+        fetch('/api/v12/options/strategy-builder', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ symbol: sym, preset, iv: 0.22, days_to_exp: dte })
+        }).then(r => r.json()).then(s => {
+          document.getElementById('v12-pop').textContent = `PoP ${s.prob_of_profit_pct}% (${s.structure_type.replaceAll('_',' ')})`;
+          document.getElementById('v12-minmax').textContent = `Max Profit +$${s.max_profit_usd} · Max Loss $${s.max_loss_usd}`;
+          const g = s.net_greeks;
+          document.getElementById('v12-greeks-1').textContent = `Δ ${g.delta} · Γ ${g.gamma} · ν ${g.vega} · Θ ${g.theta}`;
+          document.getElementById('v12-greeks-2').textContent = `Vanna ${g.vanna} · Volga ${g.volga} · BE: ${(s.breakevens||[]).join(' / ')}`;
+          document.getElementById('v12-payoff-meta').textContent = `${s.symbol} $${s.spot} · ${s.preset.replaceAll('_',' ')} (${s.days_to_exp}d)`;
+          document.getElementById('v12-cost-meta').textContent = `${s.structure_type}: $${Math.abs(s.net_debit_credit_per_contract)} / ctr`;
+          document.getElementById('fw-px').value = Math.round(s.spot);
+          document.getElementById('fw-ref').value = Math.round(s.spot);
+
+          document.getElementById('v12-legs-body').innerHTML = (s.legs || []).map(l => `
+            <tr>
+              <td class="py-1.5 font-semibold ${l.side==='LONG'?'text-[#16C784]':'text-[#EA3943]'}">${l.side}</td>
+              <td class="py-1.5 text-white">${l.type}</td>
+              <td class="py-1.5 text-right">$${l.strike}</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">$${l.leg_price}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${l.delta}</td>
+            </tr>`).join('');
+
+          Plotly.newPlot('v12-payoff-chart', [
+            { x: s.spot_grid, y: s.expiry_pnl_usd, name: 'At Expiry P&L ($)', type: 'scatter', mode: 'lines', line: { color: '#D4AF37', width: 2.5 } },
+            { x: s.spot_grid, y: s.midpoint_pnl_usd, name: 'Midpoint T/2 P&L ($)', type: 'scatter', mode: 'lines', line: { color: '#60A5FA', dash: 'dot', width: 2 } }
+          ], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)', font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:32,l:48,r:10}, legend:{orientation:'h',y:1.15},
+            shapes:[
+              {type:'line',x0:0,x1:1,xref:'paper',y0:0,y1:0,line:{color:'#475569',dash:'dash',width:1}},
+              {type:'line',x0:s.spot,x1:s.spot,y0:0,y1:1,yref:'paper',line:{color:'#F2F1EC',dash:'dot',width:1}}
+            ],
+            xaxis:{title:'Underlying Price ($)',gridcolor:'#1C2029'}, yaxis:{title:'P&L ($)',gridcolor:'#1C2029'}
+          }, {displayModeBar:false,responsive:true});
+        }).catch(() => {}),
+
+        fetch(`/api/v12/mlops/drift/${sym}`).then(r => r.json()).then(d => {
+          const el = document.getElementById('v12-drift-gate');
+          el.className = `text-base font-semibold mt-1 ${d.canary_gate==='LIVE_PROMOTED'?'text-[#16C784]':(d.canary_gate==='SHADOW_WATCH'?'text-[#D4AF37]':'text-[#EA3943]')}`;
+          el.textContent = `${d.canary_gate.replaceAll('_',' ')} (${d.psi_status})`;
+          document.getElementById('v12-drift-meta').textContent = `Max PSI ${d.max_psi} · 5d IC ${d.rolling_ic_5d} · Brier ${d.brier_score}`;
+        }).catch(() => {}),
+
+        fetch('/api/v12/firewall/status').then(r => r.json()).then(fw => {
+          document.getElementById('v12-fw-status').textContent = fw.kill_switch_tripped ? 'KILL SWITCH TRIPPED' : 'ARMED (5 RULES)';
+          document.getElementById('v12-fw-limits').textContent = `Collar ±${fw.limits.price_collar_pct}% · Max $${Number(fw.limits.max_order_notional_usd).toLocaleString()} · ${fw.limits.max_orders_per_min}/min`;
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Evaluate Desk'; btn.disabled = false;
+    }
+
+    async function runFirewallCheck() {
+      const sym = (document.getElementById('v12-sym').value || 'SPY').trim().toUpperCase();
+      const qty = parseInt(document.getElementById('fw-qty').value, 10) || 100;
+      const limit_price = parseFloat(document.getElementById('fw-px').value) || 500;
+      const ref_price = parseFloat(document.getElementById('fw-ref').value) || 500;
+      const res = await fetch('/api/v12/firewall/validate', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ symbol: sym, side: 'BUY', qty, limit_price, ref_price, nav: 1000000 })
+      });
+      const d = await res.json();
+      const badge = d.decision === 'APPROVED' ? 'text-[#16C784]' : 'text-[#EA3943]';
+      const checksHtml = (d.checks || []).map(c => `<span class="${c.passed?'text-[#16C784]':'text-[#EA3943]'}">${c.passed?'✓':'✗'} ${c.rule} (${c.detail})</span>`).join(' &nbsp;|&nbsp; ');
+      document.getElementById('fw-result').innerHTML = `<span class="font-bold ${badge}">[${d.decision}]</span> ${d.side} ${d.qty} ${d.symbol} @ $${d.limit_price} ($${Number(d.notional_usd).toLocaleString()})<br/>${checksHtml}`;
     }
 
     loadMacroBoot();

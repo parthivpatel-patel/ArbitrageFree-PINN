@@ -9,7 +9,7 @@ import torch
 torch.set_num_threads(1)
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 
 import quant_math
@@ -55,6 +55,12 @@ from src_python.microstructure_v9 import (
 from src_python.neural_greeks import NeuralGreeksCalculator
 from src_python.oms_engine import OMS_ENGINE
 from src_python.portfolio_optimizer import optimize_institutional_portfolio
+from src_python.production_firewall_v12 import (
+    FIREWALL_V12,
+    compute_model_drift_monitor,
+    evaluate_multileg_strategy,
+    generate_institutional_tearsheet_html,
+)
 from src_python.risk_management import PortfolioRiskEngine
 from src_python.sector_and_book_risk import compute_live_book_risk, get_sector_rotation_heatmap
 from src_python.stat_arb import analyze_cointegrated_pair, scan_stat_arb_pairs
@@ -65,8 +71,8 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v11.0 — Institutional Quant Terminal API",
-    version="11.0.0",
+    title="ArbitrageFree-PINN v12.0 — Institutional Quant Terminal API",
+    version="12.0.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
@@ -746,6 +752,72 @@ def get_v11_crisis_replay(portfolio_value: float = 1_000_000.0, prefer_live: boo
         300.0,
         lambda: run_historical_crisis_replay(portfolio_value=portfolio_value, prefer_live=prefer_live),
     )
+
+
+class FirewallValidateRequest(BaseModel):
+    symbol: str = "SPY"
+    side: str = "BUY"
+    qty: int = Field(100, ge=1)
+    limit_price: float = Field(500.0, gt=0)
+    ref_price: float = Field(500.0, gt=0)
+    nav: float = Field(1_000_000.0, gt=0)
+
+
+@app.post("/api/v12/firewall/validate")
+def post_v12_firewall_validate(req: FirewallValidateRequest):
+    return FIREWALL_V12.validate_order(
+        symbol=req.symbol,
+        side=req.side,
+        qty=req.qty,
+        limit_price=req.limit_price,
+        ref_price=req.ref_price,
+        nav=req.nav,
+    )
+
+
+@app.get("/api/v12/firewall/status")
+def get_v12_firewall_status():
+    return FIREWALL_V12.get_status()
+
+
+@app.get("/api/v12/mlops/drift/{symbol}")
+def get_v12_mlops_drift(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v12_drift:{sym}:{prefer_live}",
+        240.0,
+        lambda: compute_model_drift_monitor(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+class StrategyBuilderRequest(BaseModel):
+    symbol: str = "SPY"
+    preset: str = "IRON_CONDOR"
+    spot: Optional[float] = None
+    iv: float = Field(0.22, gt=0.02, le=2.0)
+    days_to_exp: int = Field(30, ge=1, le=365)
+
+
+@app.post("/api/v12/options/strategy-builder")
+def post_v12_strategy_builder(req: StrategyBuilderRequest):
+    return evaluate_multileg_strategy(
+        symbol=req.symbol,
+        preset=req.preset,
+        spot=req.spot,
+        iv=req.iv,
+        days_to_exp=req.days_to_exp,
+    )
+
+
+@app.get("/api/v12/tearsheet/{symbol}", response_class=HTMLResponse)
+def get_v12_tearsheet(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    html_doc = _ttl_cached(
+        f"v12_tearsheet:{sym}:{prefer_live}",
+        240.0,
+        lambda: generate_institutional_tearsheet_html(symbol=sym, prefer_live=prefer_live),
+    )
+    return HTMLResponse(content=html_doc)
 
 
 @app.websocket("/ws/stream")

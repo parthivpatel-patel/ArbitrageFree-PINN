@@ -322,5 +322,33 @@ def test_v11_altdata_hrp_bl_and_crisis_replay():
     assert cr["worst_hrp_pnl_usd"] < 0.0
 
 
+def test_v12_firewall_drift_strategy_builder_and_tearsheet():
+    from src_python.production_firewall_v12 import (
+        PreTradeRiskFirewall,
+        compute_model_drift_monitor,
+        evaluate_multileg_strategy,
+        generate_institutional_tearsheet_html,
+    )
+    fw = PreTradeRiskFirewall(max_order_notional=100_000.0, price_collar_pct=3.0)
+    ok = fw.validate_order("SPY", "BUY", 100, 500.0, 500.0, nav=1_000_000.0)
+    assert ok["decision"] == "APPROVED"
+    fat = fw.validate_order("SPY", "BUY", 100, 550.0, 500.0, nav=1_000_000.0)
+    assert fat["decision"] == "REJECTED"
+    assert "FAT_FINGER_COLLAR" in fat["failed_rules"]
+
+    dr = compute_model_drift_monitor("SPY", prefer_live=False)
+    assert dr["max_psi"] >= 0.0
+    assert dr["canary_gate"] in {"LIVE_PROMOTED", "SHADOW_WATCH", "RETRAIN_REQUIRED"}
+
+    st = evaluate_multileg_strategy("SPY", preset="IRON_CONDOR", spot=500.0, iv=0.22, days_to_exp=30)
+    assert len(st["legs"]) == 4
+    assert 0.5 <= st["prob_of_profit_pct"] <= 99.5
+    assert st["max_profit_usd"] > 0.0
+
+    memo = generate_institutional_tearsheet_html("SPY", prefer_live=False)
+    assert "ArbitrageFree-PINN v12.0" in memo and "SPY" in memo
+
+
+
 
 
