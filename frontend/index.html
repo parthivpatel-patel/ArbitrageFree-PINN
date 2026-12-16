@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v16.5</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v17.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -1227,8 +1227,25 @@
             <div class="flex justify-between"><span class="text-[#D4AF37] uppercase">Exact T-1 Entry Ticket: Naked 1DTE OTM vs. IV-Crush-Protected Spread</span><span id="v16-timing" class="text-[#16C784]">T-1 3:45 PM ET</span></div>
             <div id="v16-ticket-box" class="panel-inset p-3 space-y-2 text-[#E5E7EB]"></div>
             <div id="v16-spread-box" class="panel-inset p-3 space-y-1 text-[#9CA3AF] border border-[#D4AF37]/30"></div>
-            <div id="v16-sched-log" class="panel-inset p-2.5 text-[10px] text-[#9CA3AF]">Scheduler Idle — 09:35 ET · 12:00 ET · 15:45 ET</div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="executeEarningsOption('OTM')" class="px-3 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold text-[11px]">1-Click Paper 1DTE OTM</button>
+              <button onclick="executeEarningsOption('SPREAD')" class="px-3 py-1.5 border border-[#16C784]/60 text-[#16C784] hover:bg-[#16C784]/10 font-semibold text-[11px]">1-Click IV-Crush Spread</button>
+              <label class="flex items-center gap-1.5 text-[10px] text-[#9CA3AF] ml-auto"><input id="v17-alpaca-opt" type="checkbox" /> Route to Alpaca Paper</label>
+            </div>
+            <div id="v17-opt-log" class="hidden panel-inset p-2.5 text-[10px] text-[#D4AF37]"></div>
+            <div id="v16-sched-log" class="panel-inset p-2.5 text-[10px] text-[#9CA3AF]">Scheduler Idle — 09:35 ET · 12:00 ET · 15:30 ET (T-1 Alert) · 15:45 ET</div>
           </div>
+        </div>
+
+        <div class="panel p-4 space-y-3 mono text-[11px]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-[#D4AF37] uppercase">3:30 PM ET T-1 Earnings Phone / Discord / Slack Alert Dispatcher</span>
+            <div class="flex items-center gap-2">
+              <input id="v17-webhook" type="text" placeholder="Discord or Slack Webhook URL (optional for preview)..." class="w-72 panel-inset px-2.5 py-1 text-white outline-none text-[11px]" />
+              <button onclick="dispatchEarningsPhoneAlert()" id="v17-alert-btn" class="px-3 py-1 bg-[#D4AF37] text-[#07080A] font-semibold">Send T-1 Phone Alert</button>
+            </div>
+          </div>
+          <pre id="v17-alert-preview" class="panel-inset p-3 text-[10px] text-[#9CA3AF] whitespace-pre-wrap max-h-44 overflow-y-auto">Click "Send T-1 Phone Alert" to preview or push tomorrow's top 3 10/10-factor earnings play callouts to your phone.</pre>
         </div>
       </section>
     </main>
@@ -2522,7 +2539,8 @@
       loadDeskV15();
     }
 
-    // ── 17. v16.0 T-1 EARNINGS PRICE PREDICTOR, 1DTE OTM & SCHEDULER ─────────
+    // ── 17. v16/v17 T-1 EARNINGS PRICE PREDICTOR, 1DTE OTM, OPTIONS OMS & ALERTS ─
+    let _lastEarningsPred = null;
     async function loadDeskV16() {
       const btn = document.getElementById('v16-btn');
       const sym = (document.getElementById('v16-sym').value || 'NVDA').trim().toUpperCase();
@@ -2533,6 +2551,7 @@
 
       const tasks = [
         fetch(`/api/v16/earnings/predict/${sym}?capital=${cap}&risk_pct=${risk}`).then(r => r.json()).then(p => {
+          _lastEarningsPred = p;
           document.getElementById('v16-callout-play').textContent = p.play_callout;
           document.getElementById('v16-callout-reason').textContent = p.play_reason;
           document.getElementById('v16-callout-ratio').textContent = `Straddle ±${p.implied_straddle_move_pct}% vs Hist ±${p.hist_realized_gap_pct}% (${p.iv_crush_ratio}x)`;
@@ -2613,6 +2632,48 @@
         document.getElementById('v16-sched-log').textContent = `[${d.persistence_backend} · ${d.timestamp_utc}] ${d.summary}`;
         loadDeskV16();
       } finally { btn.textContent = 'Run Market-Hours Cycle'; btn.disabled = false; }
+    }
+
+    async function executeEarningsOption(mode) {
+      const log = document.getElementById('v17-opt-log');
+      log.classList.remove('hidden');
+      if (!_lastEarningsPred) {
+        log.textContent = 'Click "Predict Earnings & 1DTE" first to structure a trade.';
+        return;
+      }
+      const p = _lastEarningsPred;
+      const o = p.trade_1dte_otm;
+      const sp = p.iv_crush_protected_spread;
+      const routeAlp = document.getElementById('v17-alpaca-opt').checked;
+      const payload = {
+        underlying: p.symbol,
+        option_type: o.option_type,
+        strike: o.strike,
+        contracts: o.recommended_contracts,
+        limit_price: mode === 'SPREAD' ? sp.net_debit : o.entry_premium,
+        structure: mode === 'SPREAD' ? sp.structure : '1DTE_OTM_SINGLE',
+        side: 'BUY',
+        route_to_alpaca: routeAlp
+      };
+      const res = await fetch('/api/v17/options/order', {
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+      });
+      const d = await res.json();
+      log.textContent = `[${d.status} · ${d.venue}] ${d.side} ${d.contracts}x ${d.occ_symbol} (${d.structure}) @ $${d.limit_price} ($${Number(d.notional_usd).toLocaleString()}) — ${d.risk_note}`;
+    }
+
+    async function dispatchEarningsPhoneAlert() {
+      const btn = document.getElementById('v17-alert-btn');
+      const url = (document.getElementById('v17-webhook').value || '').trim();
+      btn.textContent = 'Dispatching...'; btn.disabled = true;
+      try {
+        const res = await fetch('/api/v17/earnings/dispatch-alert', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ webhook_url: url, prefer_live: true, top_n: 3 })
+        });
+        const d = await res.json();
+        document.getElementById('v17-alert-preview').textContent = `[${d.status}]\n\n${d.briefing_text}`;
+      } finally { btn.textContent = 'Send T-1 Phone Alert'; btn.disabled = false; }
     }
 
     loadMacroBoot();

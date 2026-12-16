@@ -436,8 +436,33 @@ def test_v16_earnings_1dte_scheduler_and_api_routes():
         "/api/v14/shadow-leaderboard",
         "/api/v15/pead-scan",
         "/api/v16/earnings/predict/{symbol}",
+        "/api/v17/options/order",
+        "/api/v17/earnings/dispatch-alert",
     ):
         assert required in paths, f"Missing route: {required}"
+
+
+def test_v17_options_oms_and_t1_earnings_alert(tmp_path):
+    from src_python.options_oms_and_alerts_v17 import (
+        OptionsPaperOMS,
+        build_occ_symbol,
+        dispatch_t1_earnings_alert,
+    )
+    from src_python.production_firewall_v12 import FIREWALL_V12
+
+    FIREWALL_V12.kill_switch_tripped = False
+    occ = build_occ_symbol("MU", "CALL", 855.0)
+    assert occ.startswith("MU") and "C00855000" in occ
+
+    oms = OptionsPaperOMS(db_path=str(tmp_path / "test_opt.db"))
+    o = oms.submit_options_order("MU", "CALL", 855.0, 1, 2.31, structure="1DTE_OTM_SPREAD", route_to_alpaca=False)
+    assert o["status"] == "PAPER_FILLED"
+    assert len(oms.get_blotter(5)) == 1
+
+    alert = dispatch_t1_earnings_alert(webhook_url="", prefer_live=False, top_n=2)
+    assert len(alert["picks"]) >= 1
+    assert "T-1 Earnings Play Callout" in alert["briefing_text"]
+
 
 
 

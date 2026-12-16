@@ -1,4 +1,5 @@
 import asyncio
+from contextlib import asynccontextmanager
 import gc
 import time
 from pathlib import Path
@@ -72,6 +73,7 @@ from src_python.microstructure_v9 import (
 )
 from src_python.neural_greeks import NeuralGreeksCalculator
 from src_python.oms_engine import OMS_ENGINE
+from src_python.options_oms_and_alerts_v17 import OPTIONS_OMS_V17, dispatch_t1_earnings_alert
 from src_python.portfolio_optimizer import optimize_institutional_portfolio
 from src_python.production_firewall_v12 import (
     FIREWALL_V12,
@@ -89,39 +91,49 @@ from src_python.train_pinn import train_arbitrage_free_pinn
 from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
-app = FastAPI(
-    title="ArbitrageFree-PINN v16.5 — Institutional Quant Terminal API",
-    version="16.5.0",
-    description=(
-        "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
-        "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
-        "RMT + 3-State HMM + Conformal SL/PT + Deep Hedging, 10-Factor T-1 Earnings Engine & Paper-Trading OMS/EMS."
-    ),
-)
-
 _SCHEDULER_FIRED_SLOTS: set[str] = set()
 
 
-@app.on_event("startup")
-async def _start_autonomous_et_scheduler():
+@asynccontextmanager
+async def _app_lifespan(app: FastAPI):
     async def _loop():
         from datetime import datetime
         from zoneinfo import ZoneInfo
         et = ZoneInfo("America/New_York")
-        slots = {"09:35", "12:00", "15:45"}
+        cio_slots = {"09:35", "12:00", "15:45"}
         while True:
             try:
                 now_et = datetime.now(et)
                 hhmm = now_et.strftime("%H:%M")
                 day_key = f"{now_et.strftime('%Y-%m-%d')}_{hhmm}"
-                if now_et.weekday() < 5 and hhmm in slots and day_key not in _SCHEDULER_FIRED_SLOTS:
-                    _SCHEDULER_FIRED_SLOTS.add(day_key)
-                    await asyncio.to_thread(SCHEDULER_V16.run_scheduled_cycle, True, "")
+                if now_et.weekday() < 5 and day_key not in _SCHEDULER_FIRED_SLOTS:
+                    if hhmm in cio_slots:
+                        _SCHEDULER_FIRED_SLOTS.add(day_key)
+                        await asyncio.to_thread(SCHEDULER_V16.run_scheduled_cycle, True, "")
+                    elif hhmm == "15:30":
+                        _SCHEDULER_FIRED_SLOTS.add(day_key)
+                        await asyncio.to_thread(dispatch_t1_earnings_alert, "", True, 3)
             except Exception:
                 pass
             await asyncio.sleep(45.0)
 
-    asyncio.create_task(_loop())
+    task = asyncio.create_task(_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+
+
+app = FastAPI(
+    title="ArbitrageFree-PINN v17.0 — Institutional Quant Terminal API",
+    version="17.0.0",
+    lifespan=_app_lifespan,
+    description=(
+        "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
+        "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
+        "RMT + 3-State HMM + Conformal SL/PT + Deep Hedging, 10-Factor T-1 Earnings Engine, 1-Click Paper Options OMS & Alerts."
+    ),
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -981,6 +993,51 @@ def post_v16_scheduler_run(req: SchedulerRunRequest):
 @app.get("/api/v16/lake/realized-ic")
 def get_v16_realized_ic(prefer_live: bool = True):
     return SCHEDULER_V16.compute_realized_forward_ic(prefer_live=prefer_live)
+
+
+class OptionsOrderV17Request(BaseModel):
+    underlying: str = "MU"
+    option_type: str = "CALL"
+    strike: float = Field(100.0, gt=0)
+    contracts: int = Field(1, ge=1, le=500)
+    limit_price: float = Field(2.5, gt=0)
+    structure: str = "1DTE_OTM_SINGLE"
+    side: str = "BUY"
+    route_to_alpaca: bool = False
+
+
+@app.post("/api/v17/options/order")
+def post_v17_options_order(req: OptionsOrderV17Request):
+    return OPTIONS_OMS_V17.submit_options_order(
+        underlying=req.underlying,
+        option_type=req.option_type,
+        strike=req.strike,
+        contracts=req.contracts,
+        limit_price=req.limit_price,
+        structure=req.structure,
+        side=req.side,
+        route_to_alpaca=req.route_to_alpaca,
+    )
+
+
+@app.get("/api/v17/options/blotter")
+def get_v17_options_blotter(limit: int = 15):
+    return {"orders": OPTIONS_OMS_V17.get_blotter(limit=limit)}
+
+
+class EarningsAlertRequest(BaseModel):
+    webhook_url: str = ""
+    prefer_live: bool = True
+    top_n: int = Field(3, ge=1, le=6)
+
+
+@app.post("/api/v17/earnings/dispatch-alert")
+def post_v17_earnings_alert(req: EarningsAlertRequest):
+    return dispatch_t1_earnings_alert(
+        webhook_url=req.webhook_url,
+        prefer_live=req.prefer_live,
+        top_n=req.top_n,
+    )
 
 
 @app.websocket("/ws/stream")
