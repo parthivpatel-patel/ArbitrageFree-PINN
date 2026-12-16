@@ -397,6 +397,48 @@ def test_v15_earnings_pead_and_iv_crush():
     assert scan["n_scanned"] == 6
 
 
+def test_v16_earnings_1dte_scheduler_and_api_routes():
+    from src_python.earnings_1dte_engine_v16 import (
+        get_upcoming_earnings_calendar,
+        predict_post_earnings_and_1dte_otm,
+    )
+    from src_python.scheduler_and_persistence_v16 import SCHEDULER_V16
+    import src_python.api_server as srv
+
+    cal = get_upcoming_earnings_calendar(days_ahead=7, prefer_live=False)
+    assert len(cal["events"]) >= 3
+    assert cal["t_minus_1_count"] >= 1
+
+    pred = predict_post_earnings_and_1dte_otm("NVDA", capital=100_000.0, risk_pct=1.0, prefer_live=False)
+    assert pred["predicted_post_earnings_price"] > 0.0
+    assert 50.0 <= pred["calibrated_dir_prob_pct"] <= 75.0
+    assert pred["trade_1dte_otm"]["entry_premium"] > 0.0
+    assert pred["iv_crush_protected_spread"]["net_debit"] > 0.0
+
+    cycle = SCHEDULER_V16.run_scheduled_cycle(prefer_live=False)
+    assert cycle["snapshots_recorded"] >= 1
+    ic = SCHEDULER_V16.compute_realized_forward_ic(prefer_live=False)
+    assert ic["n_graded"] >= 1
+
+    # Verify all 18 desks' routes are registered on FastAPI app
+    paths = {r.path for r in srv.app.routes}
+    for required in (
+        "/api/health",
+        "/api/frontier/rmt",
+        "/api/ml/v8/meta-label/{symbol}",
+        "/api/microstructure/v9/vpin-hawkes/{symbol}",
+        "/api/derivatives/v10/essvi-bates/{symbol}",
+        "/api/altdata/v11/hrp-bl",
+        "/api/v12/tearsheet/{symbol}",
+        "/api/v13/cio-conviction/{symbol}",
+        "/api/v14/shadow-leaderboard",
+        "/api/v15/pead-scan",
+        "/api/v16/earnings/predict/{symbol}",
+    ):
+        assert required in paths, f"Missing route: {required}"
+
+
+
 
 
 

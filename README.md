@@ -1,62 +1,60 @@
-# ArbitrageFree-PINN v3.0 — Institutional Live Quantitative Pricing, Volatility Surface & Alpha Platform
+# ArbitrageFree-PINN v16.0 — Institutional Quantitative Research, Derivatives & Execution Workstation
 
-A full-stack institutional quantitative finance platform inspired by multi-strategy and market-making desks (Citadel, Two Sigma, HRT, Jane Street), combining **live free market data APIs**, a **C++17 (`pybind11`) multi-core pricing & American PDE engine**, **PyTorch Arbitrage-Free PINNs + Dupire Local Vol**, a **Multi-Factor Alpha Desk (Entry / SL / PT / Half-Kelly)**, **Purged Walk-Forward Validation**, **Ledoit-Wolf Beta-Neutral Portfolio Optimization**, and a **SQLite Paper-Trading OMS/EMS with Pre-Trade Risk Kill-Switch**.
+[![Tests](https://img.shields.io/badge/pytest-35%20passing-16C784?style=flat-square)](#verification)
+[![C++17](https://img.shields.io/badge/C%2B%2B17-pybind11%20quant__math-D4AF37?style=flat-square)](#c17-quantitative-engine)
+[![Desks](https://img.shields.io/badge/Workstation-18%20Live%20Desks-60A5FA?style=flat-square)](#18-institutional-desks)
 
----
-
-## Institutional Architecture (6 Integrated Desks)
-
-1. **Live Free-API Market Data Hub ([`src_python/live_market_data.py`](src_python/live_market_data.py))**
-   - Live equity OHLCV (`yfinance`, Yahoo Finance Chart v8 REST, Stooq CSV)
-   - Live options chains with real Bid / Ask / Implied Volatility / Volume / Open Interest
-   - Live financial news headlines (Yahoo Finance RSS) & earnings calendar with TTL caching and Heston stochastic-volatility offline fallback
-
-2. **C++17 Multi-Core Quantitative Engine ([`src_cpp/pricing_engine.cpp`](src_cpp/pricing_engine.cpp) -> `quant_math`)**
-   - **American Option Pricer** via Crank-Nicolson Finite-Difference PDE + Projected SOR (PSOR) early-exercise boundary
-   - **Multi-Core `std::thread` GIL-Free Parallel Batch Pricer** (`parallel_batch_black_scholes`) pricing 50,000+ options in milliseconds
-   - European Black-Scholes Call/Put & full 1st/2nd-order Greeks (`Delta`, `Gamma`, `Vega`, `Theta`, `Rho`, `Vanna`, `Volga`)
-   - Safeguarded Newton-Raphson + bisection Implied Volatility solver
-   - Heston (1993) Little Heston Trap semi-analytical pricer & Hagan et al. (2002) SABR implied volatility
-   - C++ static no-arbitrage surface auditor (calendar, butterfly, strike monotonicity)
-
-3. **Live Options Chain PINN, Dupire Local Vol & Vol Arbitrage Scanner ([`src_python/dupire_and_scanner.py`](src_python/dupire_and_scanner.py), [`src_python/pinn_model.py`](src_python/pinn_model.py), [`src_python/cuda_pinn_loss.py`](src_python/cuda_pinn_loss.py))**
-   - Calibrates `OptionPricingPINN` directly to live options chains with static no-arbitrage penalties
-   - Extracts exact **Dupire Local Volatility** $\sigma_{\text{loc}}(K, T)$ via PyTorch autograd
-   - Flags live rich/cheap option contracts comparing PINN fair value against live Bid/Ask spreads
-
-4. **Systematic Live Alpha Desk + News Sentiment & Earnings Blackout ([`src_python/alpha_engine.py`](src_python/alpha_engine.py), [`src_python/nlp_extractor.py`](src_python/nlp_extractor.py))**
-   - 5-factor model: Risk-Adjusted Momentum (TSMOM), Mean-Reversion Z-Score & RSI, Volatility Risk Premium (IV − RV), Order-Flow Volume, and Live RSS News Sentiment
-   - Outputs exact **Entry Price & Timing**, **ATR Stop-Loss (SL)**, **Profit Targets (PT1 / PT2)**, **Risk:Reward**, **Half-Kelly Share Sizing**, and automatic **Earnings Blackout** size reduction
-
-5. **Purged Walk-Forward Alpha Backtester & Ledoit-Wolf Portfolio Optimizer ([`src_python/walkforward_alpha.py`](src_python/walkforward_alpha.py), [`src_python/portfolio_optimizer.py`](src_python/portfolio_optimizer.py))**
-   - Strict zero-look-ahead walk-forward simulation reporting **Information Coefficient (IC)**, **Rank IC**, **Alpha Decay (1d/5d/10d/20d)**, **Deflated Sharpe**, **Win Rate**, and **Profit Factor**
-   - **Ledoit-Wolf Shrinkage Covariance** + convex optimization supporting **Beta-Neutral Long/Short**, **Risk Parity (ERC)**, and **Max-Sharpe** modes with correlation matrix & MCTR
-
-6. **Paper-Trading OMS/EMS & Pre-Trade Risk Kill-Switch ([`src_python/oms_engine.py`](src_python/oms_engine.py))**
-   - Persistent SQLite blotter, TWAP child-order slicing, Fat-Finger Price Collar (`±3.5%`), Single-Name Concentration Cap (`15%`), Gross Leverage Cap (`1.5x`), and Daily Max-Loss Kill-Switch
+**ArbitrageFree-PINN** is a full-stack institutional quantitative pricing, volatility surface, alpha generation, market microstructure, event-driven earnings, and execution workstation built with a compiled **C++17 (`pybind11`)** quantitative kernel, **PyTorch Fourier-Feature PINN & Deep Hedging**, live multi-provider market feeds (**Alpaca IEX & Options, FRED, Finnhub, Polygon, Alpha Vantage, SEC EDGAR 10,354 US Symbols, 24/7 Kraken/Coinbase L2**), and a bespoke matte-obsidian & champagne-gold **FastAPI + Plotly + TradingView** terminal.
 
 ---
 
-## Quick Start
+## Architecture & 18 Institutional Desks (`00` → `17`)
+
+| Desk | Module / Release | Institutional Capability |
+| :--- | :--- | :--- |
+| **00** | `v13.0` CIO Command Center | Unified 15-Desk Conviction Synthesizer + **6-Gate Safety Veto** + Friction-Realistic Event Backtester + 1-Click Firewall OMS Routing |
+| **01** | `v2–v6` Alpha & Candlesticks | Multi-Factor Alpha + Ridge ML + 5m Intraday VWAP/ORB/RVOL + FRED Macro Gate + TradingView Candlesticks across **10,354 US Stocks/ETFs (`Ctrl+K`)** |
+| **02** | `v4.0` Dealer GEX & Payoff | Dealer Gamma Exposure (GEX), Zero-Gamma Flip Level & 2D Options Payoff Matrix |
+| **03** | `v3–v7` Dupire PINN & Vol Arb | Fourier-Feature Arbitrage-Free PINN + Dupire Local Volatility + Live Options Scanner |
+| **04** | `v5.0` Stat-Arb Cointegration | Engle-Granger Cointegration, Ornstein-Uhlenbeck Half-Life & Hurst Exponent Pairs Scanner |
+| **05** | `v5.0` Sectors & Book Risk | 12-ETF Sector Rotation Treemap + Live Alpaca Book VaR / Expected Shortfall & Stress Scenarios |
+| **06** | `v3.0` Walk-Forward & IC | Purged Walk-Forward Validation & Rolling Information Coefficient (IC) Decay |
+| **07** | `v3.0` Ledoit-Wolf Optimizer | Shrinkage Covariance Beta-Neutral Portfolio Optimizer |
+| **08** | `v2–v3` C++17 American PDE | Crank-Nicolson PSOR American Option PDE Pricer + 7 Greeks (including Vanna & Volga) |
+| **09** | `v3–v6` OMS, Watchlists & Alerts | Alpaca Paper Bracket OMS (Hard-Wired to v12 Firewall), Trade Journal, Watchlists, Discord/Slack Alerts & Opt-In Autopilot |
+| **10** | `v7.0` Frontier Physics & AI | Marchenko-Pastur RMT + Mantegna MST, 3-State Gaussian HMM, Split Conformal 90%/95% SL/PT, Almgren-Chriss PDE, Breeden-Litzenberger Tail PDF, C++17 Rough Bergomi ($H \approx 0.10$) & PyTorch Deep Hedging CVaR |
+| **11** | `v8.0` ML Alpha & CPCV | Fractionally Differentiated Features ($\text{FFD}(d^*)$), Dollar Bars, CUSUM & Shannon Entropy, Triple-Barrier Meta-Labeling + Bet Sizing, CPCV (15 splits) + DSR + PBO, Cross-Sectional 7-Factor OLS Neutralizer |
+| **12** | `v9.0` Microstructure & TCA | Live L2 ML-OFI & Stoikov Micro-Price, VPIN & Kyle's Lambda Circuit Breaker, **C++17 Hawkes Process MLE ($\eta = \alpha/\beta$)**, Avellaneda-Stoikov Quoter, Bouchaud Propagator & Live Execution TCA |
+| **13** | `v10.0` Derivatives & eSSVI | **C++17 Arbitrage-Free eSSVI Surface**, **C++17 COS Bates SVJ Jump-Diffusion**, Bootstrapped Live FRED Zero/Forward Yield Curve, Rough Path Signatures (Level-2 Lévy Area Lead-Lag) & Carr-Madan Variance Swap VRP / Dispersion |
+| **14** | `v11.0` Alt-Data, HRP & Stress | SEC EDGAR Form 4 / 13D / 13G Crowding, Loughran-McDonald Financial NLP, Unusual Options Activity (UOA), López de Prado **HRP** vs. **Black-Litterman**, and 6-Regime Historical Crisis Stress Replay |
+| **15** | `v12.0` Strategy Builder & Firewall | Interactive Multi-Leg C++17 Options Strategy Builder (Presets + Custom Legs), 5-Rule Pre-Trade Risk Firewall, MLOps Drift Monitor (PSI/IC/Brier) & One-Click Printable Research Tearsheet (`/api/v12/tearsheet/{symbol}`) |
+| **16** | `v14–v15` Shadow Lake, Macro & PEAD | Persistent SQLite/PostgreSQL Signal Lake, Shadow Mode A/B Leaderboard, Cross-Asset 10%-Vol-Targeted Macro Risk-Parity & Earnings PEAD / IV Crush Screener |
+| **17** | `v16.0` T-1 Earnings & 1DTE OTM | Live Finnhub Upcoming Earnings Calendar (T-1 Entry Window), Multi-Factor Post-Earnings Target Price Predictor, C++17 1DTE OTM Structurer (with Post-Earnings IV Crush simulation & IV-Crush-Protected Spread), Market-Hours Scheduler & Live Realized-IC Grader |
+
+---
+
+## C++17 Quantitative Engine (`src_cpp/pricing_engine.cpp` → `quant_math`)
+- **Black-Scholes & 7 Greeks** (`Delta`, `Gamma`, `Vega`, `Theta`, `Rho`, `Vanna`, `Volga`) + safeguarded Implied Volatility solver
+- **Multi-Core GIL-Free `std::thread` Batch Pricer** (`50,000` contracts in `< 40 ms`)
+- **Crank-Nicolson PSOR American PDE Pricer** with continuous/discrete dividend yield
+- **Heston Little Trap**, **Hagan SABR**, **Rough Bergomi ($H=0.10$)**, **Arbitrage-Free eSSVI**, **Fang-Oosterlee COS Bates SVJ Jump-Diffusion**, **O(N) Recursive Exponential-Kernel Hawkes MLE**, and **Static No-Arbitrage Surface Auditor**
+
+---
+
+## Quick Start (Local or Docker / Render)
 
 ```bash
-# 1. Install dependencies & compile C++17 extension
-pip install torch numpy scipy pandas scikit-learn yfinance fastapi uvicorn pybind11 pytest matplotlib
+# 1. Configure API keys (copy .env.example -> .env; never commit .env)
+cp .env.example .env
+
+# 2. Build the C++17 quant_math extension
 python3 setup.py build_ext --inplace
 
-# 2. Run full 16-test institutional suite
-PYTHONPATH=. pytest -v tests/
+# 3. Run the full verification suite
+PYTHONPATH=. pytest -q tests/
 
-# 3. Launch 6-Desk Live Institutional Quant Terminal
-PYTHONPATH=. uvicorn src_python.api_server:app --host 0.0.0.0 --port 8000
+# 4. Launch the 18-desk institutional workstation
+uvicorn src_python.api_server:app --host 0.0.0.0 --port 8000
 ```
 
-### Web Deployment (Render / Railway / Fly.io / Docker)
-- **Render (1-Click Blueprint):** Connect this repo on Render using the included [`render.yaml`](render.yaml) and add your API keys (`APCA_API_KEY_ID`, `APCA_API_SECRET_KEY`, `FRED_API_KEY`, `FINNHUB_API_KEY`, `POLYGON_API_KEY`, etc.) in Render's **Environment Variables** tab.
-- **Docker:**
-  ```bash
-  docker build -t arbitragefree-pinn .
-  docker run -p 8000:8000 --env-file .env arbitragefree-pinn
-  ```
-
-> **Disclaimer:** Quantitative research and systematic modeling platform. Financial markets are stochastic and subject to liquidity/regime shocks; no model is 100% accurate or guarantees future profits.
+> **Cloud Deployment (Render Docker):** `Dockerfile` automatically installs CPU PyTorch, compiles `quant_math`, pins `OMP_NUM_THREADS=1` / `MKL_NUM_THREADS=1` / `TORCH_NUM_THREADS=1` for 512MB RAM stability, and starts Uvicorn on `${PORT:-8000}`. Optionally set `DATABASE_URL` (PostgreSQL) for persistent cloud storage across redeploys.

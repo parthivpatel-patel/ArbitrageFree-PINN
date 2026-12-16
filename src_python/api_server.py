@@ -35,6 +35,10 @@ from src_python.derivatives_v10 import (
     compute_variance_swap_and_dispersion,
 )
 from src_python.dupire_and_scanner import calibrate_live_chain_and_scan
+from src_python.earnings_1dte_engine_v16 import (
+    get_upcoming_earnings_calendar,
+    predict_post_earnings_and_1dte_otm,
+)
 from src_python.econophysics_and_control import (
     compute_almgren_chriss_schedule,
     compute_breeden_litzenberger_tail_pdf,
@@ -76,6 +80,7 @@ from src_python.production_firewall_v12 import (
     generate_institutional_tearsheet_html,
 )
 from src_python.risk_management import PortfolioRiskEngine
+from src_python.scheduler_and_persistence_v16 import SCHEDULER_V16
 from src_python.sector_and_book_risk import compute_live_book_risk, get_sector_rotation_heatmap
 from src_python.stat_arb import analyze_cointegrated_pair, scan_stat_arb_pairs
 from src_python.stochastic_vol import StochasticVolatilityEngine
@@ -85,8 +90,8 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v15.0 — Institutional Quant Terminal API",
-    version="15.0.0",
+    title="ArbitrageFree-PINN v16.0 — Institutional Quant Terminal API",
+    version="16.0.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
@@ -913,6 +918,45 @@ def get_v15_pead_scan(prefer_live: bool = True):
         300.0,
         lambda: scan_pead_and_iv_crush_universe(prefer_live=prefer_live),
     )
+
+
+@app.get("/api/v16/earnings/calendar")
+def get_v16_earnings_calendar(days_ahead: int = 7, prefer_live: bool = True):
+    return _ttl_cached(
+        f"v16_ecal:{days_ahead}:{prefer_live}",
+        300.0,
+        lambda: get_upcoming_earnings_calendar(days_ahead=days_ahead, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v16/earnings/predict/{symbol}")
+def get_v16_earnings_predict(symbol: str, capital: float = 100_000.0, risk_pct: float = 1.0, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v16_epred:{sym}:{round(capital,0)}:{round(risk_pct,2)}:{prefer_live}",
+        180.0,
+        lambda: predict_post_earnings_and_1dte_otm(symbol=sym, capital=capital, risk_pct=risk_pct, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v16/scheduler/status")
+def get_v16_scheduler_status():
+    return SCHEDULER_V16.get_status()
+
+
+class SchedulerRunRequest(BaseModel):
+    prefer_live: bool = True
+    webhook_url: str = ""
+
+
+@app.post("/api/v16/scheduler/run-now")
+def post_v16_scheduler_run(req: SchedulerRunRequest):
+    return SCHEDULER_V16.run_scheduled_cycle(prefer_live=req.prefer_live, webhook_url=req.webhook_url)
+
+
+@app.get("/api/v16/lake/realized-ic")
+def get_v16_realized_ic(prefer_live: bool = True):
+    return SCHEDULER_V16.compute_realized_forward_ic(prefer_live=prefer_live)
 
 
 @app.websocket("/ws/stream")

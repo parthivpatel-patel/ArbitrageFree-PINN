@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v15.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v16.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -163,6 +163,9 @@
       </button>
       <button onclick="switchTab('v15')" id="nav-v15" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">16</span><span>Shadow Lake, Macro &amp; PEAD</span>
+      </button>
+      <button onclick="switchTab('v16')" id="nav-v16" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">17</span><span>T-1 Earnings &amp; 1DTE OTM</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -1153,6 +1156,70 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 17. v16.0 T-1 DAY EARNINGS PREDICTOR, 1DTE OTM STRUCTURER & AUTO-SCHEDULER ==================== -->
+      <section id="panel-v16" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Susquehanna / Point72 Event-Driven Earnings Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">T-1 Day Post-Earnings Price Predictor, 1DTE OTM Options &amp; Realized-IC Scheduler</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="v16-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <input id="v16-cap" type="number" value="100000" step="10000" class="w-24 panel-inset px-2 py-1.5 mono text-white outline-none" title="Capital ($)" />
+            <input id="v16-risk" type="number" value="1.0" step="0.25" class="w-14 panel-inset px-2 py-1.5 mono text-white outline-none" title="Max Risk %" />
+            <button onclick="loadDeskV16()" id="v16-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Predict Earnings &amp; 1DTE</button>
+            <button onclick="runSchedulerNow()" id="v16-sched-btn" class="px-3.5 py-1.5 border border-[#16C784]/60 text-[#16C784] hover:bg-[#16C784]/10 mono font-semibold">Run Market-Hours Cycle</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PREDICTED POST-EARNINGS TARGET</div>
+            <div id="v16-pred-px" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="v16-pred-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Dir Prob: -- · Bull/Bear: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">EXACT T-1 1DTE OTM CONTRACT</div>
+            <div id="v16-otm-main" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="v16-otm-meta" class="text-[10px] text-[#60A5FA] mt-0.5">Entry: -- · Δ: -- · BE: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">POST-IV-CRUSH TARGET &amp; ROI</div>
+            <div id="v16-crush-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="v16-crush-meta" class="text-[10px] text-[#EA3943] mt-0.5">Event IV → Crushed IV: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">REALIZED LIVE IC &amp; CLOUD DB</div>
+            <div id="v16-ic-main" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="v16-ic-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Backend: -- · Runs: --</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-6 panel p-4 space-y-2">
+            <div class="flex justify-between mono text-[11px]">
+              <span class="text-[#D4AF37] uppercase">Live Upcoming Earnings Calendar (Click Any Row for T-1 Play)</span>
+              <span id="v16-cal-meta" class="text-[#7E8594]">--</span>
+            </div>
+            <div class="overflow-x-auto max-h-72">
+              <table class="w-full text-left mono text-[11px]">
+                <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                  <tr><th class="py-1.5">SYM</th><th class="py-1.5">DATE</th><th class="py-1.5">TIME</th><th class="py-1.5 text-right">EPS EST</th><th class="py-1.5 text-right">ENTRY WINDOW</th></tr>
+                </thead>
+                <tbody id="v16-cal-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-6 panel p-4 space-y-3 mono text-[11px]">
+            <div class="flex justify-between"><span class="text-[#D4AF37] uppercase">Exact T-1 Entry Ticket: Naked 1DTE OTM vs. IV-Crush-Protected Spread</span><span id="v16-timing" class="text-[#16C784]">T-1 3:45 PM ET</span></div>
+            <div id="v16-ticket-box" class="panel-inset p-3 space-y-2 text-[#E5E7EB]"></div>
+            <div id="v16-spread-box" class="panel-inset p-3 space-y-1 text-[#9CA3AF] border border-[#D4AF37]/30"></div>
+            <div id="v16-sched-log" class="panel-inset p-2.5 text-[10px] text-[#9CA3AF]">Scheduler Idle — 09:35 ET · 12:00 ET · 15:45 ET</div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1233,7 +1300,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15'].forEach(t => {
+      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -1253,6 +1320,7 @@
       if (name === 'alt11' && !window._a11Loaded) { window._a11Loaded = true; loadAltV11(); }
       if (name === 'v12' && !window._v12Loaded) { window._v12Loaded = true; loadDeskV12(); }
       if (name === 'v15' && !window._v15Loaded) { window._v15Loaded = true; loadDeskV15(); }
+      if (name === 'v16' && !window._v16Loaded) { window._v16Loaded = true; loadDeskV16(); }
     }
 
     function actionStyle(a) {
@@ -2441,6 +2509,86 @@
       const sym = (document.getElementById('v15-sym').value || 'NVDA').trim().toUpperCase();
       await fetch(`/api/v14/lake/record/${encodeURIComponent(sym)}`, { method: 'POST' });
       loadDeskV15();
+    }
+
+    // ── 17. v16.0 T-1 EARNINGS PRICE PREDICTOR, 1DTE OTM & SCHEDULER ─────────
+    async function loadDeskV16() {
+      const btn = document.getElementById('v16-btn');
+      const sym = (document.getElementById('v16-sym').value || 'NVDA').trim().toUpperCase();
+      const cap = parseFloat(document.getElementById('v16-cap').value) || 100000;
+      const risk = parseFloat(document.getElementById('v16-risk').value) || 1.0;
+      document.getElementById('v16-sym').value = sym;
+      btn.textContent = 'Predicting...'; btn.disabled = true;
+
+      const tasks = [
+        fetch(`/api/v16/earnings/predict/${sym}?capital=${cap}&risk_pct=${risk}`).then(r => r.json()).then(p => {
+          const dirCol = p.direction === 'BULLISH_GAP' ? 'text-[#16C784]' : (p.direction === 'BEARISH_GAP' ? 'text-[#EA3943]' : 'text-[#D4AF37]');
+          const pxEl = document.getElementById('v16-pred-px');
+          pxEl.className = `text-base font-semibold mt-1 ${dirCol}`;
+          pxEl.textContent = `$${p.spot} → $${p.predicted_post_earnings_price} (${p.predicted_move_pct>=0?'+':''}${p.predicted_move_pct}%)`;
+          document.getElementById('v16-pred-meta').textContent = `${p.direction.replaceAll('_',' ')} · Prob ${p.calibrated_dir_prob_pct}% · Bull $${p.bull_case_price} / Bear $${p.bear_case_price}`;
+
+          const o = p.trade_1dte_otm;
+          document.getElementById('v16-otm-main').textContent = `${sym} 1DTE $${o.strike} ${o.option_type} (${o.recommended_contracts} ctr)`;
+          document.getElementById('v16-otm-meta').textContent = `Entry $${o.entry_premium} · Δ ${o.delta} · BE $${o.breakeven_price} (±${o.breakeven_move_pct}%)`;
+
+          document.getElementById('v16-crush-main').textContent = `PT1 $${o.pt1_post_crush_value} (${o.pt1_roi_pct>=0?'+':''}${o.pt1_roi_pct}%) · PT2 $${o.pt2_stretch_value}`;
+          document.getElementById('v16-crush-meta').textContent = `IV Crush: ${p.event_iv_pct}% → ${p.post_crush_iv_pct}% (-${p.iv_crush_drop_pct}%)`;
+
+          const fb = p.factor_breakdown;
+          document.getElementById('v16-ticket-box').innerHTML = `
+            <div class="text-[#D4AF37] font-semibold">NAKED 1DTE OTM TICKET · MAX RISK $${Number(o.total_risk_usd).toLocaleString()}</div>
+            <div><b>Timing:</b> ${p.entry_timing_rule}</div>
+            <div><b>Stop-Loss:</b> ${o.stop_loss_rule}</div>
+            <div class="text-[#9CA3AF]"><b>4-Factor Score (${p.conviction_score}):</b> EPS SUE ${fb.eps_sue_score} (${fb.beat_streak_4q}/4 beats, avg ${fb.avg_eps_surprise_pct}%) · 15d Accum ${fb.pre_earnings_accum_score} · LM NLP ${fb.loughran_mcdonald_score} · UOA ${fb.uoa_options_flow_score}</div>
+          `;
+
+          const sp = p.iv_crush_protected_spread;
+          document.getElementById('v16-spread-box').innerHTML = `
+            <div class="text-[#16C784] font-semibold">IV-CRUSH-PROTECTED ALTERNATIVE: ${sp.structure}</div>
+            <div>Net Debit: <b>$${sp.net_debit}</b> · Max Profit: <b>$${sp.max_profit}</b> · R:R <b>${sp.reward_risk_ratio}x</b> · Breakeven: <b>$${sp.breakeven_price}</b></div>
+            <div class="text-[10px] text-[#D4AF37]">${sp.iv_crush_offset_note}</div>
+          `;
+        }).catch(() => {}),
+
+        fetch('/api/v16/earnings/calendar?days_ahead=7').then(r => r.json()).then(cal => {
+          document.getElementById('v16-cal-meta').textContent = `${cal.source} · ${cal.t_minus_1_count} Reporting Tomorrow (T-1)`;
+          document.getElementById('v16-cal-body').innerHTML = (cal.events || []).map(ev => `
+            <tr class="hover:bg-[#11141B] cursor-pointer ${ev.is_t_minus_1?'bg-[#D4AF37]/5':''}" onclick="document.getElementById('v16-sym').value='${ev.symbol}';loadDeskV16();">
+              <td class="py-1.5 font-semibold text-white">${ev.symbol}</td>
+              <td class="py-1.5 text-[#9CA3AF]">${ev.report_date}</td>
+              <td class="py-1.5 text-[#D4AF37]">${ev.timing}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${ev.eps_estimate!==null?('$'+ev.eps_estimate):'--'}</td>
+              <td class="py-1.5 text-right text-[10px] font-semibold ${ev.is_t_minus_1?'text-[#16C784]':'text-[#7E8594]'}">${ev.entry_window}</td>
+            </tr>`).join('');
+        }).catch(() => {}),
+
+        Promise.all([
+          fetch('/api/v16/lake/realized-ic').then(r => r.json()),
+          fetch('/api/v16/scheduler/status').then(r => r.json())
+        ]).then(([ic, st]) => {
+          document.getElementById('v16-ic-main').textContent = `Live IC ${ic.realized_ic} · Hit ${ic.realized_hit_rate_pct}% (${ic.n_graded})`;
+          document.getElementById('v16-ic-meta').textContent = `${st.persistence_backend} · Cycles: ${st.total_runs}`;
+          document.getElementById('v16-sched-log').textContent = `[${st.persistence_backend}] ${st.last_summary}`;
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Predict Earnings & 1DTE'; btn.disabled = false;
+    }
+
+    async function runSchedulerNow() {
+      const btn = document.getElementById('v16-sched-btn');
+      btn.textContent = 'Running Cycle...'; btn.disabled = true;
+      try {
+        const res = await fetch('/api/v16/scheduler/run-now', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ prefer_live: true, webhook_url: '' })
+        });
+        const d = await res.json();
+        document.getElementById('v16-sched-log').textContent = `[${d.persistence_backend} · ${d.timestamp_utc}] ${d.summary}`;
+        loadDeskV16();
+      } finally { btn.textContent = 'Run Market-Hours Cycle'; btn.disabled = false; }
     }
 
     loadMacroBoot();
