@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v16.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v16.5</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -1173,6 +1173,15 @@
           </div>
         </div>
 
+        <div id="v16-callout-box" class="panel p-4 border-l-4 border-[#D4AF37] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">DECISIVE INSTITUTIONAL PLAY CALLOUT (10/10 FACTORS FUSED)</div>
+            <div id="v16-callout-play" class="serif text-2xl text-white mt-0.5">--</div>
+            <div id="v16-callout-reason" class="mono text-[11px] text-[#9CA3AF] mt-1">--</div>
+          </div>
+          <div id="v16-callout-ratio" class="mono text-xs px-3 py-1.5 panel-inset text-[#D4AF37]">Straddle vs Hist: --</div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
           <div class="panel p-4">
             <div class="text-[10px] text-[#7E8594]">PREDICTED POST-EARNINGS TARGET</div>
@@ -1195,6 +1204,8 @@
             <div id="v16-ic-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Backend: -- · Runs: --</div>
           </div>
         </div>
+
+        <div id="v16-10factors" class="grid grid-cols-2 md:grid-cols-5 gap-2 mono text-[10px]"></div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-6 panel p-4 space-y-2">
@@ -2522,6 +2533,19 @@
 
       const tasks = [
         fetch(`/api/v16/earnings/predict/${sym}?capital=${cap}&risk_pct=${risk}`).then(r => r.json()).then(p => {
+          document.getElementById('v16-callout-play').textContent = p.play_callout;
+          document.getElementById('v16-callout-reason').textContent = p.play_reason;
+          document.getElementById('v16-callout-ratio').textContent = `Straddle ±${p.implied_straddle_move_pct}% vs Hist ±${p.hist_realized_gap_pct}% (${p.iv_crush_ratio}x)`;
+
+          document.getElementById('v16-10factors').innerHTML = (p.ten_factor_scorecard || []).map(f => `
+            <div class="panel-inset px-2.5 py-2 border ${f.score>0?'border-[#16C784]/40':(f.score<0?'border-[#EA3943]/40':'border-[#2A303E]')}">
+              <div class="flex justify-between font-semibold">
+                <span class="text-white truncate">${f.factor}</span>
+                <span class="${f.score>0?'text-[#16C784]':(f.score<0?'text-[#EA3943]':'text-[#9CA3AF]')}">${f.score>0?'+':''}${f.score}</span>
+              </div>
+              <div class="text-[#9CA3AF] mt-0.5 truncate" title="${f.detail}">${f.detail}</div>
+            </div>`).join('');
+
           const dirCol = p.direction === 'BULLISH_GAP' ? 'text-[#16C784]' : (p.direction === 'BEARISH_GAP' ? 'text-[#EA3943]' : 'text-[#D4AF37]');
           const pxEl = document.getElementById('v16-pred-px');
           pxEl.className = `text-base font-semibold mt-1 ${dirCol}`;

@@ -16,30 +16,46 @@ from src_python.live_market_data import MARKET_DATA_HUB
 # ── 1. PERSISTENT SIGNAL LAKE (SQLite) ───────────────────────────────────────
 
 class SignalLakeStore:
-    """Lightweight embedded SQLite feature & conviction snapshot lake (Render 512MB safe)."""
+    """Dual-backend Signal Lake: real PostgreSQL (via psycopg) when DATABASE_URL is set, else local SQLite."""
 
     def __init__(self, db_path: str = "data/signal_lake.db"):
+        import os
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.database_url = os.getenv("DATABASE_URL", "").strip()
+        self._pg_mod = None
+        if self.database_url.startswith("postgres"):
+            try:
+                import psycopg
+                self._pg_mod = psycopg
+            except Exception:
+                self._pg_mod = None
         self._init_db()
 
     def _init_db(self):
-        with sqlite3.connect(self.db_path) as conn:
-            conn.execute(
-                """
-                CREATE TABLE IF NOT EXISTS conviction_snapshots (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    timestamp_utc TEXT NOT NULL,
-                    symbol TEXT NOT NULL,
-                    spot REAL NOT NULL,
-                    verdict TEXT NOT NULL,
-                    score REAL NOT NULL,
-                    meta_win_prob REAL NOT NULL,
-                    gates_passed INTEGER NOT NULL,
-                    model_variant TEXT NOT NULL
-                )
-                """
+        ddl_sqlite = """
+            CREATE TABLE IF NOT EXISTS conviction_snapshots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                timestamp_utc TEXT NOT NULL,
+                symbol TEXT NOT NULL,
+                spot REAL NOT NULL,
+                verdict TEXT NOT NULL,
+                score REAL NOT NULL,
+                meta_win_prob REAL NOT NULL,
+                gates_passed INTEGER NOT NULL,
+                model_variant TEXT NOT NULL
             )
+        """
+        ddl_pg = ddl_sqlite.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+        if self._pg_mod is not None:
+            try:
+                with self._pg_mod.connect(self.database_url, autocommit=True) as conn:
+                    conn.execute(ddl_pg)
+                return
+            except Exception:
+                self._pg_mod = None
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(ddl_sqlite)
 
     def record_snapshot(
         self,
@@ -52,18 +68,42 @@ class SignalLakeStore:
         model_variant: str = "CIO_V13_PROD",
     ) -> dict:
         ts = datetime.now(timezone.utc).isoformat()
+        vals = (ts, symbol.upper(), float(spot), verdict, float(score), float(meta_win_prob), int(gates_passed), model_variant)
+        if self._pg_mod is not None:
+            try:
+                with self._pg_mod.connect(self.database_url, autocommit=True) as conn:
+                    conn.execute(
+                        """INSERT INTO conviction_snapshots
+                        (timestamp_utc, symbol, spot, verdict, score, meta_win_prob, gates_passed, model_variant)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                        vals,
+                    )
+                return {"recorded": True, "backend": "POSTGRESQL_CLOUD", "timestamp_utc": ts, "symbol": symbol.upper(), "verdict": verdict}
+            except Exception:
+                pass
         with sqlite3.connect(self.db_path) as conn:
             conn.execute(
-                """
-                INSERT INTO conviction_snapshots
+                """INSERT INTO conviction_snapshots
                 (timestamp_utc, symbol, spot, verdict, score, meta_win_prob, gates_passed, model_variant)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (ts, symbol.upper(), float(spot), verdict, float(score), float(meta_win_prob), int(gates_passed), model_variant),
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                vals,
             )
-        return {"recorded": True, "timestamp_utc": ts, "symbol": symbol.upper(), "verdict": verdict}
+        return {"recorded": True, "backend": "LOCAL_SQLITE", "timestamp_utc": ts, "symbol": symbol.upper(), "verdict": verdict}
 
     def list_recent(self, limit: int = 15) -> list[dict]:
+        if self._pg_mod is not None:
+            try:
+                with self._pg_mod.connect(self.database_url) as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT id, timestamp_utc, symbol, spot, verdict, score, meta_win_prob, gates_passed, model_variant "
+                            "FROM conviction_snapshots ORDER BY id DESC LIMIT %s",
+                            (int(limit),),
+                        )
+                        cols = [d[0] for d in cur.description]
+                        return [dict(zip(cols, r)) for r in cur.fetchall()]
+            except Exception:
+                pass
         with sqlite3.connect(self.db_path) as conn:
             conn.row_factory = sqlite3.Row
             rows = conn.execute(

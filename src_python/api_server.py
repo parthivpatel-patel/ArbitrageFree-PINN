@@ -90,14 +90,38 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v16.0 — Institutional Quant Terminal API",
-    version="16.0.0",
+    title="ArbitrageFree-PINN v16.5 — Institutional Quant Terminal API",
+    version="16.5.0",
     description=(
         "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
         "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
-        "RMT + 3-State HMM + Conformal SL/PT + Deep Hedging, and Paper-Trading OMS/EMS with Pre-Trade Risk Kill-Switch."
+        "RMT + 3-State HMM + Conformal SL/PT + Deep Hedging, 10-Factor T-1 Earnings Engine & Paper-Trading OMS/EMS."
     ),
 )
+
+_SCHEDULER_FIRED_SLOTS: set[str] = set()
+
+
+@app.on_event("startup")
+async def _start_autonomous_et_scheduler():
+    async def _loop():
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        et = ZoneInfo("America/New_York")
+        slots = {"09:35", "12:00", "15:45"}
+        while True:
+            try:
+                now_et = datetime.now(et)
+                hhmm = now_et.strftime("%H:%M")
+                day_key = f"{now_et.strftime('%Y-%m-%d')}_{hhmm}"
+                if now_et.weekday() < 5 and hhmm in slots and day_key not in _SCHEDULER_FIRED_SLOTS:
+                    _SCHEDULER_FIRED_SLOTS.add(day_key)
+                    await asyncio.to_thread(SCHEDULER_V16.run_scheduled_cycle, True, "")
+            except Exception:
+                pass
+            await asyncio.sleep(45.0)
+
+    asyncio.create_task(_loop())
 
 app.add_middleware(
     CORSMiddleware,

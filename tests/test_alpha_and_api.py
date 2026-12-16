@@ -412,6 +412,8 @@ def test_v16_earnings_1dte_scheduler_and_api_routes():
     pred = predict_post_earnings_and_1dte_otm("NVDA", capital=100_000.0, risk_pct=1.0, prefer_live=False)
     assert pred["predicted_post_earnings_price"] > 0.0
     assert 50.0 <= pred["calibrated_dir_prob_pct"] <= 75.0
+    assert len(pred["ten_factor_scorecard"]) == 10
+    assert isinstance(pred["play_callout"], str) and len(pred["play_callout"]) > 5
     assert pred["trade_1dte_otm"]["entry_premium"] > 0.0
     assert pred["iv_crush_protected_spread"]["net_debit"] > 0.0
 
