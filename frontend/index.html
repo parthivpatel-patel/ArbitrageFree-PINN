@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v17.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v18.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -165,7 +165,10 @@
         <span class="mono text-[10px] text-[#D4AF37]">16</span><span>Shadow Lake, Macro &amp; PEAD</span>
       </button>
       <button onclick="switchTab('v16')" id="nav-v16" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">17</span><span>T-1 Earnings &amp; 1DTE OTM</span>
+        <span class="mono text-[10px] text-[#D4AF37]">17</span><span>15-Pillar Earnings ML</span>
+      </button>
+      <button onclick="switchTab('v18')" id="nav-v18" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">18</span><span>Kalman Stacking &amp; Forensics</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -1157,25 +1160,25 @@
         </div>
       </section>
 
-      <!-- ==================== 17. v16.0 T-1 DAY EARNINGS PREDICTOR, 1DTE OTM STRUCTURER & AUTO-SCHEDULER ==================== -->
+      <!-- ==================== 17. v18.0 15-PILLAR T-1 EARNINGS INTELLIGENCE, GUIDANCE ML, SUPPLY-CHAIN & PRICED-IN ENGINE ==================== -->
       <section id="panel-v16" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Susquehanna / Point72 Event-Driven Earnings Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">T-1 Day Post-Earnings Price Predictor, 1DTE OTM Options &amp; Realized-IC Scheduler</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Susquehanna / Point72 / Citadel Event-Driven Earnings Intelligence v18.0</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">15-Pillar T-1 Earnings ML, Forward-Guidance Projector, Supply-Chain XBRL &amp; Priced-In Audit</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <input id="v16-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
             <input id="v16-cap" type="number" value="100000" step="10000" class="w-24 panel-inset px-2 py-1.5 mono text-white outline-none" title="Capital ($)" />
             <input id="v16-risk" type="number" value="1.0" step="0.25" class="w-14 panel-inset px-2 py-1.5 mono text-white outline-none" title="Max Risk %" />
-            <button onclick="loadDeskV16()" id="v16-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Predict Earnings &amp; 1DTE</button>
+            <button onclick="loadDeskV16()" id="v16-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run 15-Pillar Earnings ML</button>
             <button onclick="runSchedulerNow()" id="v16-sched-btn" class="px-3.5 py-1.5 border border-[#16C784]/60 text-[#16C784] hover:bg-[#16C784]/10 mono font-semibold">Run Market-Hours Cycle</button>
           </div>
         </div>
 
         <div id="v16-callout-box" class="panel p-4 border-l-4 border-[#D4AF37] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">DECISIVE INSTITUTIONAL PLAY CALLOUT (10/10 FACTORS FUSED)</div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">DECISIVE POSITIVE-EV PLAY CALLOUT (15/15 PILLARS + GUIDANCE ML + PRICED-IN GATE)</div>
             <div id="v16-callout-play" class="serif text-2xl text-white mt-0.5">--</div>
             <div id="v16-callout-reason" class="mono text-[11px] text-[#9CA3AF] mt-1">--</div>
           </div>
@@ -1184,33 +1187,73 @@
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
           <div class="panel p-4">
-            <div class="text-[10px] text-[#7E8594]">PREDICTED POST-EARNINGS TARGET</div>
+            <div class="text-[10px] text-[#7E8594]">POST-EARNINGS ML QUANTILE TARGET</div>
             <div id="v16-pred-px" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
-            <div id="v16-pred-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Dir Prob: -- · Bull/Bear: --</div>
+            <div id="v16-pred-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Dir Prob: -- · Q25/Q75: --</div>
           </div>
           <div class="panel p-4">
-            <div class="text-[10px] text-[#7E8594]">EXACT T-1 1DTE OTM CONTRACT</div>
-            <div id="v16-otm-main" class="text-base font-semibold text-white mt-1">--</div>
-            <div id="v16-otm-meta" class="text-[10px] text-[#60A5FA] mt-0.5">Entry: -- · Δ: -- · BE: --</div>
+            <div class="text-[10px] text-[#7E8594]">PROJECTED NEXT-Q GUIDANCE (ML)</div>
+            <div id="v16-guid-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="v16-guid-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Raise Prob: -- · Proj Rev YoY: --</div>
           </div>
           <div class="panel p-4">
-            <div class="text-[10px] text-[#7E8594]">POST-IV-CRUSH TARGET &amp; ROI</div>
+            <div class="text-[10px] text-[#7E8594]">6D PRICED-IN SATURATION BAR</div>
+            <div id="v16-priced-main" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="v16-priced-meta" class="text-[10px] text-[#60A5FA] mt-0.5">15d Runup: -- · Beat-Drop: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">POST-CRUSH EV &amp; LIVE IC</div>
             <div id="v16-crush-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
-            <div id="v16-crush-meta" class="text-[10px] text-[#EA3943] mt-0.5">Event IV → Crushed IV: --</div>
-          </div>
-          <div class="panel p-4">
-            <div class="text-[10px] text-[#7E8594]">REALIZED LIVE IC &amp; CLOUD DB</div>
-            <div id="v16-ic-main" class="text-base font-semibold text-white mt-1">--</div>
-            <div id="v16-ic-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Backend: -- · Runs: --</div>
+            <div id="v16-crush-meta" class="text-[10px] text-[#EA3943] mt-0.5">IV Crush: --</div>
+            <div id="v16-ic-main" class="text-[10px] text-[#9CA3AF] mt-0.5">--</div>
+            <div id="v16-ic-meta" class="hidden"></div>
+            <div id="v16-otm-main" class="hidden"></div>
+            <div id="v16-otm-meta" class="hidden"></div>
           </div>
         </div>
 
-        <div id="v16-10factors" class="grid grid-cols-2 md:grid-cols-5 gap-2 mono text-[10px]"></div>
+        <!-- 15/15 PILLAR SCORECARD -->
+        <div id="v16-10factors" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-2 mono text-[10px]"></div>
+
+        <!-- SUPPLY-CHAIN XBRL, PEER READ-THROUGH & WALK-FORWARD HISTORICAL EARNINGS BACKTEST -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mono text-[11px]">
+          <div class="lg:col-span-5 panel p-4 space-y-2.5">
+            <div class="flex justify-between">
+              <span class="text-[#D4AF37] uppercase">Supply-Chain XBRL, Demand Backlog &amp; Peer Read</span>
+              <span id="v16-sc-src" class="text-[10px] text-[#7E8594]">--</span>
+            </div>
+            <div id="v16-sc-box" class="panel-inset p-3 space-y-1.5 text-[11px] text-[#E5E7EB]"></div>
+            <div id="v16-peer-box" class="panel-inset p-3 space-y-1 text-[10px] text-[#9CA3AF]"></div>
+          </div>
+
+          <div class="lg:col-span-7 panel p-4 space-y-2">
+            <div class="flex flex-wrap justify-between gap-2">
+              <span class="text-[#D4AF37] uppercase">Walk-Forward Leave-One-Print-Out Historical Earnings Backtest</span>
+              <span id="v16-wf-meta" class="text-[10px] text-[#16C784]">--</span>
+            </div>
+            <div class="overflow-x-auto max-h-56">
+              <table class="w-full text-left mono text-[10px]">
+                <thead class="text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1.5">PRINT DATE</th>
+                    <th class="py-1.5">EPS SURP</th>
+                    <th class="py-1.5 text-right">15D RUNUP</th>
+                    <th class="py-1.5 text-right">ML PRED</th>
+                    <th class="py-1.5 text-right">ACTUAL GAP</th>
+                    <th class="py-1.5 text-right">DISCIPLINED CALL</th>
+                    <th class="py-1.5 text-right">SPREAD ROI</th>
+                  </tr>
+                </thead>
+                <tbody id="v16-wf-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-6 panel p-4 space-y-2">
             <div class="flex justify-between mono text-[11px]">
-              <span class="text-[#D4AF37] uppercase">Live Upcoming Earnings Calendar (Click Any Row for T-1 Play)</span>
+              <span class="text-[#D4AF37] uppercase">Live Upcoming Earnings Calendar (Click Any Row for 15-Pillar Audit)</span>
               <span id="v16-cal-meta" class="text-[#7E8594]">--</span>
             </div>
             <div class="overflow-x-auto max-h-72">
@@ -1224,12 +1267,12 @@
           </div>
 
           <div class="lg:col-span-6 panel p-4 space-y-3 mono text-[11px]">
-            <div class="flex justify-between"><span class="text-[#D4AF37] uppercase">Exact T-1 Entry Ticket: Naked 1DTE OTM vs. IV-Crush-Protected Spread</span><span id="v16-timing" class="text-[#16C784]">T-1 3:45 PM ET</span></div>
-            <div id="v16-ticket-box" class="panel-inset p-3 space-y-2 text-[#E5E7EB]"></div>
-            <div id="v16-spread-box" class="panel-inset p-3 space-y-1 text-[#9CA3AF] border border-[#D4AF37]/30"></div>
+            <div class="flex justify-between"><span class="text-[#D4AF37] uppercase">Exact T-1 Entry Ticket: Defined-Risk Spread vs. Naked 1DTE OTM</span><span id="v16-timing" class="text-[#16C784]">T-1 3:45 PM ET</span></div>
+            <div id="v16-spread-box" class="panel-inset p-3 space-y-1 text-[#E5E7EB] border border-[#16C784]/40"></div>
+            <div id="v16-ticket-box" class="panel-inset p-3 space-y-1.5 text-[#9CA3AF]"></div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="executeEarningsOption('OTM')" class="px-3 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold text-[11px]">1-Click Paper 1DTE OTM</button>
-              <button onclick="executeEarningsOption('SPREAD')" class="px-3 py-1.5 border border-[#16C784]/60 text-[#16C784] hover:bg-[#16C784]/10 font-semibold text-[11px]">1-Click IV-Crush Spread</button>
+              <button onclick="executeEarningsOption('SPREAD')" class="px-3 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold text-[11px]">1-Click IV-Crush Spread (Recommended)</button>
+              <button onclick="executeEarningsOption('OTM')" class="px-3 py-1.5 border border-[#60A5FA]/60 text-[#60A5FA] hover:bg-[#60A5FA]/10 font-semibold text-[11px]">1-Click Naked 1DTE OTM</button>
               <label class="flex items-center gap-1.5 text-[10px] text-[#9CA3AF] ml-auto"><input id="v17-alpaca-opt" type="checkbox" /> Route to Alpaca Paper</label>
             </div>
             <div id="v17-opt-log" class="hidden panel-inset p-2.5 text-[10px] text-[#D4AF37]"></div>
@@ -1245,7 +1288,91 @@
               <button onclick="dispatchEarningsPhoneAlert()" id="v17-alert-btn" class="px-3 py-1 bg-[#D4AF37] text-[#07080A] font-semibold">Send T-1 Phone Alert</button>
             </div>
           </div>
-          <pre id="v17-alert-preview" class="panel-inset p-3 text-[10px] text-[#9CA3AF] whitespace-pre-wrap max-h-44 overflow-y-auto">Click "Send T-1 Phone Alert" to preview or push tomorrow's top 3 10/10-factor earnings play callouts to your phone.</pre>
+          <pre id="v17-alert-preview" class="panel-inset p-3 text-[10px] text-[#9CA3AF] whitespace-pre-wrap max-h-44 overflow-y-auto">Click "Send T-1 Phone Alert" to preview or push tomorrow's top 3 15-Pillar Positive-EV earnings callouts to your phone.</pre>
+        </div>
+      </section>
+
+      <!-- ==================== 18. v18.0 KALMAN STATE-SPACE, PURGED STACKING MULTI-HORIZON FAN, FORENSICS & KELLY-CVaR ==================== -->
+      <section id="panel-v18" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Renaissance / Two Sigma / AQR Multi-Horizon Meta-Alpha &amp; Forensic Accounting Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Kinematic Kalman Filter, Purged Stacking Fan (1D–63D), SEC XBRL Forensics &amp; Kelly-CVaR</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="v18-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <input id="v18-cap" type="number" value="1000000" step="100000" class="w-28 panel-inset px-2 py-1.5 mono text-white outline-none" title="Book NAV ($)" />
+            <input id="v18-kelly" type="number" value="0.35" step="0.05" class="w-16 panel-inset px-2 py-1.5 mono text-white outline-none" title="Fractional Kelly" />
+            <button onclick="loadDeskV18()" id="v18-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v18.0 Meta-Alpha Suite</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">KALMAN FILTER FAIR VALUE &amp; DRIFT</div>
+            <div id="v18-kf-main" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="v18-kf-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Velocity: -- · SNR: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PURGED OOF STACKING ENSEMBLE (5D)</div>
+            <div id="v18-stk-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="v18-stk-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">OOS Rank IC: -- · Hit: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PIOTROSKI F-SCORE &amp; ALTMAN Z</div>
+            <div id="v18-for-main" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="v18-for-meta" class="text-[10px] text-[#60A5FA] mt-0.5">ROIC-WACC EVA: -- · GP/A: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PLATFORM LIVE PROVENANCE AUDIT</div>
+            <div id="v18-aud-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="v18-aud-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">C++17 Kernel · FRED · Lake</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mono text-[11px]">
+          <div class="lg:col-span-7 panel p-4 space-y-2">
+            <div class="flex justify-between">
+              <span class="text-[#D4AF37] uppercase">Multi-Horizon Conformal Price Trajectory Fan (1D · 5D · 21D · 63D)</span>
+              <span id="v18-fan-meta" class="text-[10px] text-[#9CA3AF]">--</span>
+            </div>
+            <div id="v18-fan-chart" class="h-64 w-full"></div>
+          </div>
+
+          <div class="lg:col-span-5 panel p-4 space-y-3">
+            <div class="flex justify-between">
+              <span class="text-[#D4AF37] uppercase">SEC XBRL Forensic Accounting &amp; Stacking Breakdown</span>
+              <span id="v18-for-src" class="text-[10px] text-[#7E8594]">--</span>
+            </div>
+            <div id="v18-for-box" class="panel-inset p-3 space-y-1.5 text-[11px] text-[#E5E7EB]"></div>
+            <div id="v18-weights-box" class="panel-inset p-3 space-y-1.5 text-[10px] text-[#9CA3AF]"></div>
+          </div>
+        </div>
+
+        <div class="panel p-4 space-y-3 mono text-[11px]">
+          <div class="flex flex-wrap justify-between gap-2">
+            <span class="text-[#D4AF37] uppercase">Dynamic Fractional-Kelly &amp; 95%-CVaR Multi-Pod Regime Allocator</span>
+            <span id="v18-kelly-meta" class="text-[#16C784]">--</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left mono text-[11px]">
+              <thead class="text-[10px] text-[#7E8594] border-b border-[#1C2029]">
+                <tr>
+                  <th class="py-1.5">POD SYM</th>
+                  <th class="py-1.5">SIDE</th>
+                  <th class="py-1.5 text-right">SPOT</th>
+                  <th class="py-1.5 text-right">KELLY-CVaR WT</th>
+                  <th class="py-1.5 text-right">NOTIONAL</th>
+                  <th class="py-1.5 text-right">5D STACK ALPHA</th>
+                  <th class="py-1.5 text-right">KALMAN SNR</th>
+                  <th class="py-1.5 text-right">HURST H</th>
+                  <th class="py-1.5 text-right">F-SCORE / ALTMAN Z</th>
+                  <th class="py-1.5 text-right">5D CVaR95</th>
+                </tr>
+              </thead>
+              <tbody id="v18-kelly-body" class="divide-y divide-[#14171F]"></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </main>
@@ -1301,9 +1428,10 @@
           <div class="px-4 py-2.5 hover:bg-[#11141B] flex items-center justify-between gap-2">
             <div><strong class="mono text-white">${item.symbol}</strong> <span class="text-[#9CA3AF] ml-2">${item.name}</span></div>
             <div class="flex items-center gap-1.5 mono text-[10px]">
-              <button onclick="jumpAlpha('${item.symbol}','${item.name.replace(/'/g,'')}')" class="px-2 py-1 bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 hover:bg-[#D4AF37] hover:text-black">ALPHA + CHART</button>
+              <button onclick="jumpAlpha('${item.symbol}','${item.name.replace(/'/g,'')}')" class="px-2 py-1 bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 hover:bg-[#D4AF37] hover:text-black">ALPHA</button>
+              <button onclick="jumpEarnings('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#D4AF37] border border-[#2A303E] hover:border-[#D4AF37]">EARNINGS</button>
+              <button onclick="jumpMetaV18('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#16C784] border border-[#2A303E] hover:border-[#16C784]">META-ML</button>
               <button onclick="jumpGEX('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#60A5FA] border border-[#2A303E] hover:border-[#60A5FA]">GEX</button>
-              <button onclick="jumpScanner('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#16C784] border border-[#2A303E] hover:border-[#16C784]">PINN</button>
             </div>
           </div>`).join('');
       }, 120);
@@ -1325,10 +1453,12 @@
     }
     function jumpGEX(sym) { closeCmdPalette(); switchTab('gex'); document.getElementById('gex-sym').value = sym; loadGEX(); }
     function jumpScanner(sym) { closeCmdPalette(); switchTab('scanner'); document.getElementById('scan-sym').value = sym; runLiveScanner(); }
+    function jumpEarnings(sym) { closeCmdPalette(); document.getElementById('v16-sym').value = sym; window._v16Loaded = true; switchTab('v16'); loadDeskV16(); }
+    function jumpMetaV18(sym) { closeCmdPalette(); document.getElementById('v18-sym').value = sym; window._v18Loaded = true; switchTab('v18'); loadDeskV18(); }
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16'].forEach(t => {
+      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16','v18'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -1349,6 +1479,7 @@
       if (name === 'v12' && !window._v12Loaded) { window._v12Loaded = true; loadDeskV12(); }
       if (name === 'v15' && !window._v15Loaded) { window._v15Loaded = true; loadDeskV15(); }
       if (name === 'v16' && !window._v16Loaded) { window._v16Loaded = true; loadDeskV16(); }
+      if (name === 'v18' && !window._v18Loaded) { window._v18Loaded = true; loadDeskV18(); }
     }
 
     function actionStyle(a) {
@@ -2539,7 +2670,7 @@
       loadDeskV15();
     }
 
-    // ── 17. v16/v17 T-1 EARNINGS PRICE PREDICTOR, 1DTE OTM, OPTIONS OMS & ALERTS ─
+    // ── 17. v18.0 15-PILLAR T-1 EARNINGS INTELLIGENCE, GUIDANCE ML & WALK-FORWARD BACKTEST ─
     let _lastEarningsPred = null;
     async function loadDeskV16() {
       const btn = document.getElementById('v16-btn');
@@ -2547,16 +2678,21 @@
       const cap = parseFloat(document.getElementById('v16-cap').value) || 100000;
       const risk = parseFloat(document.getElementById('v16-risk').value) || 1.0;
       document.getElementById('v16-sym').value = sym;
-      btn.textContent = 'Predicting...'; btn.disabled = true;
+      btn.textContent = 'Running 15-Pillar ML...'; btn.disabled = true;
 
       const tasks = [
-        fetch(`/api/v16/earnings/predict/${sym}?capital=${cap}&risk_pct=${risk}`).then(r => r.json()).then(p => {
+        fetch(`/api/v18/earnings/intel/${sym}?capital=${cap}&risk_pct=${risk}`).then(r => r.json()).then(p => {
           _lastEarningsPred = p;
+          const isSkip = (p.play_callout || '').startsWith('SKIP');
+          const boxEl = document.getElementById('v16-callout-box');
+          boxEl.className = `panel p-4 border-l-4 ${isSkip ? 'border-[#EA3943]' : 'border-[#D4AF37]'} flex flex-wrap items-center justify-between gap-3`;
           document.getElementById('v16-callout-play').textContent = p.play_callout;
           document.getElementById('v16-callout-reason').textContent = p.play_reason;
-          document.getElementById('v16-callout-ratio').textContent = `Straddle ±${p.implied_straddle_move_pct}% vs Hist ±${p.hist_realized_gap_pct}% (${p.iv_crush_ratio}x)`;
+          const ts = p.event_term_structure || {};
+          document.getElementById('v16-callout-ratio').textContent = `Straddle ±${p.implied_straddle_move_pct}% vs Hist ±${p.hist_realized_gap_pct}% (${p.iv_crush_ratio}x) · 25d Skew ${ts.put_call_25d_skew_pct>=0?'+':''}${ts.put_call_25d_skew_pct ?? 0}%`;
 
-          document.getElementById('v16-10factors').innerHTML = (p.ten_factor_scorecard || []).map(f => `
+          const pillars = p.fifteen_pillar_scorecard || p.ten_factor_scorecard || [];
+          document.getElementById('v16-10factors').innerHTML = pillars.map(f => `
             <div class="panel-inset px-2.5 py-2 border ${f.score>0?'border-[#16C784]/40':(f.score<0?'border-[#EA3943]/40':'border-[#2A303E]')}">
               <div class="flex justify-between font-semibold">
                 <span class="text-white truncate">${f.factor}</span>
@@ -2569,28 +2705,65 @@
           const pxEl = document.getElementById('v16-pred-px');
           pxEl.className = `text-base font-semibold mt-1 ${dirCol}`;
           pxEl.textContent = `$${p.spot} → $${p.predicted_post_earnings_price} (${p.predicted_move_pct>=0?'+':''}${p.predicted_move_pct}%)`;
-          document.getElementById('v16-pred-meta').textContent = `${p.direction.replaceAll('_',' ')} · Prob ${p.calibrated_dir_prob_pct}% · Bull $${p.bull_case_price} / Bear $${p.bear_case_price}`;
+          const qd = p.quantile_move_distribution_pct || {};
+          document.getElementById('v16-pred-meta').textContent = `Prob ${p.calibrated_dir_prob_pct}% · Q10 ${qd.q10 ?? '--'}% / Q90 ${qd.q90>=0?'+':''}${qd.q90 ?? '--'}%`;
+
+          const gp = p.guidance_projection || {};
+          const gCol = (gp.guidance_raise_prob_pct || 50) >= 60 ? 'text-[#16C784]' : ((gp.guidance_raise_prob_pct || 50) < 42 ? 'text-[#EA3943]' : 'text-[#D4AF37]');
+          const gEl = document.getElementById('v16-guid-main');
+          gEl.className = `text-base font-semibold mt-1 ${gCol}`;
+          gEl.textContent = (gp.projected_guidance_call || 'IN_LINE').replaceAll('_', ' ');
+          document.getElementById('v16-guid-meta').textContent = `Raise Prob ${gp.guidance_raise_prob_pct}% · Proj Next-Q Rev ${gp.projected_next_q_rev_yoy_pct>=0?'+':''}${gp.projected_next_q_rev_yoy_pct}% YoY`;
+
+          const pi = p.priced_in_detector || {};
+          const pCol = (pi.priced_in_score_100 || 50) >= 72 ? 'text-[#EA3943]' : ((pi.priced_in_score_100 || 50) <= 35 ? 'text-[#16C784]' : 'text-[#D4AF37]');
+          const pEl = document.getElementById('v16-priced-main');
+          pEl.className = `text-base font-semibold mt-1 ${pCol}`;
+          pEl.textContent = `${pi.priced_in_score_100}/100 · ${(pi.verdict || '').replaceAll('_', ' ')}`;
+          document.getElementById('v16-priced-meta').textContent = `15d ${pi.pre_runup_15d_pct>=0?'+':''}${pi.pre_runup_15d_pct}% · Fwd P/E ${pi.forward_pe}x · Beat-Drop ${pi.hist_beat_and_drop_rate_pct}%`;
 
           const o = p.trade_1dte_otm;
-          document.getElementById('v16-otm-main').textContent = `${sym} 1DTE $${o.strike} ${o.option_type} (${o.recommended_contracts} ctr)`;
-          document.getElementById('v16-otm-meta').textContent = `Entry $${o.entry_premium} · Δ ${o.delta} · BE $${o.breakeven_price} (±${o.breakeven_move_pct}%)`;
-
-          document.getElementById('v16-crush-main').textContent = `PT1 $${o.pt1_post_crush_value} (${o.pt1_roi_pct>=0?'+':''}${o.pt1_roi_pct}%) · PT2 $${o.pt2_stretch_value}`;
+          const sp = p.iv_crush_protected_spread;
+          document.getElementById('v16-crush-main').textContent = `Spread EV ${sp.expected_value_roi_pct>=0?'+':''}${sp.expected_value_roi_pct}% · Naked EV ${o.expected_value_roi_pct>=0?'+':''}${o.expected_value_roi_pct}%`;
           document.getElementById('v16-crush-meta').textContent = `IV Crush: ${p.event_iv_pct}% → ${p.post_crush_iv_pct}% (-${p.iv_crush_drop_pct}%)`;
 
-          const fb = p.factor_breakdown;
-          document.getElementById('v16-ticket-box').innerHTML = `
-            <div class="text-[#D4AF37] font-semibold">NAKED 1DTE OTM TICKET · MAX RISK $${Number(o.total_risk_usd).toLocaleString()}</div>
-            <div><b>Timing:</b> ${p.entry_timing_rule}</div>
-            <div><b>Stop-Loss:</b> ${o.stop_loss_rule}</div>
-            <div class="text-[#9CA3AF]"><b>4-Factor Score (${p.conviction_score}):</b> EPS SUE ${fb.eps_sue_score} (${fb.beat_streak_4q}/4 beats, avg ${fb.avg_eps_surprise_pct}%) · 15d Accum ${fb.pre_earnings_accum_score} · LM NLP ${fb.loughran_mcdonald_score} · UOA ${fb.uoa_options_flow_score}</div>
+          const sc = p.supply_chain_and_demand || {};
+          const pr = sc.peer_readthrough || {};
+          document.getElementById('v16-sc-src').textContent = sc.xbrl_source || 'SEC_XBRL';
+          document.getElementById('v16-sc-box').innerHTML = `
+            <div class="text-[#D4AF37] font-semibold">${(sc.supply_chain_status || '').replaceAll('_', ' ')} · ${(sc.demand_regime || '').replaceAll('_', ' ')}</div>
+            <div>Sales-vs-Inventory Lean Spread: <b>${sc.inv_sales_lean_spread_pct !== null && sc.inv_sales_lean_spread_pct !== undefined ? (sc.inv_sales_lean_spread_pct>=0?'+':'') + sc.inv_sales_lean_spread_pct + '%' : 'N/A (Service/Software)'}</b> · Backlog Spread: <b>${sc.backlog_book_to_bill_spread_pct !== null && sc.backlog_book_to_bill_spread_pct !== undefined ? (sc.backlog_book_to_bill_spread_pct>=0?'+':'') + sc.backlog_book_to_bill_spread_pct + '%' : 'Steady'}</b></div>
+            <div>Gross Margin: <b>${sc.gross_margin_pct}%</b> (YoY Δ <b>${sc.gross_margin_delta_bps>=0?'+':''}${sc.gross_margin_delta_bps} bps</b>) · Sloan Accrual: <b>${sc.sloan_accrual_ratio}</b></div>
+          `;
+          const peerList = (pr.peer_details || []).map(x => `${x.symbol} (${x.ret_20d_pct>=0?'+':''}${x.ret_20d_pct}%, EPS ${x.last_eps_surprise_pct>=0?'+':''}${x.last_eps_surprise_pct}%)`).join(' · ');
+          document.getElementById('v16-peer-box').innerHTML = `
+            <div class="text-white font-semibold">Supply-Chain Peer Read: ${(pr.readthrough_signal || '').replaceAll('_', ' ')} (Peer Beat Rate ${pr.peer_beat_rate_pct}%)</div>
+            <div>${peerList || 'Peers balanced'}</div>
           `;
 
-          const sp = p.iv_crush_protected_spread;
+          const wf = p.walkforward_earnings_backtest || {};
+          document.getElementById('v16-wf-meta').textContent = `${wf.n_quarters_evaluated}Q OOS Hit ${wf.oos_directional_hit_rate_pct}% · Traded Win ${wf.traded_spread_win_rate_pct}% (${wf.n_plays_triggered} Play / ${wf.n_plays_skipped_discipline} Skip) · PF ${wf.profit_factor}x`;
+          document.getElementById('v16-wf-body').innerHTML = (wf.historical_ledger || []).map(r => `
+            <tr>
+              <td class="py-1 text-white">${r.report_date} <span class="text-[#7E8594]">${r.timing}</span></td>
+              <td class="py-1 ${r.eps_surprise_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${r.eps_surprise_pct>=0?'+':''}${r.eps_surprise_pct}%</td>
+              <td class="py-1 text-right ${r.pre_runup_15d_pct>=8?'text-[#D4AF37]':'text-[#9CA3AF]'}">${r.pre_runup_15d_pct>=0?'+':''}${r.pre_runup_15d_pct}%</td>
+              <td class="py-1 text-right ${r.ml_pred_move_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${r.ml_pred_move_pct>=0?'+':''}${r.ml_pred_move_pct}%</td>
+              <td class="py-1 text-right font-semibold ${r.actual_gap_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${r.actual_gap_pct>=0?'+':''}${r.actual_gap_pct}%</td>
+              <td class="py-1 text-right ${r.strategy_call.startsWith('SKIP')?'text-[#7E8594]':'text-[#D4AF37]'}">${r.strategy_call}</td>
+              <td class="py-1 text-right font-semibold ${r.simulated_spread_roi_pct>0?'text-[#16C784]':(r.simulated_spread_roi_pct<0?'text-[#EA3943]':'text-[#7E8594]')}">${r.simulated_spread_roi_pct>0?'+':''}${r.simulated_spread_roi_pct}%</td>
+            </tr>`).join('');
+
           document.getElementById('v16-spread-box').innerHTML = `
-            <div class="text-[#16C784] font-semibold">IV-CRUSH-PROTECTED ALTERNATIVE: ${sp.structure}</div>
-            <div>Net Debit: <b>$${sp.net_debit}</b> · Max Profit: <b>$${sp.max_profit}</b> · R:R <b>${sp.reward_risk_ratio}x</b> · Breakeven: <b>$${sp.breakeven_price}</b></div>
+            <div class="text-[#16C784] font-semibold">PRIMARY DEFINED-RISK WORKHORSE: ${sp.structure} (${sp.recommended_contracts ?? o.recommended_contracts} ctr)</div>
+            <div>Net Debit: <b>$${sp.net_debit}</b> · Max Profit: <b>$${sp.max_profit}</b> · R:R <b>${sp.reward_risk_ratio}x</b> · Breakeven: <b>$${sp.breakeven_price} (±${sp.breakeven_move_pct}%)</b></div>
             <div class="text-[10px] text-[#D4AF37]">${sp.iv_crush_offset_note}</div>
+          `;
+
+          document.getElementById('v16-ticket-box').innerHTML = `
+            <div class="text-[#60A5FA] font-semibold">NAKED 1DTE OTM CONVEXITY LEG: ${sym} $${o.strike} ${o.option_type} @ $${o.entry_premium} (Δ ${o.delta})</div>
+            <div>Breakeven: <b>$${o.breakeven_price} (±${o.breakeven_move_pct}%)</b> · PT1: <b>$${o.pt1_post_crush_value} (${o.pt1_roi_pct>=0?'+':''}${o.pt1_roi_pct}%)</b> · Post-Crush EV: <b>${o.expected_value_roi_pct>=0?'+':''}${o.expected_value_roi_pct}%</b></div>
+            <div class="text-[10px]"><b>Timing:</b> ${p.entry_timing_rule}</div>
           `;
         }).catch(() => {}),
 
@@ -2610,14 +2783,13 @@
           fetch('/api/v16/lake/realized-ic').then(r => r.json()),
           fetch('/api/v16/scheduler/status').then(r => r.json())
         ]).then(([ic, st]) => {
-          document.getElementById('v16-ic-main').textContent = `Live IC ${ic.realized_ic} · Hit ${ic.realized_hit_rate_pct}% (${ic.n_graded})`;
-          document.getElementById('v16-ic-meta').textContent = `${st.persistence_backend} · Cycles: ${st.total_runs}`;
+          document.getElementById('v16-ic-main').textContent = `Live IC ${ic.realized_ic} · Hit ${ic.realized_hit_rate_pct}% (${ic.n_graded}) · ${st.persistence_backend}`;
           document.getElementById('v16-sched-log').textContent = `[${st.persistence_backend}] ${st.last_summary}`;
         }).catch(() => {})
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Predict Earnings & 1DTE'; btn.disabled = false;
+      btn.textContent = 'Run 15-Pillar Earnings ML'; btn.disabled = false;
     }
 
     async function runSchedulerNow() {
@@ -2638,10 +2810,14 @@
       const log = document.getElementById('v17-opt-log');
       log.classList.remove('hidden');
       if (!_lastEarningsPred) {
-        log.textContent = 'Click "Predict Earnings & 1DTE" first to structure a trade.';
+        log.textContent = 'Click "Run 15-Pillar Earnings ML" first to structure a trade.';
         return;
       }
       const p = _lastEarningsPred;
+      if (p.recommended_structure === 'NONE_SKIP') {
+        log.textContent = `[DISCIPLINED VETO] Engine called "${p.play_callout}" — order blocked to protect capital.`;
+        return;
+      }
       const o = p.trade_1dte_otm;
       const sp = p.iv_crush_protected_spread;
       const routeAlp = document.getElementById('v17-alpaca-opt').checked;
@@ -2649,7 +2825,7 @@
         underlying: p.symbol,
         option_type: o.option_type,
         strike: o.strike,
-        contracts: o.recommended_contracts,
+        contracts: mode === 'SPREAD' ? (sp.recommended_contracts || o.recommended_contracts) : o.recommended_contracts,
         limit_price: mode === 'SPREAD' ? sp.net_debit : o.entry_premium,
         structure: mode === 'SPREAD' ? sp.structure : '1DTE_OTM_SINGLE',
         side: 'BUY',
@@ -2674,6 +2850,104 @@
         const d = await res.json();
         document.getElementById('v17-alert-preview').textContent = `[${d.status}]\n\n${d.briefing_text}`;
       } finally { btn.textContent = 'Send T-1 Phone Alert'; btn.disabled = false; }
+    }
+
+    // ── 18. v18.0 KALMAN STATE-SPACE, PURGED STACKING FAN, FORENSICS & KELLY-CVaR ─
+    async function loadDeskV18() {
+      const btn = document.getElementById('v18-btn');
+      const sym = (document.getElementById('v18-sym').value || 'NVDA').trim().toUpperCase();
+      const cap = parseFloat(document.getElementById('v18-cap').value) || 1000000;
+      const kelly = parseFloat(document.getElementById('v18-kelly').value) || 0.35;
+      document.getElementById('v18-sym').value = sym;
+      btn.textContent = 'Running v18.0...'; btn.disabled = true;
+
+      const tasks = [
+        fetch(`/api/v18/meta-alpha/forecast/${sym}`).then(r => r.json()).then(d => {
+          const kf = d.kalman_state;
+          const rp = d.regime_physics;
+          const st = d.stacking_ensemble;
+          document.getElementById('v18-kf-main').textContent = `Spot $${d.spot} · KF Fair $${kf.filtered_fair_price}`;
+          document.getElementById('v18-kf-meta').textContent = `Drift ${kf.daily_velocity_bps>=0?'+':''}${kf.daily_velocity_bps} bp/d · SNR ${kf.velocity_snr} · H=${rp.hurst_exponent}`;
+
+          const stEl = document.getElementById('v18-stk-main');
+          stEl.className = `text-base font-semibold mt-1 ${st.predicted_5d_return_pct>=0?'text-[#16C784]':'text-[#EA3943]'}`;
+          stEl.textContent = `5D Pred: ${st.predicted_5d_return_pct>=0?'+':''}${st.predicted_5d_return_pct}%`;
+          document.getElementById('v18-stk-meta').textContent = `Purged OOS Rank IC ${st.oos_purged_rank_ic} · Hit ${st.oos_hit_rate_pct}%`;
+
+          document.getElementById('v18-fan-meta').textContent = `${rp.hurst_regime.replaceAll('_',' ')} · Parkinson Vol ${rp.parkinson_range_vol_ann_pct}%`;
+          const xs = ['NOW', ...(d.multi_horizon_fan || []).map(h => `${h.days}D`)];
+          const q90 = [d.spot, ...(d.multi_horizon_fan || []).map(h => h.q90_price)];
+          const q75 = [d.spot, ...(d.multi_horizon_fan || []).map(h => h.q75_price)];
+          const q50 = [d.spot, ...(d.multi_horizon_fan || []).map(h => h.q50_median_price)];
+          const q25 = [d.spot, ...(d.multi_horizon_fan || []).map(h => h.q25_price)];
+          const q10 = [d.spot, ...(d.multi_horizon_fan || []).map(h => h.q10_price)];
+
+          Plotly.newPlot('v18-fan-chart', [
+            { x: xs, y: q90, name: 'Q90 Bull', type: 'scatter', mode: 'lines', line: { color: 'rgba(22,199,132,0.35)', dash: 'dot' } },
+            { x: xs, y: q10, name: 'Q10 Bear', type: 'scatter', mode: 'lines', fill: 'tonexty', fillcolor: 'rgba(212,175,55,0.08)', line: { color: 'rgba(234,57,67,0.35)', dash: 'dot' } },
+            { x: xs, y: q75, name: 'Q75', type: 'scatter', mode: 'lines', line: { color: 'rgba(22,199,132,0.65)', width: 1.5 } },
+            { x: xs, y: q25, name: 'Q25', type: 'scatter', mode: 'lines', fill: 'tonexty', fillcolor: 'rgba(212,175,55,0.16)', line: { color: 'rgba(234,57,67,0.65)', width: 1.5 } },
+            { x: xs, y: q50, name: 'Q50 Stacking Median', type: 'scatter', mode: 'lines+markers', line: { color: '#D4AF37', width: 3 } }
+          ], {
+            paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+            font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+            margin:{t:10,b:30,l:48,r:12}, legend:{orientation:'h',y:1.16},
+            xaxis:{gridcolor:'#1C2029',title:'Forecast Horizon'}, yaxis:{gridcolor:'#1C2029',title:'Price ($)'}
+          }, {displayModeBar:false,responsive:true});
+
+          const w = st.weights || {};
+          const bp = st.base_predictions_5d_pct || {};
+          document.getElementById('v18-weights-box').innerHTML = `
+            <div class="text-[#D4AF37] font-semibold">PURGED OOF STACKING META-BLENDER WEIGHTS</div>
+            <div>Ridge L2: <b>${Math.round((w.ridge_l2||0)*100)}%</b> (${bp.ridge_l2>=0?'+':''}${bp.ridge_l2}%) · Random Forest: <b>${Math.round((w.random_forest||0)*100)}%</b> (${bp.random_forest>=0?'+':''}${bp.random_forest}%) · GBDT: <b>${Math.round((w.gradient_boosting||0)*100)}%</b> (${bp.gradient_boosting>=0?'+':''}${bp.gradient_boosting}%)</div>
+            <div>63D Quarter Target: <b>$${q50[q50.length-1]}</b> (80% Conformal Band: $${q10[q10.length-1]} – $${q90[q90.length-1]})</div>
+          `;
+        }).catch(() => {}),
+
+        fetch(`/api/v18/forensic/quality/${sym}`).then(r => r.json()).then(f => {
+          const fCol = f.piotroski_f_score_9 >= 7 ? 'text-[#16C784]' : (f.piotroski_f_score_9 <= 3 ? 'text-[#EA3943]' : 'text-[#D4AF37]');
+          const fEl = document.getElementById('v18-for-main');
+          fEl.className = `text-base font-semibold mt-1 ${fCol}`;
+          fEl.textContent = `F-Score ${f.piotroski_f_score_9}/9 · Altman Z ${f.altman_z_score}`;
+          document.getElementById('v18-for-meta').textContent = `EVA Spread ${f.eva_roic_wacc_spread_pct>=0?'+':''}${f.eva_roic_wacc_spread_pct}% · GP/A ${f.novy_marx_gross_prof_gpa_pct}%`;
+          document.getElementById('v18-for-src').textContent = f.source;
+
+          const flags = (f.forensic_red_flags || []).length
+            ? f.forensic_red_flags.map(r => `<div class="text-[#EA3943]">⚠ ${r}</div>`).join('')
+            : '<div class="text-[#16C784]">✓ Zero accounting manipulation or balance-sheet distress flags detected.</div>';
+
+          document.getElementById('v18-for-box').innerHTML = `
+            <div class="text-white font-semibold">${f.forensic_verdict.replaceAll('_',' ')} (${f.altman_zone.replaceAll('_',' ')})</div>
+            <div>ROIC: <b>${f.roic_ttm_pct}%</b> vs WACC: <b>${f.estimated_wacc_pct}%</b> · Sloan Accrual Ratio: <b>${f.sloan_accrual_ratio}</b></div>
+            ${flags}
+          `;
+        }).catch(() => {}),
+
+        fetch(`/api/v18/portfolio/kelly-cvar?capital=${cap}&kelly_fraction=${kelly}`).then(r => r.json()).then(k => {
+          document.getElementById('v18-kelly-meta').textContent = `Regime ${k.spy_hmm_regime} (${k.regime_throttle_multiplier}x) · Gross ${k.gross_exposure_pct}% · Net ${k.net_exposure_pct>=0?'+':''}${k.net_exposure_pct}% · Proj 5D ${k.projected_book_5d_return_pct>=0?'+':''}${k.projected_book_5d_return_pct}%`;
+          document.getElementById('v18-kelly-body').innerHTML = (k.allocations || []).map(a => `
+            <tr class="hover:bg-[#11141B] cursor-pointer" onclick="document.getElementById('v18-sym').value='${a.symbol}';loadDeskV18();">
+              <td class="py-1.5 font-semibold text-white">${a.symbol}</td>
+              <td class="py-1.5 font-semibold ${a.side==='LONG'?'text-[#16C784]':(a.side==='SHORT'?'text-[#EA3943]':'text-[#7E8594]')}">${a.side}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">$${a.spot}</td>
+              <td class="py-1.5 text-right font-semibold ${a.weight_pct>=0?'text-[#D4AF37]':'text-[#EA3943]'}">${a.weight_pct>=0?'+':''}${a.weight_pct}%</td>
+              <td class="py-1.5 text-right text-white">$${Number(a.notional_usd).toLocaleString()} (${a.target_shares} sh)</td>
+              <td class="py-1.5 text-right ${a.stacking_5d_alpha_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${a.stacking_5d_alpha_pct>=0?'+':''}${a.stacking_5d_alpha_pct}%</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${a.kalman_snr}</td>
+              <td class="py-1.5 text-right text-[#60A5FA]">${a.hurst}</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">${a.piotroski_f}/9 · Z=${a.altman_z}</td>
+              <td class="py-1.5 text-right text-[#EA3943]">-${a.pod_5d_cvar95_pct}%</td>
+            </tr>`).join('');
+        }).catch(() => {}),
+
+        fetch('/api/v18/system/audit').then(r => r.json()).then(a => {
+          document.getElementById('v18-aud-main').textContent = `${a.providers_configured}/${a.providers_total} Live APIs · ${a.total_execution_desks} Desks`;
+          document.getElementById('v18-aud-meta').textContent = `C++17 ${a.cpp17_kernel_online?'ONLINE':'ERR'} · ${a.fred_macro_source} (${a.fred_live_series}/6) · ${a.signal_lake_backend}`;
+        }).catch(() => {})
+      ];
+
+      await Promise.allSettled(tasks);
+      btn.textContent = 'Run v18.0 Meta-Alpha Suite'; btn.disabled = false;
     }
 
     loadMacroBoot();

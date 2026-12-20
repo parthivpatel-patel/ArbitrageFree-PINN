@@ -111,7 +111,7 @@ def analyze_sec_altdata_and_uoa(symbol: str = "NVDA", prefer_live: bool = True) 
     iv_list = []
     if prefer_live:
         try:
-            chain = INSTITUTIONAL_FEEDS.get_alpaca_options_chain(sym, spot)
+            chain = INSTITUTIONAL_FEEDS.get_alpaca_options_chain(sym, spot, include_puts=True)
             contracts = chain.get("contracts", []) if isinstance(chain, dict) else []
             if contracts:
                 uoa_source = "LIVE_ALPACA_UOA"

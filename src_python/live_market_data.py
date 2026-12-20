@@ -101,12 +101,14 @@ class LiveMarketDataHub:
             # 1. Try yfinance
             if yf is not None:
                 try:
-                    hist = yf.Ticker(symbol).history(period="1y", interval="1d", auto_adjust=True)
+                    period_str = "5y" if n_days > 260 else "1y"
+                    hist = yf.Ticker(symbol).history(period=period_str, interval="1d", auto_adjust=True)
                     if hist is not None and len(hist) >= 60:
                         hist = hist.dropna()
                         return self._set_cached(cache_key, {
                             "symbol": symbol,
                             "dates": [d.strftime("%Y-%m-%d") for d in hist.index[-n_days:]],
+                            "open": hist["Open"].to_numpy(dtype=float)[-n_days:],
                             "close": hist["Close"].to_numpy(dtype=float)[-n_days:],
                             "high": hist["High"].to_numpy(dtype=float)[-n_days:],
                             "low": hist["Low"].to_numpy(dtype=float)[-n_days:],
@@ -118,19 +120,21 @@ class LiveMarketDataHub:
 
             # 2. Try Yahoo Finance v8 REST directly
             try:
-                url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=1y&interval=1d"
+                rng_str = "5y" if n_days > 260 else "1y"
+                url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range={rng_str}&interval=1d"
                 req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
                 with urllib.request.urlopen(req, timeout=3.0) as resp:
                     payload = json.loads(resp.read().decode("utf-8"))
                 result = payload["chart"]["result"][0]
                 ts = result["timestamp"]
                 quote = result["indicators"]["quote"][0]
+                opens_q = quote.get("open") or quote["close"]
                 rows = [
                     (
                         datetime.fromtimestamp(t, tz=timezone.utc).strftime("%Y-%m-%d"),
-                        c, h, l, v or 0.0
+                        o if o is not None else c, c, h, l, v or 0.0
                     )
-                    for t, c, h, l, v in zip(ts, quote["close"], quote["high"], quote["low"], quote["volume"])
+                    for t, o, c, h, l, v in zip(ts, opens_q, quote["close"], quote["high"], quote["low"], quote["volume"])
                     if c is not None and h is not None and l is not None
                 ]
                 if len(rows) >= 60:
@@ -138,10 +142,11 @@ class LiveMarketDataHub:
                     return self._set_cached(cache_key, {
                         "symbol": symbol,
                         "dates": [r[0] for r in rows],
-                        "close": np.array([r[1] for r in rows], dtype=float),
-                        "high": np.array([r[2] for r in rows], dtype=float),
-                        "low": np.array([r[3] for r in rows], dtype=float),
-                        "volume": np.array([r[4] for r in rows], dtype=float),
+                        "open": np.array([r[1] for r in rows], dtype=float),
+                        "close": np.array([r[2] for r in rows], dtype=float),
+                        "high": np.array([r[3] for r in rows], dtype=float),
+                        "low": np.array([r[4] for r in rows], dtype=float),
+                        "volume": np.array([r[5] for r in rows], dtype=float),
                         "source": "LIVE_YAHOO_REST",
                     })
             except Exception:
@@ -159,6 +164,7 @@ class LiveMarketDataHub:
                     return self._set_cached(cache_key, {
                         "symbol": symbol,
                         "dates": [r["Date"] for r in rows],
+                        "open": np.array([float(r.get("Open") or r["Close"]) for r in rows], dtype=float),
                         "close": np.array([float(r["Close"]) for r in rows], dtype=float),
                         "high": np.array([float(r["High"]) for r in rows], dtype=float),
                         "low": np.array([float(r["Low"]) for r in rows], dtype=float),
@@ -188,6 +194,7 @@ class LiveMarketDataHub:
         rho = -0.62
         mu = spec["drift"]
 
+        opens = np.zeros(n_days)
         closes = np.zeros(n_days)
         highs = np.zeros(n_days)
         lows = np.zeros(n_days)
@@ -201,13 +208,16 @@ class LiveMarketDataHub:
             sigma = math.sqrt(v)
 
             regime_drift = mu + 0.14 * math.sin(2.0 * math.pi * (i + sym_hash % 30) / 90.0)
+            gap_ret = 0.35 * sigma * math.sqrt(dt) * rng.standard_normal()
             ret = (regime_drift - 0.5 * v) * dt + sigma * math.sqrt(dt) * z1
+            S_open = S * math.exp(gap_ret)
             S_next = S * math.exp(ret)
 
             intraday_range = S_next * sigma * math.sqrt(dt) * rng.uniform(0.7, 1.45)
+            opens[i] = S_open
             closes[i] = S_next
-            highs[i] = max(S, S_next) + 0.45 * intraday_range
-            lows[i] = max(0.01, min(S, S_next) - 0.45 * intraday_range)
+            highs[i] = max(S, S_open, S_next) + 0.45 * intraday_range
+            lows[i] = max(0.01, min(S, S_open, S_next) - 0.45 * intraday_range)
             volumes[i] = base_vol_shares * rng.uniform(0.75, 1.35) * (1.0 + 1.8 * abs(ret) / (sigma * math.sqrt(dt) + 1e-6))
             S = S_next
 
@@ -215,6 +225,7 @@ class LiveMarketDataHub:
         return {
             "symbol": spec["symbol"],
             "dates": dates,
+            "open": opens,
             "close": closes,
             "high": highs,
             "low": lows,

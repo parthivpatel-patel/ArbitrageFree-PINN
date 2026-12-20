@@ -40,6 +40,7 @@ from src_python.earnings_1dte_engine_v16 import (
     get_upcoming_earnings_calendar,
     predict_post_earnings_and_1dte_otm,
 )
+from src_python.earnings_intel_v18 import scan_t1_earnings_universe_v18
 from src_python.econophysics_and_control import (
     compute_almgren_chriss_schedule,
     compute_breeden_litzenberger_tail_pdf,
@@ -58,6 +59,12 @@ from src_python.institutional_ml_v8 import (
     compute_cross_sectional_7factor_neutralizer,
     compute_triple_barrier_meta_labeling,
     run_cpcv_dsr_pbo,
+)
+from src_python.institutional_peak_v18 import (
+    audit_platform_live_provenance,
+    compute_dynamic_kelly_cvar_allocator,
+    compute_forensic_accounting_and_quality,
+    compute_kalman_stacking_forecast,
 )
 from src_python.lake_shadow_macro_v14 import (
     SIGNAL_LAKE_V14,
@@ -125,13 +132,13 @@ async def _app_lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v17.0 — Institutional Quant Terminal API",
-    version="17.0.0",
+    title="ArbitrageFree-PINN v18.0 — Institutional Quant Terminal API",
+    version="18.0.0",
     lifespan=_app_lifespan,
     description=(
-        "Full-stack institutional quant platform: Live Free-API Market Data, C++17 European/American/Heston/SABR/rBergomi "
-        "Engine, Fourier-Feature PINN & Dupire Local Vol Scanner, Meta-Labeling + CPCV/DSR/PBO + 7-Factor Neutralizer, "
-        "RMT + 3-State HMM + Conformal SL/PT + Deep Hedging, 10-Factor T-1 Earnings Engine, 1-Click Paper Options OMS & Alerts."
+        "Full-stack institutional quant platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
+        "Engine, Fourier-Feature PINN & Dupire Vol Arb, v18.0 15-Pillar Earnings Guidance/Supply-Chain/Priced-In Walk-Forward ML, "
+        "Purged Out-of-Fold Stacking + Kalman Multi-Horizon Fan, SEC XBRL Piotroski/Altman Forensics, Dynamic Kelly-CVaR & Options OMS."
     ),
 )
 
@@ -252,15 +259,15 @@ class KillSwitchRequest(BaseModel):
 def serve_frontend():
     if FRONTEND_PATH.exists():
         return FileResponse(str(FRONTEND_PATH))
-    return {"status": "ok", "message": "ArbitrageFree-PINN v3.0 API running."}
+    return {"status": "ok", "message": "ArbitrageFree-PINN v18.0 API running."}
 
 
 @app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",
-        "version": "3.0.0",
-        "cpp_engine": "quant_math v3.0 (C++17 European/American PDE/Heston/SABR/Multi-Core)",
+        "version": "18.0.0",
+        "cpp_engine": "quant_math v18.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates)",
         "torch_version": torch.__version__,
     }
 
@@ -1037,6 +1044,63 @@ def post_v17_earnings_alert(req: EarningsAlertRequest):
         webhook_url=req.webhook_url,
         prefer_live=req.prefer_live,
         top_n=req.top_n,
+    )
+
+
+@app.get("/api/v18/earnings/intel/{symbol}")
+def get_v18_earnings_intel(symbol: str, capital: float = 100_000.0, risk_pct: float = 1.0, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v16_epred:{sym}:{round(capital,0)}:{round(risk_pct,2)}:{prefer_live}",
+        180.0,
+        lambda: predict_post_earnings_and_1dte_otm(symbol=sym, capital=capital, risk_pct=risk_pct, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v18/earnings/scan")
+def get_v18_earnings_scan(capital: float = 100_000.0, risk_pct: float = 1.0, prefer_live: bool = True):
+    return _ttl_cached(
+        f"v18_escan:{round(capital,0)}:{round(risk_pct,2)}:{prefer_live}",
+        240.0,
+        lambda: scan_t1_earnings_universe_v18(capital=capital, risk_pct=risk_pct, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v18/meta-alpha/forecast/{symbol}")
+def get_v18_meta_alpha_forecast(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v18_kalman_stack:{sym}:{prefer_live}",
+        240.0,
+        lambda: compute_kalman_stacking_forecast(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v18/forensic/quality/{symbol}")
+def get_v18_forensic_quality(symbol: str, prefer_live: bool = True):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v18_forensic:{sym}:{prefer_live}",
+        300.0,
+        lambda: compute_forensic_accounting_and_quality(symbol=sym, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v18/portfolio/kelly-cvar")
+def get_v18_kelly_cvar_allocator(capital: float = 1_000_000.0, kelly_fraction: float = 0.35, prefer_live: bool = True):
+    return _ttl_cached(
+        f"v18_kelly:{round(capital,0)}:{round(kelly_fraction,2)}:{prefer_live}",
+        300.0,
+        lambda: compute_dynamic_kelly_cvar_allocator(capital=capital, kelly_fraction=kelly_fraction, prefer_live=prefer_live),
+    )
+
+
+@app.get("/api/v18/system/audit")
+def get_v18_system_audit(prefer_live: bool = True):
+    return _ttl_cached(
+        f"v18_audit:{prefer_live}",
+        120.0,
+        lambda: audit_platform_live_provenance(prefer_live=prefer_live),
     )
 
 

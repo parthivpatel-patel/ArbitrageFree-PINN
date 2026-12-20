@@ -464,11 +464,93 @@ def test_v17_options_oms_and_t1_earnings_alert(tmp_path):
     assert "T-1 Earnings Play Callout" in alert["briefing_text"]
 
 
+def test_v18_earnings_15pillar_guidance_supply_chain_and_priced_in():
+    from src_python.earnings_intel_v18 import (
+        predict_post_earnings_and_1dte_otm,
+        scan_t1_earnings_universe_v18,
+    )
+
+    p = predict_post_earnings_and_1dte_otm("NVDA", capital=100_000.0, risk_pct=1.0, prefer_live=False)
+    assert p["engine_version"] == "v18.0_15PILLAR_GUIDANCE_ML"
+    assert len(p["fifteen_pillar_scorecard"]) == 15
+    assert len(p["ten_factor_scorecard"]) == 10
+    assert 50.0 <= p["calibrated_dir_prob_pct"] <= 75.0
+
+    gp = p["guidance_projection"]
+    assert gp["projected_guidance_call"] in {
+        "BEAT_AND_RAISE_PROJECTED",
+        "IN_LINE_REAFFIRM_PROJECTED",
+        "CAUTIOUS_CONSERVATIVE_GUIDE",
+        "GUIDANCE_CUT_OR_MISS_WARNING",
+    }
+    assert 10.0 <= gp["guidance_raise_prob_pct"] <= 90.0
+
+    sc = p["supply_chain_and_demand"]
+    assert sc["supply_chain_status"] in {
+        "LEAN_CHANNEL_TIGHT_SUPPLY",
+        "INVENTORY_GLUT_WARNING",
+        "BALANCED_INVENTORY_CHANNEL",
+    }
+    assert len(sc["peer_readthrough"]["peers_evaluated"]) >= 1
+
+    pi = p["priced_in_detector"]
+    assert 0.0 <= pi["priced_in_score_100"] <= 100.0
+    assert pi["verdict"] in {
+        "PRICED_FOR_PERFECTION_TRAP",
+        "UNDER_PRICED_COILED_SPRING",
+        "BEARISH_CAPITULATED_LOW_BAR",
+        "OVER_HEDGED_SQUEEZE_SETUP",
+        "FAIR_EXPECTATIONS_BAR",
+    }
+
+    wf = p["walkforward_earnings_backtest"]
+    assert wf["n_quarters_evaluated"] >= 4
+    assert len(wf["historical_ledger"]) >= 4
+
+    qd = p["quantile_move_distribution_pct"]
+    assert qd["q10"] <= qd["q25"] <= qd["q50_median"] <= qd["q75"] <= qd["q90"]
+
+    scan = scan_t1_earnings_universe_v18(symbols=["NVDA", "MSFT", "AAPL"], prefer_live=False)
+    assert scan["n_scanned"] == 3
 
 
+def test_v18_kalman_stacking_forensics_kelly_and_routes():
+    from src_python.institutional_peak_v18 import (
+        audit_platform_live_provenance,
+        compute_dynamic_kelly_cvar_allocator,
+        compute_forensic_accounting_and_quality,
+        compute_kalman_stacking_forecast,
+    )
+    import src_python.api_server as srv
 
+    st = compute_kalman_stacking_forecast("NVDA", prefer_live=False)
+    assert st["kalman_state"]["filtered_fair_price"] > 0.0
+    assert 0.20 <= st["regime_physics"]["hurst_exponent"] <= 0.80
+    assert abs(sum(st["stacking_ensemble"]["weights"].values()) - 1.0) < 0.02
+    assert len(st["multi_horizon_fan"]) == 4
+    for h in st["multi_horizon_fan"]:
+        assert h["q10_price"] <= h["q25_price"] <= h["q50_median_price"] <= h["q75_price"] <= h["q90_price"]
 
+    fo = compute_forensic_accounting_and_quality("NVDA", prefer_live=False)
+    assert 0 <= fo["piotroski_f_score_9"] <= 9
+    assert fo["altman_zone"] in {"SAFE_FORTRESS_ZONE", "GREY_WATCH_ZONE", "DISTRESS_DEFAULT_WARNING"}
 
+    kc = compute_dynamic_kelly_cvar_allocator(capital=1_000_000.0, kelly_fraction=0.35, prefer_live=False)
+    assert len(kc["allocations"]) == 8
+    assert kc["gross_exposure_pct"] > 0.0
 
+    aud = audit_platform_live_provenance(prefer_live=False)
+    assert aud["platform_version"] == "v18.0.0"
+    assert aud["cpp17_kernel_online"] is True
+    assert aud["total_execution_desks"] == 19
 
-
+    paths = {r.path for r in srv.app.routes}
+    for req_path in (
+        "/api/v18/earnings/intel/{symbol}",
+        "/api/v18/earnings/scan",
+        "/api/v18/meta-alpha/forecast/{symbol}",
+        "/api/v18/forensic/quality/{symbol}",
+        "/api/v18/portfolio/kelly-cvar",
+        "/api/v18/system/audit",
+    ):
+        assert req_path in paths, f"Missing v18 route: {req_path}"

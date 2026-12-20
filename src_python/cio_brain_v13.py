@@ -17,6 +17,10 @@ from src_python.altdata_portfolio_v11 import analyze_sec_altdata_and_uoa
 from src_python.hmm_conformal_deephedge import compute_conformal_sl_pt, fit_3state_gaussian_hmm
 from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
 from src_python.institutional_ml_v8 import compute_triple_barrier_meta_labeling, run_cpcv_dsr_pbo
+from src_python.institutional_peak_v18 import (
+    compute_forensic_accounting_and_quality,
+    compute_kalman_stacking_forecast,
+)
 from src_python.live_market_data import MARKET_DATA_HUB
 from src_python.macro_regime_ensemble import evaluate_macro_regime_gate
 from src_python.microstructure_v9 import compute_vpin_kyle_and_hawkes
@@ -29,14 +33,17 @@ def compute_cio_unified_conviction(
     prefer_live: bool = True,
 ) -> dict:
     """
-    Master CIO Brain: Runs 7 independent desk models in parallel and fuses them into a single
-    calibrated institutional trade ticket with exact Entry, Conformal SL/PT1/PT2, 6 Safety Gates,
-    and risk-throttled share sizing.
+    Master CIO Brain (v18.0 Upgraded): Runs 10 independent desk models in parallel — including
+    Triple-Barrier Meta-Labeling, Purged Out-of-Fold Stacking + Kalman State-Space Trajectory,
+    SEC XBRL Piotroski/Altman Forensics, CPCV/DSR/PBO, 3-State HMM, Conformal SL/PT, VPIN/Hawkes,
+    SEC/LM-NLP/UOA, MLOps Drift, and FRED Macro — into ONE calibrated institutional trade ticket.
     """
     sym = symbol.strip().upper()
 
-    with ThreadPoolExecutor(max_workers=6) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         f_ml = pool.submit(compute_triple_barrier_meta_labeling, sym, prefer_live)
+        f_stk = pool.submit(compute_kalman_stacking_forecast, sym, prefer_live)
+        f_for = pool.submit(compute_forensic_accounting_and_quality, sym, prefer_live)
         f_cpcv = pool.submit(run_cpcv_dsr_pbo, sym, prefer_live)
         f_hmm = pool.submit(fit_3state_gaussian_hmm, sym, prefer_live)
         f_conf = pool.submit(compute_conformal_sl_pt, sym, prefer_live)
@@ -46,6 +53,8 @@ def compute_cio_unified_conviction(
         f_mac = pool.submit(evaluate_macro_regime_gate)
 
         ml = f_ml.result()
+        stk = f_stk.result()
+        forensic = f_for.result()
         cpcv = f_cpcv.result()
         hmm = f_hmm.result()
         conf = f_conf.result()
@@ -58,16 +67,22 @@ def compute_cio_unified_conviction(
     side_sign = 1.0 if ml["primary_side"] == "LONG" else -1.0
 
     # Weighted Bayesian-style conviction score in [-100, +100]
-    meta_edge = (ml["meta_win_probability_pct"] - 50.0) * 1.4  # [-70, +70]
-    lm_score = alt["loughran_mcdonald_nlp"]["net_sentiment"] * 18.0
-    uoa_score = 12.0 if alt["unusual_options"]["uoa_signal"] == "BULLISH_CALL_SWEEP" else (
-        -12.0 if alt["unusual_options"]["uoa_signal"] == "BEARISH_PUT_SWEEP" else 0.0
+    meta_edge = (ml["meta_win_probability_pct"] - 50.0) * 1.15
+    stacking_5d = float(stk["stacking_ensemble"]["predicted_5d_return_pct"])
+    stacking_edge = float(np.clip(stacking_5d * 4.2, -26.0, 26.0))
+    forensic_edge = (
+        6.0 if forensic["piotroski_f_score_9"] >= 7 and not forensic["forensic_red_flags"]
+        else (-10.0 if forensic["forensic_red_flags"] else 0.0)
     )
-    hmm_bias = 10.0 if hmm["current_regime"] == "CALM_EXPANSION" else (
+    lm_score = alt["loughran_mcdonald_nlp"]["net_sentiment"] * 16.0
+    uoa_score = 11.0 if alt["unusual_options"]["uoa_signal"] == "BULLISH_CALL_SWEEP" else (
+        -11.0 if alt["unusual_options"]["uoa_signal"] == "BEARISH_PUT_SWEEP" else 0.0
+    )
+    hmm_bias = 9.0 if hmm["current_regime"] == "CALM_EXPANSION" else (
         -10.0 if hmm["current_regime"] == "VOLATILITY_CRISIS" else 0.0
     )
 
-    raw_score = side_sign * max(5.0, abs(meta_edge)) + lm_score + uoa_score + hmm_bias
+    raw_score = side_sign * max(5.0, abs(meta_edge)) + stacking_edge + forensic_edge + lm_score + uoa_score + hmm_bias
     conviction_score = max(-100.0, min(100.0, raw_score))
     final_side = "BUY" if conviction_score >= 0 else "SELL"
 
@@ -149,6 +164,12 @@ def compute_cio_unified_conviction(
         "side": final_side,
         "unified_conviction_score": round(conviction_score, 1),
         "meta_win_prob_pct": ml["meta_win_probability_pct"],
+        "stacking_5d_pred_pct": stacking_5d,
+        "kalman_fair_price": stk["kalman_state"]["filtered_fair_price"],
+        "hurst_exponent": stk["regime_physics"]["hurst_exponent"],
+        "piotroski_f_score": forensic["piotroski_f_score_9"],
+        "altman_z_score": forensic["altman_z_score"],
+        "forensic_verdict": forensic["forensic_verdict"],
         "hmm_regime": hmm["current_regime"],
         "entry_price": round(spot, 2),
         "stop_loss": sl,
