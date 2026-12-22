@@ -483,27 +483,36 @@ def compute_dynamic_kelly_cvar_allocator(
 
 def audit_platform_live_provenance(prefer_live: bool = True) -> dict:
     """
-    Real-time institutional telemetry auditing live API keys, C++17 pricing kernel,
-    Pre-Trade Risk Firewall, Signal Lake DB backend, and live feed responsiveness.
+    Real-time institutional telemetry auditing live API keys, C++17 pricing kernel (including 2nd/3rd-order
+    Charm/Vanna/Vomma/Speed/Color Greeks), Pre-Trade Risk Firewall, Admin Auth Gate, and Signal Lake DB backend.
     """
+    import os
     keys = provider_key_status()
     n_configured = sum(1 for v in keys.values() if v)
     cpp = quant_math.AnalyticalPricingEngine()
-    bs_probe = round(float(cpp.black_scholes_call(100.0, 100.0, 0.25, 0.045, 0.20)), 4)
+    g_probe = cpp.black_scholes_greeks(100.0, 100.0, 0.25, 0.045, 0.20, True)
+    bs_probe = round(float(g_probe.price), 4)
     fw = FIREWALL_V12.get_status()
     macro = INSTITUTIONAL_FEEDS.get_live_macro_dashboard() if prefer_live else {"source": "OFFLINE_TEST", "live_series_count": 0}
 
     return {
-        "platform_version": "v18.0.0",
+        "platform_version": "v20.0.0",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "providers_configured": n_configured,
         "providers_total": len(keys),
         "provider_matrix": keys,
-        "cpp17_kernel_online": bs_probe > 4.0,
+        "cpp17_kernel_online": bs_probe > 4.0 and hasattr(g_probe, "charm"),
         "cpp17_bs_atm_probe": bs_probe,
+        "cpp17_higher_order_greeks": {
+            "charm": round(float(g_probe.charm), 4),
+            "vanna": round(float(g_probe.vanna), 4),
+            "vomma": round(float(g_probe.vomma), 4),
+            "speed": round(float(g_probe.speed), 6),
+        },
         "fred_macro_source": macro.get("source", "UNKNOWN"),
         "fred_live_series": macro.get("live_series_count", 0),
         "signal_lake_backend": getattr(SIGNAL_LAKE_V14, "backend", "SQLITE_LOCAL"),
         "firewall_kill_switch_tripped": fw.get("kill_switch_tripped", False),
-        "total_execution_desks": 19,
+        "admin_auth_gate_enabled": bool(os.getenv("ADMIN_API_TOKEN", "").strip()),
+        "total_execution_desks": 20,
     }

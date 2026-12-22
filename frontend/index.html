@@ -76,7 +76,7 @@
       <div class="flex items-center gap-4">
         <div class="flex items-baseline gap-2">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v18.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v20.0</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -84,11 +84,15 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2.5">
         <!-- Global Ctrl+K Trigger -->
         <button onclick="openCmdPalette()" class="flex items-center gap-3 px-3 py-1 bg-[#11141B] hover:bg-[#171B24] border border-[#2A303E] text-xs text-[#9CA3AF] transition">
           <span class="text-[#F2F1EC]">Search 10,354 US Equities &amp; ETFs</span>
           <kbd class="mono text-[10px] px-1.5 py-0.5 bg-[#07080A] border border-[#2A303E] text-[#D4AF37]">Ctrl K</kbd>
+        </button>
+
+        <button onclick="promptAdminToken()" id="admin-auth-btn" title="Configure optional ADMIN_API_TOKEN for write/OMS routes" class="hidden sm:flex items-center gap-1.5 mono text-[10px] uppercase tracking-wider px-2.5 py-1 border border-[#2A303E] hover:border-[#D4AF37] text-[#9CA3AF]">
+          <span id="admin-auth-label">AUTH: OPEN</span>
         </button>
 
         <div id="ws-indicator" class="hidden sm:flex items-center gap-1.5 mono text-[10px] uppercase tracking-wider px-2.5 py-1 border border-[#1C2029] text-[#16C784]">
@@ -169,6 +173,9 @@
       </button>
       <button onclick="switchTab('v18')" id="nav-v18" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">18</span><span>Kalman Stacking &amp; Forensics</span>
+      </button>
+      <button onclick="switchTab('v19')" id="nav-v19" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">19</span><span>0DTE Charm &amp; Season BT</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
@@ -1267,16 +1274,67 @@
           </div>
 
           <div class="lg:col-span-6 panel p-4 space-y-3 mono text-[11px]">
-            <div class="flex justify-between"><span class="text-[#D4AF37] uppercase">Exact T-1 Entry Ticket: Defined-Risk Spread vs. Naked 1DTE OTM</span><span id="v16-timing" class="text-[#16C784]">T-1 3:45 PM ET</span></div>
+            <div class="flex justify-between"><span class="text-[#D4AF37] uppercase">Exact T-1 Entry Ticket: Atomic Multi-Leg Spread vs. Naked 1DTE OTM</span><span id="v16-timing" class="text-[#16C784]">T-1 3:45 PM ET</span></div>
             <div id="v16-spread-box" class="panel-inset p-3 space-y-1 text-[#E5E7EB] border border-[#16C784]/40"></div>
             <div id="v16-ticket-box" class="panel-inset p-3 space-y-1.5 text-[#9CA3AF]"></div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="executeEarningsOption('SPREAD')" class="px-3 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold text-[11px]">1-Click IV-Crush Spread (Recommended)</button>
+              <button onclick="executeEarningsOption('SPREAD')" class="px-3 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold text-[11px]">1-Click Atomic Multi-Leg Spread</button>
               <button onclick="executeEarningsOption('OTM')" class="px-3 py-1.5 border border-[#60A5FA]/60 text-[#60A5FA] hover:bg-[#60A5FA]/10 font-semibold text-[11px]">1-Click Naked 1DTE OTM</button>
+              <button onclick="recordT1PredictionNow()" class="px-2.5 py-1.5 border border-[#16C784]/60 text-[#16C784] hover:bg-[#16C784]/10 font-semibold text-[11px]">Log T-1 to Grader</button>
               <label class="flex items-center gap-1.5 text-[10px] text-[#9CA3AF] ml-auto"><input id="v17-alpaca-opt" type="checkbox" /> Route to Alpaca Paper</label>
             </div>
             <div id="v17-opt-log" class="hidden panel-inset p-2.5 text-[10px] text-[#D4AF37]"></div>
-            <div id="v16-sched-log" class="panel-inset p-2.5 text-[10px] text-[#9CA3AF]">Scheduler Idle — 09:35 ET · 12:00 ET · 15:30 ET (T-1 Alert) · 15:45 ET</div>
+            <div id="v16-sched-log" class="panel-inset p-2.5 text-[10px] text-[#9CA3AF]">Scheduler Idle — 09:35 ET · 09:40 ET (T+1 Grader) · 12:00 ET · 15:30 ET (T-1 Alert) · 15:45 ET</div>
+          </div>
+        </div>
+
+        <!-- v19.0 CLOSED-LOOP T+1 AUTO-GRADER, EMPIRICAL BAYES 15-PILLAR POSTERIOR & LIVE MTM BLOTTER -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mono text-[11px]">
+          <div class="lg:col-span-7 panel p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[#D4AF37] uppercase">Closed-Loop T+1 (09:40 ET) Auto-Grader &amp; Empirical Bayes Pillar Recalibration</span>
+              <div class="flex items-center gap-2">
+                <span id="v19-grader-meta" class="text-[10px] text-[#16C784]">--</span>
+                <button onclick="runClosedLoopGraderNow()" id="v19-grade-btn" class="px-2.5 py-1 border border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#D4AF37]/10 text-[10px] font-semibold">Run T+1 Grader Now</button>
+              </div>
+            </div>
+            <div id="v19-bayes-pills" class="panel-inset p-2.5 text-[10px] text-[#9CA3AF] flex flex-wrap gap-1.5"></div>
+            <div class="overflow-x-auto max-h-52">
+              <table class="w-full text-left mono text-[10px]">
+                <thead class="text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1">SYM · PRINT</th>
+                    <th class="py-1">STRUCTURE</th>
+                    <th class="py-1 text-right">PRED GAP</th>
+                    <th class="py-1 text-right">REAL GAP</th>
+                    <th class="py-1 text-right">BRIER</th>
+                    <th class="py-1 text-right">REALIZED ROI</th>
+                  </tr>
+                </thead>
+                <tbody id="v19-grader-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 panel p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-[#D4AF37] uppercase">Multi-Leg Options Paper Blotter (Live MTM)</span>
+              <button onclick="refreshOptionsBlotterMTM()" class="px-2 py-0.5 border border-[#2A303E] hover:border-[#D4AF37] text-[10px] text-[#9CA3AF]">Mark-to-Market</button>
+            </div>
+            <div id="v19-mtm-summary" class="panel-inset px-3 py-2 text-[10px] text-[#E5E7EB]">Open Tickets: 0 · Total Risk: $0 · Unrealized P&amp;L: $0</div>
+            <div class="overflow-x-auto max-h-52">
+              <table class="w-full text-left mono text-[10px]">
+                <thead class="text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1">TICKET</th>
+                    <th class="py-1 text-right">QTY · ENTRY</th>
+                    <th class="py-1 text-right">MTM</th>
+                    <th class="py-1 text-right">UNREAL P&amp;L</th>
+                  </tr>
+                </thead>
+                <tbody id="v19-mtm-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
@@ -1375,6 +1433,155 @@
           </div>
         </div>
       </section>
+
+      <!-- ==================== 19. v20.0 INTRADAY 0DTE/1DTE DEALER CHARM-VANNA DESK & 25-STOCK SEASON EARNINGS BACKTESTER ==================== -->
+      <section id="panel-v19" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel / Jane Street / SpotGamma Intraday 0DTE Flow &amp; Purged Season Portfolio Proof</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">C++17 0DTE Charm-Vanna-Speed Dealer Flows &amp; 25-Stock Season Earnings Backtester</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <input id="v19-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
+            <input id="v19-cap" type="number" value="100000" step="25000" class="w-24 panel-inset px-2 py-1.5 mono text-white outline-none" title="Capital ($)" />
+            <input id="v19-hrs" type="number" value="3.5" step="0.5" min="0.5" max="6.5" class="w-16 panel-inset px-2 py-1.5 mono text-white outline-none" title="Hours to 4:00 PM Close" />
+            <button onclick="loadDeskV19()" id="v19-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run 0DTE Charm/Vanna Desk</button>
+          </div>
+        </div>
+
+        <div id="v19-callout-banner" class="panel p-4 border-l-4 border-[#D4AF37] flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">DEFINED-RISK 0DTE / 1DTE INTRADAY PLAY CALLOUT (CHARM + VANNA + VWAP/ORB + VPIN GATE)</div>
+            <div id="v19-callout-main" class="serif text-2xl text-white mt-0.5">--</div>
+            <div id="v19-callout-sub" class="mono text-[11px] text-[#9CA3AF] mt-1">--</div>
+          </div>
+          <div class="flex items-center gap-2 mono text-xs">
+            <button onclick="execute0DTEMultiLeg()" class="px-3.5 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">1-Click Route Atomic 0DTE Ticket</button>
+          </div>
+        </div>
+        <div id="v19-order-log" class="hidden panel-inset p-2.5 mono text-[10px] text-[#D4AF37]"></div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mono">
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">0DTE ATM STRADDLE CONE</div>
+            <div id="v19-em-main" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="v19-em-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Band: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">DEALER CHARM &amp; VANNA TO CLOSE</div>
+            <div id="v19-charm-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+            <div id="v19-charm-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Vanna: -- · Net GEX: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">PIN MAGNET, CALL &amp; PUT WALLS</div>
+            <div id="v19-walls-main" class="text-base font-semibold text-white mt-1">--</div>
+            <div id="v19-walls-meta" class="text-[10px] text-[#60A5FA] mt-0.5">Zero-Gamma Flip: --</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] text-[#7E8594]">C++17 2ND/3RD ORDER GREEKS</div>
+            <div id="v19-greeks-main" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+            <div id="v19-greeks-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Vomma · Speed · Color</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mono text-[11px]">
+          <div class="lg:col-span-8 panel p-4 space-y-2">
+            <div class="flex justify-between">
+              <span class="text-[#D4AF37] uppercase">Strike-by-Strike Dealer Gamma ($M) &amp; Charm Hedge Flow (Shares/Hr into 4:00 PM ET)</span>
+              <span id="v19-surface-src" class="text-[10px] text-[#7E8594]">--</span>
+            </div>
+            <div id="v19-charm-chart" class="h-64 w-full"></div>
+          </div>
+
+          <div class="lg:col-span-4 panel p-4 space-y-3">
+            <div class="text-[#D4AF37] uppercase">Intraday Microstructure &amp; Atomic Legs</div>
+            <div id="v19-micro-box" class="panel-inset p-3 space-y-1.5 text-[11px] text-[#E5E7EB]"></div>
+            <div id="v19-legs-box" class="panel-inset p-3 space-y-1 text-[10px] text-[#9CA3AF]"></div>
+          </div>
+        </div>
+
+        <!-- v20.0 SEASON-WIDE 25-TICKER PURGED WALK-FORWARD EARNINGS PORTFOLIO BACKTESTER -->
+        <div class="panel p-5 space-y-4 mono text-[11px] border-t-2 border-t-[#D4AF37]">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">v20.0 Purged Season-Wide Earnings Options Portfolio Backtester (25 Liquid Bellwethers · C++17 IV Crush + 3% Slippage)</div>
+              <div class="serif text-2xl text-[#F2F1EC]">Disciplined 15-Pillar Debit Spreads + Priced-In Veto vs. Unfiltered Naked 1DTE OTM Benchmark</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-[10px] text-[#7E8594]">Min Conv</span>
+              <input id="v20-min-conv" type="number" value="14" step="2" class="w-14 panel-inset px-2 py-1 text-white outline-none" />
+              <span class="text-[10px] text-[#7E8594]">Max Priced-In</span>
+              <input id="v20-max-pi" type="number" value="70" step="2" class="w-14 panel-inset px-2 py-1 text-white outline-none" />
+              <button onclick="runSeasonBacktestV20()" id="v20-bt-btn" class="px-3.5 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run 25-Ticker Season Backtest</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="panel-inset p-3">
+              <div class="text-[10px] text-[#7E8594]">DISCIPLINED SPREAD BOOK NAV</div>
+              <div id="v20-nav-main" class="text-base font-semibold text-[#16C784] mt-1">--</div>
+              <div id="v20-nav-bench" class="text-[10px] text-[#9CA3AF] mt-0.5">vs Unfiltered 1DTE: --</div>
+            </div>
+            <div class="panel-inset p-3">
+              <div class="text-[10px] text-[#7E8594]">PORTFOLIO SHARPE · SORTINO · MAX DD</div>
+              <div id="v20-sharpe-main" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+              <div id="v20-dd-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">Max Drawdown: --</div>
+            </div>
+            <div class="panel-inset p-3">
+              <div class="text-[10px] text-[#7E8594]">WIN RATE · PROFIT FACTOR · SELECTIVITY</div>
+              <div id="v20-win-main" class="text-base font-semibold text-white mt-1">--</div>
+              <div id="v20-skip-meta" class="text-[10px] text-[#60A5FA] mt-0.5">Prints Skipped by Veto: --</div>
+            </div>
+            <div class="panel-inset p-3">
+              <div class="text-[10px] text-[#7E8594]">OPTIMAL PURGED THRESHOLDS</div>
+              <div id="v20-opt-main" class="text-base font-semibold text-[#D4AF37] mt-1">--</div>
+              <div id="v20-opt-meta" class="text-[10px] text-[#9CA3AF] mt-0.5">3.0% Slippage + IV Crush Modeled</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 panel-inset p-3 space-y-1.5">
+              <div class="flex justify-between text-[10px]">
+                <span class="text-[#D4AF37] uppercase">Chronological Out-of-Sample Equity Curve ($100,000 Start · 25-Stock Earnings Season)</span>
+                <span id="v20-events-meta" class="text-[#9CA3AF]">--</span>
+              </div>
+              <div id="v20-season-chart" class="h-60 w-full"></div>
+            </div>
+
+            <div class="lg:col-span-5 panel-inset p-3 space-y-3">
+              <div class="text-[10px] text-[#D4AF37] uppercase">Win Rate &amp; Expectancy by Priced-In Saturation Bucket</div>
+              <table class="w-full text-left text-[10px]">
+                <thead class="text-[#7E8594] border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1">PRICED-IN BUCKET</th>
+                    <th class="py-1 text-right">TRADES</th>
+                    <th class="py-1 text-right">WIN%</th>
+                    <th class="py-1 text-right">SPREAD ROI</th>
+                    <th class="py-1 text-right">BLIND 1DTE</th>
+                  </tr>
+                </thead>
+                <tbody id="v20-bucket-body" class="divide-y divide-[#14171F]"></tbody>
+              </table>
+
+              <div class="text-[10px] text-[#D4AF37] uppercase pt-1">Top 25-Ticker OOS Earnings Leaderboard</div>
+              <div class="overflow-y-auto max-h-32">
+                <table class="w-full text-left text-[10px]">
+                  <thead class="text-[#7E8594] border-b border-[#1C2029]">
+                    <tr>
+                      <th class="py-1">SYM</th>
+                      <th class="py-1 text-right">PLAY/SKIP</th>
+                      <th class="py-1 text-right">WIN%</th>
+                      <th class="py-1 text-right">AVG ROI</th>
+                      <th class="py-1 text-right">NET P&amp;L</th>
+                    </tr>
+                  </thead>
+                  <tbody id="v20-leader-body" class="divide-y divide-[#14171F]"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1398,6 +1605,47 @@
     let killSwitchState = false;
     let tvChart = null;
     let prevCryptoMids = {};
+    let _lastZeroDtePred = null;
+
+    // ── OPTIONAL PRODUCTION ADMIN_API_TOKEN HEADER INJECTOR ──────────────────
+    const _origFetch = window.fetch.bind(window);
+    window.fetch = function(input, init) {
+      const tok = (localStorage.getItem('pinn_admin_token') || '').trim();
+      if (tok) {
+        init = init ? Object.assign({}, init) : {};
+        const hdrs = new Headers(init.headers || {});
+        if (!hdrs.has('X-Admin-Token')) hdrs.set('X-Admin-Token', tok);
+        init.headers = hdrs;
+      }
+      return _origFetch(input, init);
+    };
+
+    async function syncAdminAuthBadge() {
+      const lbl = document.getElementById('admin-auth-label');
+      const btn = document.getElementById('admin-auth-btn');
+      if (!lbl || !btn) return;
+      const stored = (localStorage.getItem('pinn_admin_token') || '').trim();
+      try {
+        const res = await fetch('/api/v20/auth/status');
+        const d = await res.json();
+        if (d.admin_token_required) {
+          lbl.textContent = stored ? 'AUTH: KEY SET' : 'AUTH: LOCKED';
+          btn.className = `hidden sm:flex items-center gap-1.5 mono text-[10px] uppercase tracking-wider px-2.5 py-1 border ${stored ? 'border-[#16C784]/60 text-[#16C784]' : 'border-[#EA3943]/60 text-[#EA3943]'}`;
+        } else {
+          lbl.textContent = stored ? 'AUTH: KEY SET' : 'AUTH: OPEN';
+        }
+      } catch (_) {}
+    }
+
+    function promptAdminToken() {
+      const cur = localStorage.getItem('pinn_admin_token') || '';
+      const next = window.prompt('Enter optional ADMIN_API_TOKEN for OMS / write endpoints (leave blank to clear):', cur);
+      if (next === null) return;
+      const clean = next.trim();
+      if (clean) localStorage.setItem('pinn_admin_token', clean);
+      else localStorage.removeItem('pinn_admin_token');
+      syncAdminAuthBadge();
+    }
 
     // ── KEYBOARD SHORTCUT: CTRL+K / CMD+K ────────────────────────────────────
     document.addEventListener('keydown', e => {
@@ -1430,6 +1678,7 @@
             <div class="flex items-center gap-1.5 mono text-[10px]">
               <button onclick="jumpAlpha('${item.symbol}','${item.name.replace(/'/g,'')}')" class="px-2 py-1 bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 hover:bg-[#D4AF37] hover:text-black">ALPHA</button>
               <button onclick="jumpEarnings('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#D4AF37] border border-[#2A303E] hover:border-[#D4AF37]">EARNINGS</button>
+              <button onclick="jumpZeroDTE('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#D4AF37] border border-[#2A303E] hover:border-[#D4AF37]">0DTE</button>
               <button onclick="jumpMetaV18('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#16C784] border border-[#2A303E] hover:border-[#16C784]">META-ML</button>
               <button onclick="jumpGEX('${item.symbol}')" class="px-2 py-1 bg-[#11141B] text-[#60A5FA] border border-[#2A303E] hover:border-[#60A5FA]">GEX</button>
             </div>
@@ -1455,10 +1704,11 @@
     function jumpScanner(sym) { closeCmdPalette(); switchTab('scanner'); document.getElementById('scan-sym').value = sym; runLiveScanner(); }
     function jumpEarnings(sym) { closeCmdPalette(); document.getElementById('v16-sym').value = sym; window._v16Loaded = true; switchTab('v16'); loadDeskV16(); }
     function jumpMetaV18(sym) { closeCmdPalette(); document.getElementById('v18-sym').value = sym; window._v18Loaded = true; switchTab('v18'); loadDeskV18(); }
+    function jumpZeroDTE(sym) { closeCmdPalette(); document.getElementById('v19-sym').value = sym; window._v19Loaded = true; switchTab('v19'); loadDeskV19(); }
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16','v18'].forEach(t => {
+      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16','v18','v19'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -1480,6 +1730,7 @@
       if (name === 'v15' && !window._v15Loaded) { window._v15Loaded = true; loadDeskV15(); }
       if (name === 'v16' && !window._v16Loaded) { window._v16Loaded = true; loadDeskV16(); }
       if (name === 'v18' && !window._v18Loaded) { window._v18Loaded = true; loadDeskV18(); }
+      if (name === 'v19' && !window._v19Loaded) { window._v19Loaded = true; loadDeskV19(); runSeasonBacktestV20(); }
     }
 
     function actionStyle(a) {
@@ -2785,11 +3036,90 @@
         ]).then(([ic, st]) => {
           document.getElementById('v16-ic-main').textContent = `Live IC ${ic.realized_ic} · Hit ${ic.realized_hit_rate_pct}% (${ic.n_graded}) · ${st.persistence_backend}`;
           document.getElementById('v16-sched-log').textContent = `[${st.persistence_backend}] ${st.last_summary}`;
-        }).catch(() => {})
+        }).catch(() => {}),
+
+        loadClosedLoopGraderCard(),
+        refreshOptionsBlotterMTM()
       ];
 
       await Promise.allSettled(tasks);
       btn.textContent = 'Run 15-Pillar Earnings ML'; btn.disabled = false;
+    }
+
+    async function loadClosedLoopGraderCard() {
+      try {
+        const res = await fetch('/api/v19/earnings/grader/status?limit=12');
+        const g = await res.json();
+        document.getElementById('v19-grader-meta').textContent =
+          `Graded ${g.n_graded} (${g.n_pending_print} Pending) · Hit ${g.directional_hit_rate_pct}% · Q10-Q90 Cov ${g.q10_q90_calibration_coverage_pct}% · Brier ${g.mean_brier_score} (BSS ${g.brier_skill_score_pct>=0?'+':''}${g.brier_skill_score_pct}%)`;
+        document.getElementById('v19-bayes-pills').innerHTML =
+          `<span class="text-[#D4AF37] font-semibold mr-1">Empirical Bayes Multipliers:</span>` +
+          (g.bayesian_pillar_weights || []).map(w => {
+            const c = w.posterior_weight > 1.03 ? 'text-[#16C784] border-[#16C784]/40' : (w.posterior_weight < 0.97 ? 'text-[#EA3943] border-[#EA3943]/40' : 'text-[#9CA3AF] border-[#2A303E]');
+            return `<span class="px-1.5 py-0.5 border ${c}">P${w.pillar_idx}:${Number(w.posterior_weight).toFixed(2)}x</span>`;
+          }).join('');
+        document.getElementById('v19-grader-body').innerHTML = (g.ledger || []).map(r => {
+          const isGraded = r.status === 'GRADED';
+          const rGap = isGraded ? `${r.realized_gap_pct>=0?'+':''}${r.realized_gap_pct}%` : 'PENDING';
+          const rRoi = isGraded ? `${r.realized_structure_roi_pct>=0?'+':''}${r.realized_structure_roi_pct}%` : '--';
+          return `<tr>
+            <td class="py-1 text-white font-semibold">${r.symbol} <span class="text-[#7E8594]">${r.report_date}</span></td>
+            <td class="py-1 text-[#D4AF37]">${r.recommended_structure}</td>
+            <td class="py-1 text-right ${r.predicted_move_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${r.predicted_move_pct>=0?'+':''}${r.predicted_move_pct}%</td>
+            <td class="py-1 text-right font-semibold ${!isGraded?'text-[#60A5FA]':(r.realized_gap_pct>=0?'text-[#16C784]':'text-[#EA3943]')}">${rGap}</td>
+            <td class="py-1 text-right text-[#9CA3AF]">${isGraded ? r.brier_score : '--'}</td>
+            <td class="py-1 text-right font-semibold ${!isGraded?'text-[#7E8594]':(r.realized_structure_roi_pct>0?'text-[#16C784]':(r.realized_structure_roi_pct<0?'text-[#EA3943]':'text-[#9CA3AF]'))}">${rRoi}</td>
+          </tr>`;
+        }).join('');
+      } catch (_) {}
+    }
+
+    async function runClosedLoopGraderNow() {
+      const btn = document.getElementById('v19-grade-btn');
+      btn.textContent = 'Grading...'; btn.disabled = true;
+      try {
+        const res = await fetch('/api/v19/earnings/grader/run-now', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ prefer_live: true })
+        });
+        if (res.status === 401) { window.alert('ADMIN_API_TOKEN required — click AUTH button in top bar.'); return; }
+        await loadClosedLoopGraderCard();
+      } finally { btn.textContent = 'Run T+1 Grader Now'; btn.disabled = false; }
+    }
+
+    async function recordT1PredictionNow() {
+      const log = document.getElementById('v17-opt-log');
+      log.classList.remove('hidden');
+      const sym = (document.getElementById('v16-sym').value || 'MU').trim().toUpperCase();
+      const cap = parseFloat(document.getElementById('v16-cap').value) || 100000;
+      const risk = parseFloat(document.getElementById('v16-risk').value) || 1.0;
+      const res = await fetch('/api/v19/earnings/record-t1', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ symbol: sym, report_date: '', capital: cap, risk_pct: risk, prefer_live: true })
+      });
+      if (res.status === 401) { log.textContent = '401 Unauthorized: Set ADMIN_API_TOKEN via AUTH button in top bar.'; return; }
+      const d = await res.json();
+      log.textContent = `[LOGGED TO T+1 GRADER] ${d.recorded.symbol} (Report ${d.recorded.report_date}) · ${d.play_callout} — Scheduled for T+1 09:40 ET verification.`;
+      loadClosedLoopGraderCard();
+    }
+
+    async function refreshOptionsBlotterMTM() {
+      try {
+        const res = await fetch('/api/v19/options/blotter-mtm?limit=12');
+        const d = await res.json();
+        const pnl = Number(d.total_unrealized_pnl_usd || 0);
+        document.getElementById('v19-mtm-summary').innerHTML =
+          `Open Tickets: <b>${d.open_tickets}</b> · Total Defined Risk: <b>$${Number(d.total_risk_usd||0).toLocaleString()}</b> · Live Unrealized P&amp;L: <b class="${pnl>=0?'text-[#16C784]':'text-[#EA3943]'}">${pnl>=0?'+':''}$${pnl.toLocaleString()}</b>`;
+        document.getElementById('v19-mtm-body').innerHTML = (d.orders || []).map(o => {
+          const u = Number(o.unrealized_pnl_usd || 0);
+          return `<tr>
+            <td class="py-1 text-white">${o.occ_symbol} <span class="text-[#7E8594]">(${o.status})</span></td>
+            <td class="py-1 text-right text-[#9CA3AF]">${o.contracts}x @ $${o.limit_price}</td>
+            <td class="py-1 text-right text-[#D4AF37]">$${o.mtm_unit_price ?? o.limit_price}</td>
+            <td class="py-1 text-right font-semibold ${u>=0?'text-[#16C784]':'text-[#EA3943]'}">${u>=0?'+':''}$${u.toLocaleString()}</td>
+          </tr>`;
+        }).join('') || '<tr><td colspan="4" class="py-2 text-[#7E8594]">No options tickets routed yet.</td></tr>';
+      } catch (_) {}
     }
 
     async function runSchedulerNow() {
@@ -2800,6 +3130,7 @@
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ prefer_live: true, webhook_url: '' })
         });
+        if (res.status === 401) { window.alert('ADMIN_API_TOKEN required — click AUTH button in top bar.'); return; }
         const d = await res.json();
         document.getElementById('v16-sched-log').textContent = `[${d.persistence_backend} · ${d.timestamp_utc}] ${d.summary}`;
         loadDeskV16();
@@ -2821,21 +3152,45 @@
       const o = p.trade_1dte_otm;
       const sp = p.iv_crush_protected_spread;
       const routeAlp = document.getElementById('v17-alpaca-opt').checked;
+
+      if (mode === 'SPREAD' && Array.isArray(sp.legs) && sp.legs.length >= 2) {
+        const mPayload = {
+          underlying: p.symbol,
+          structure: sp.structure,
+          legs: sp.legs,
+          contracts: sp.recommended_contracts || o.recommended_contracts || 1,
+          net_limit_price: sp.net_debit,
+          net_type: 'DEBIT',
+          expiry_date: (p.event_term_structure && p.event_term_structure.front_expiry) || '',
+          route_to_alpaca: routeAlp
+        };
+        const res = await fetch('/api/v19/options/multileg-order', {
+          method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(mPayload)
+        });
+        if (res.status === 401) { log.textContent = '401 Unauthorized: Set ADMIN_API_TOKEN via AUTH button in top bar.'; return; }
+        const d = await res.json();
+        log.textContent = `[${d.status} · ${d.venue}] ATOMIC ${d.legs.length}-LEG ${d.contracts}x ${d.occ_symbol} @ $${d.net_limit_price} ${d.net_type} (Max Loss $${Number(d.max_loss_usd).toLocaleString()} / Max Profit $${Number(d.max_profit_usd).toLocaleString()}) — ${d.risk_note}`;
+        refreshOptionsBlotterMTM();
+        return;
+      }
+
       const payload = {
         underlying: p.symbol,
         option_type: o.option_type,
         strike: o.strike,
-        contracts: mode === 'SPREAD' ? (sp.recommended_contracts || o.recommended_contracts) : o.recommended_contracts,
-        limit_price: mode === 'SPREAD' ? sp.net_debit : o.entry_premium,
-        structure: mode === 'SPREAD' ? sp.structure : '1DTE_OTM_SINGLE',
+        contracts: o.recommended_contracts,
+        limit_price: o.entry_premium,
+        structure: '1DTE_OTM_SINGLE',
         side: 'BUY',
         route_to_alpaca: routeAlp
       };
       const res = await fetch('/api/v17/options/order', {
         method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
       });
+      if (res.status === 401) { log.textContent = '401 Unauthorized: Set ADMIN_API_TOKEN via AUTH button in top bar.'; return; }
       const d = await res.json();
       log.textContent = `[${d.status} · ${d.venue}] ${d.side} ${d.contracts}x ${d.occ_symbol} (${d.structure}) @ $${d.limit_price} ($${Number(d.notional_usd).toLocaleString()}) — ${d.risk_note}`;
+      refreshOptionsBlotterMTM();
     }
 
     async function dispatchEarningsPhoneAlert() {
@@ -2847,8 +3202,10 @@
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ webhook_url: url, prefer_live: true, top_n: 3 })
         });
+        if (res.status === 401) { document.getElementById('v17-alert-preview').textContent = '401 Unauthorized: Set ADMIN_API_TOKEN via AUTH button in top bar.'; return; }
         const d = await res.json();
         document.getElementById('v17-alert-preview').textContent = `[${d.status}]\n\n${d.briefing_text}`;
+        loadClosedLoopGraderCard();
       } finally { btn.textContent = 'Send T-1 Phone Alert'; btn.disabled = false; }
     }
 
@@ -2950,6 +3307,184 @@
       btn.textContent = 'Run v18.0 Meta-Alpha Suite'; btn.disabled = false;
     }
 
+    // ── 19. v20.0 INTRADAY 0DTE CHARM/VANNA DESK & 25-STOCK SEASON EARNINGS BACKTEST ─
+    async function loadDeskV19() {
+      const btn = document.getElementById('v19-btn');
+      const sym = (document.getElementById('v19-sym').value || 'SPY').trim().toUpperCase();
+      const cap = parseFloat(document.getElementById('v19-cap').value) || 100000;
+      const hrs = parseFloat(document.getElementById('v19-hrs').value) || 3.5;
+      document.getElementById('v19-sym').value = sym;
+      btn.textContent = 'Computing 0DTE...'; btn.disabled = true;
+      try {
+        const res = await fetch(`/api/v19/zerodte/${sym}?capital=${cap}&risk_pct=0.5&hours_to_close=${hrs}`);
+        const d = await res.json();
+        _lastZeroDtePred = d;
+        const em = d.expected_move_cone;
+        const dp = d.dealer_positioning;
+        const gk = d.cpp17_atm_higher_order_greeks;
+        const mc = d.intraday_microstructure;
+        const tk = d.trade_ticket;
+
+        document.getElementById('v19-callout-main').textContent = tk.play_callout;
+        document.getElementById('v19-callout-sub').textContent = `${tk.rationale} · POP ${tk.probability_of_profit_pct}% · Max Loss $${Number(tk.max_loss_usd).toLocaleString()} / Max Profit $${Number(tk.max_profit_usd).toLocaleString()}`;
+        document.getElementById('v19-em-main').textContent = `Spot $${d.spot} · ±$${em.atm_straddle_usd} (±${em.expected_move_pct}%)`;
+        document.getElementById('v19-em-meta').textContent = `Band $${em.lower_band_price} – $${em.upper_band_price} · Front IV ${em.front_atm_iv_pct}% (${em.iv_to_rv_ratio}x RV)`;
+
+        const chCol = dp.projected_charm_shares_to_close >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]';
+        const chEl = document.getElementById('v19-charm-main');
+        chEl.className = `text-base font-semibold mt-1 ${chCol}`;
+        chEl.textContent = `${dp.projected_charm_shares_to_close>=0?'+':''}${Number(dp.projected_charm_shares_to_close).toLocaleString()} shs into 4PM`;
+        document.getElementById('v19-charm-meta').textContent = `Vanna ${dp.net_vanna_flow_m_per_1pt_iv_drop>=0?'+':''}$${dp.net_vanna_flow_m_per_1pt_iv_drop}M/-1v · GEX ${dp.net_gex_m>=0?'+':''}$${dp.net_gex_m}M`;
+
+        document.getElementById('v19-walls-main').textContent = `Pin $${dp.max_charm_pin_magnet_strike} · Put $${dp.put_wall_strike} / Call $${dp.call_wall_strike}`;
+        document.getElementById('v19-walls-meta').textContent = `Zero-Gamma Flip $${dp.zero_gamma_flip_strike} · ${dp.gex_regime.replaceAll('_',' ')}`;
+
+        document.getElementById('v19-greeks-main').textContent = `Charm ${gk.charm_delta_per_hour}/hr · Vanna ${gk.vanna}`;
+        document.getElementById('v19-greeks-meta').textContent = `Vomma ${gk.vomma} · Speed ${gk.speed} · Color ${gk.color}`;
+        document.getElementById('v19-surface-src').textContent = `${d.surface_source} (${d.front_expiry})`;
+
+        document.getElementById('v19-micro-box').innerHTML = `
+          <div class="text-white font-semibold">VWAP $${mc.vwap} (${mc.vwap_distance_pct>=0?'+':''}${mc.vwap_distance_pct}%) · ${mc.vwap_orb_signal}</div>
+          <div>15m ORB: <b>$${mc.orb_15m_low || '--'} – $${mc.orb_15m_high || '--'}</b> · RVOL <b>${mc.rvol}x</b></div>
+          <div>VPIN Toxicity: <b>${mc.vpin_toxicity}</b> · Hawkes η: <b>${mc.hawkes_branching_ratio}</b> · Score: <b>${mc.intraday_directional_score>=0?'+':''}${mc.intraday_directional_score}</b></div>
+        `;
+        document.getElementById('v19-legs-box').innerHTML = (tk.legs || []).length
+          ? `<div class="text-[#D4AF37] font-semibold">ATOMIC ${tk.legs.length}-LEG TICKET (${tk.contracts}x @ $${tk.net_limit_price} ${tk.net_type})</div>` +
+            tk.legs.map(l => `<div>${l.side} ${l.ratio}x $${l.strike} ${l.option_type} @ $${l.entry_price}</div>`).join('')
+          : '<div>No active legs — Disciplined SKIP active.</div>';
+
+        const sp = d.strike_profile || [];
+        Plotly.newPlot('v19-charm-chart', [
+          {
+            x: sp.map(r => `$${r.strike}`),
+            y: sp.map(r => r.net_gex_m),
+            name: 'Net Dealer GEX ($M)',
+            type: 'bar',
+            marker: { color: sp.map(r => r.net_gex_m >= 0 ? '#16C784' : '#EA3943') }
+          },
+          {
+            x: sp.map(r => `$${r.strike}`),
+            y: sp.map(r => r.charm_hedge_shares_per_hr),
+            name: 'Dealer Charm Flow (Shs/Hr)',
+            type: 'scatter',
+            mode: 'lines+markers',
+            yaxis: 'y2',
+            line: { color: '#D4AF37', width: 2.5 }
+          }
+        ], {
+          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+          font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+          margin:{t:10,b:32,l:48,r:48}, legend:{orientation:'h',y:1.16},
+          xaxis:{gridcolor:'#1C2029'},
+          yaxis:{gridcolor:'#1C2029',title:'Net GEX ($M)'},
+          yaxis2:{overlaying:'y',side:'right',title:'Charm Shs/Hr',gridcolor:'rgba(0,0,0,0)'}
+        }, {displayModeBar:false,responsive:true});
+      } finally {
+        btn.textContent = 'Run 0DTE Charm/Vanna Desk'; btn.disabled = false;
+      }
+    }
+
+    async function execute0DTEMultiLeg() {
+      const log = document.getElementById('v19-order-log');
+      log.classList.remove('hidden');
+      if (!_lastZeroDtePred) { log.textContent = 'Run 0DTE Charm/Vanna Desk first.'; return; }
+      const tk = _lastZeroDtePred.trade_ticket;
+      if (tk.recommended_structure === 'NONE_SKIP' || !(tk.legs || []).length) {
+        log.textContent = `[DISCIPLINED VETO] "${tk.play_callout}" — 0DTE order blocked to protect intraday risk.`;
+        return;
+      }
+      const res = await fetch('/api/v19/options/multileg-order', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          underlying: _lastZeroDtePred.symbol,
+          structure: tk.recommended_structure,
+          legs: tk.legs,
+          contracts: tk.contracts || 1,
+          net_limit_price: tk.net_limit_price,
+          net_type: tk.net_type,
+          expiry_date: tk.expiry_date || '',
+          route_to_alpaca: false
+        })
+      });
+      if (res.status === 401) { log.textContent = '401 Unauthorized: Set ADMIN_API_TOKEN via AUTH button in top bar.'; return; }
+      const d = await res.json();
+      log.textContent = `[${d.status} · ${d.venue}] ${d.contracts}x ${d.occ_symbol} @ $${d.net_limit_price} ${d.net_type} (Max Loss $${Number(d.max_loss_usd).toLocaleString()} / Max Profit $${Number(d.max_profit_usd).toLocaleString()}) — ${d.risk_note}`;
+      refreshOptionsBlotterMTM();
+    }
+
+    async function runSeasonBacktestV20() {
+      const btn = document.getElementById('v20-bt-btn');
+      const minConv = parseFloat(document.getElementById('v20-min-conv').value) || 14;
+      const maxPi = parseFloat(document.getElementById('v20-max-pi').value) || 70;
+      btn.textContent = 'Backtesting 25 Stocks...'; btn.disabled = true;
+      try {
+        const res = await fetch(`/api/v20/earnings/season-backtest?starting_capital=100000&risk_pct_per_trade=1.0&min_conviction_threshold=${minConv}&max_priced_in_ceiling=${maxPi}`);
+        const d = await res.json();
+        const pm = d.portfolio_metrics;
+        const ot = d.optimal_calibrated_thresholds;
+
+        const navCol = pm.total_return_pct >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]';
+        const navEl = document.getElementById('v20-nav-main');
+        navEl.className = `text-base font-semibold mt-1 ${navCol}`;
+        navEl.textContent = `$${Number(pm.ending_capital_usd).toLocaleString()} (${pm.total_return_pct>=0?'+':''}${pm.total_return_pct}%)`;
+        document.getElementById('v20-nav-bench').textContent = `Blind 1DTE: $${Number(pm.unfiltered_naked_1dte_ending_usd).toLocaleString()} (${pm.unfiltered_naked_1dte_return_pct>=0?'+':''}${pm.unfiltered_naked_1dte_return_pct}%) · Alpha ${pm.alpha_over_unfiltered_1dte_pct>=0?'+':''}${pm.alpha_over_unfiltered_1dte_pct}%`;
+
+        document.getElementById('v20-sharpe-main').textContent = `Sharpe ${pm.sharpe_ratio} · Sortino ${pm.sortino_ratio}`;
+        document.getElementById('v20-dd-meta').textContent = `Max Drawdown -${pm.max_drawdown_pct}% (1% Fractional-Kelly Risk Cap)`;
+
+        document.getElementById('v20-win-main').textContent = `Win ${pm.traded_win_rate_pct}% · PF ${pm.profit_factor}x · Avg ${pm.avg_structure_roi_pct>=0?'+':''}${pm.avg_structure_roi_pct}%`;
+        document.getElementById('v20-skip-meta').textContent = `${d.n_trades_executed} Traded / ${d.n_skipped_discipline} Skipped (${d.selectivity_skip_rate_pct}% Veto Rate)`;
+
+        document.getElementById('v20-opt-main').textContent = `Conv ≥ ${ot.optimal_min_conviction} · Priced-In ≤ ${ot.optimal_max_priced_in_ceiling}`;
+        document.getElementById('v20-events-meta').textContent = `${d.total_events_evaluated} Purged OOS Prints Across ${d.universe_count} Stocks`;
+
+        const eq = d.equity_curve || [];
+        Plotly.newPlot('v20-season-chart', [
+          {
+            x: eq.map((r, i) => `${r.date} (${r.symbol}#${i+1})`),
+            y: eq.map(r => r.disciplined_nav_usd),
+            name: 'v20 Disciplined Debit Spread + Priced-In Veto',
+            type: 'scatter', mode: 'lines',
+            line: { color: '#D4AF37', width: 2.5 }
+          },
+          {
+            x: eq.map((r, i) => `${r.date} (${r.symbol}#${i+1})`),
+            y: eq.map(r => r.unfiltered_naked_1dte_nav_usd),
+            name: 'Unfiltered Blind Naked 1DTE OTM',
+            type: 'scatter', mode: 'lines',
+            line: { color: '#EA3943', width: 1.5, dash: 'dot' }
+          }
+        ], {
+          paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+          font:{color:'#9CA3AF',family:'IBM Plex Mono',size:10},
+          margin:{t:10,b:28,l:54,r:12}, legend:{orientation:'h',y:1.16},
+          xaxis:{showticklabels:false,gridcolor:'#1C2029',title:'Chronological Earnings Prints'},
+          yaxis:{gridcolor:'#1C2029',title:'Portfolio NAV ($)'}
+        }, {displayModeBar:false,responsive:true});
+
+        document.getElementById('v20-bucket-body').innerHTML = (d.priced_in_bucket_attribution || []).map(b => `
+          <tr>
+            <td class="py-1 text-white">${b.priced_in_bucket}</td>
+            <td class="py-1 text-right text-[#9CA3AF]">${b.trades_taken}/${b.total_events}</td>
+            <td class="py-1 text-right text-[#D4AF37]">${b.win_rate_pct}%</td>
+            <td class="py-1 text-right font-semibold ${b.avg_disciplined_roi_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${b.avg_disciplined_roi_pct>=0?'+':''}${b.avg_disciplined_roi_pct}%</td>
+            <td class="py-1 text-right ${b.avg_unfiltered_naked_1dte_roi_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${b.avg_unfiltered_naked_1dte_roi_pct>=0?'+':''}${b.avg_unfiltered_naked_1dte_roi_pct}%</td>
+          </tr>`).join('');
+
+        document.getElementById('v20-leader-body').innerHTML = (d.ticker_leaderboard || []).map(t => `
+          <tr>
+            <td class="py-1 font-semibold text-white">${t.symbol}</td>
+            <td class="py-1 text-right text-[#9CA3AF]">${t.traded}/${t.skipped}</td>
+            <td class="py-1 text-right text-[#D4AF37]">${t.win_rate_pct}%</td>
+            <td class="py-1 text-right ${t.avg_roi_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${t.avg_roi_pct>=0?'+':''}${t.avg_roi_pct}%</td>
+            <td class="py-1 text-right font-semibold ${t.net_pnl_usd>=0?'text-[#16C784]':'text-[#EA3943]'}">${t.net_pnl_usd>=0?'+':''}$${Number(t.net_pnl_usd).toLocaleString()}</td>
+          </tr>`).join('');
+      } finally {
+        btn.textContent = 'Run 25-Ticker Season Backtest'; btn.disabled = false;
+      }
+    }
+
+    syncAdminAuthBadge();
     loadMacroBoot();
     loadMacroGate();
     connectWebSocket();

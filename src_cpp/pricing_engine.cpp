@@ -29,6 +29,10 @@ struct OptionGreeks {
     double rho;
     double vanna;
     double volga;
+    double vomma;
+    double charm;
+    double speed;
+    double color;
 };
 
 struct AmericanOptionResult {
@@ -80,7 +84,7 @@ public:
     }
 
     OptionGreeks black_scholes_greeks(double S, double K, double T, double r, double sigma, bool is_call = true) const {
-        OptionGreeks g{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+        OptionGreeks g{0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
         if (T <= 1e-12 || sigma <= 1e-12) {
             if (is_call) {
                 g.price = std::max(0.0, S - K);
@@ -119,6 +123,13 @@ public:
         g.vega = S * pdf_d1 * sqrt_T;
         g.vanna = -pdf_d1 * d2 / sigma;
         g.volga = g.vega * d1 * d2 / sigma;
+        g.vomma = g.volga;
+        // Charm = d(Delta)/dt = -d(Delta)/dT (annualized; divide by 365 for daily delta bleed)
+        g.charm = -pdf_d1 * (2.0 * r * T - d2 * vol_sqrt_T) / (2.0 * T * vol_sqrt_T);
+        // Speed = d(Gamma)/dS
+        g.speed = -(g.gamma / S) * (1.0 + d1 / vol_sqrt_T);
+        // Color = d(Gamma)/dt = -d(Gamma)/dT
+        g.color = -(pdf_d1 / (2.0 * S * T * vol_sqrt_T)) * (1.0 + ((2.0 * r * T - d2 * vol_sqrt_T) * d1) / vol_sqrt_T);
         return g;
     }
 
@@ -687,7 +698,11 @@ PYBIND11_MODULE(quant_math, m) {
         .def_readonly("theta", &OptionGreeks::theta)
         .def_readonly("rho", &OptionGreeks::rho)
         .def_readonly("vanna", &OptionGreeks::vanna)
-        .def_readonly("volga", &OptionGreeks::volga);
+        .def_readonly("volga", &OptionGreeks::volga)
+        .def_readonly("vomma", &OptionGreeks::vomma)
+        .def_readonly("charm", &OptionGreeks::charm)
+        .def_readonly("speed", &OptionGreeks::speed)
+        .def_readonly("color", &OptionGreeks::color);
 
     py::class_<AmericanOptionResult>(m, "AmericanOptionResult")
         .def_readonly("price", &AmericanOptionResult::price)

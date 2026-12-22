@@ -540,9 +540,10 @@ def test_v18_kalman_stacking_forensics_kelly_and_routes():
     assert kc["gross_exposure_pct"] > 0.0
 
     aud = audit_platform_live_provenance(prefer_live=False)
-    assert aud["platform_version"] == "v18.0.0"
+    assert aud["platform_version"] == "v20.0.0"
     assert aud["cpp17_kernel_online"] is True
-    assert aud["total_execution_desks"] == 19
+    assert aud["total_execution_desks"] == 20
+    assert "charm" in aud["cpp17_higher_order_greeks"]
 
     paths = {r.path for r in srv.app.routes}
     for req_path in (
@@ -554,3 +555,156 @@ def test_v18_kalman_stacking_forensics_kelly_and_routes():
         "/api/v18/system/audit",
     ):
         assert req_path in paths, f"Missing v18 route: {req_path}"
+
+
+def test_v19_closed_loop_grader_bayesian_weights_and_multileg_oms(tmp_path):
+    from src_python.closed_loop_v19 import ClosedLoopEarningsGrader
+    from src_python.earnings_intel_v18 import predict_post_earnings_and_1dte_otm
+    from src_python.options_oms_and_alerts_v17 import OptionsPaperOMS
+    from src_python.production_firewall_v12 import FIREWALL_V12
+
+    FIREWALL_V12.kill_switch_tripped = False
+    oms = OptionsPaperOMS(db_path=str(tmp_path / "mleg_opt.db"))
+
+    # Atomic 2-leg Debit Spread
+    debit_ticket = oms.submit_multileg_options_order(
+        underlying="MU",
+        structure="1DTE_DEBIT_SPREAD",
+        legs=[
+            {"side": "BUY", "option_type": "CALL", "strike": 100.0, "ratio": 1, "entry_price": 3.40},
+            {"side": "SELL", "option_type": "CALL", "strike": 105.0, "ratio": 1, "entry_price": 1.35},
+        ],
+        contracts=2,
+        net_limit_price=2.05,
+        net_type="DEBIT",
+        route_to_alpaca=False,
+    )
+    assert debit_ticket["status"] == "PAPER_FILLED"
+    assert debit_ticket["max_loss_usd"] == 410.0
+    assert debit_ticket["max_profit_usd"] == 590.0
+
+    # Atomic 4-leg Iron Condor
+    ic_ticket = oms.submit_multileg_options_order(
+        underlying="SPY",
+        structure="0DTE_IRON_CONDOR",
+        legs=[
+            {"side": "BUY", "option_type": "PUT", "strike": 570.0, "ratio": 1, "entry_price": 0.40},
+            {"side": "SELL", "option_type": "PUT", "strike": 575.0, "ratio": 1, "entry_price": 1.15},
+            {"side": "SELL", "option_type": "CALL", "strike": 590.0, "ratio": 1, "entry_price": 1.10},
+            {"side": "BUY", "option_type": "CALL", "strike": 595.0, "ratio": 1, "entry_price": 0.35},
+        ],
+        contracts=1,
+        net_limit_price=1.50,
+        net_type="CREDIT",
+        route_to_alpaca=False,
+    )
+    assert ic_ticket["status"] == "PAPER_FILLED"
+    assert ic_ticket["max_loss_usd"] == 350.0
+    assert ic_ticket["max_profit_usd"] == 150.0
+
+    mtm = oms.mark_blotter_to_market(limit=10, prefer_live=False)
+    assert mtm["open_tickets"] == 2
+    assert len(mtm["orders"]) == 2
+
+    # Closed-Loop T-1 -> T+1 Auto-Grader & Empirical Bayes Pillar Weights
+    grader = ClosedLoopEarningsGrader(db_path=str(tmp_path / "closed_loop.db"))
+    pred = predict_post_earnings_and_1dte_otm("NVDA", prefer_live=False)
+    rec = grader.record_t1_prediction(pred, report_date="2026-11-20")
+    assert rec["status"] == "PENDING_PRINT"
+
+    post_px = float(pred["spot"]) * (1.045 if pred["predicted_move_pct"] >= 0 else 0.955)
+    g_res = grader.grade_single_prediction("NVDA", "2026-11-20", post_open_price=post_px, pre_close_price=float(pred["spot"]))
+    assert g_res is not None
+    assert g_res["direction_hit"] is True
+    assert 0.0 <= g_res["brier_score"] <= 1.0
+
+    dash = grader.run_t_plus_1_auto_grader(prefer_live=False)
+    assert dash["n_graded"] >= 4
+    weights = grader.get_pillar_weights_array()
+    assert len(weights) == 15
+    assert all(0.60 <= w <= 1.45 for w in weights)
+
+
+def test_v19_intraday_0dte_charm_vanna_and_cpp17_greeks():
+    import quant_math
+    from src_python.intraday_0dte_v19 import analyze_intraday_0dte_and_dealer_flows
+
+    cpp = quant_math.AnalyticalPricingEngine()
+    S, K, T, r, sig = 500.0, 505.0, 4.0 / 365.0, 0.045, 0.22
+    g = cpp.black_scholes_greeks(S, K, T, r, sig, True)
+
+    # Finite-difference verification of C++17 Charm (-dDelta/dT) & Speed (dGamma/dS)
+    dT = 1e-5
+    g_dt = cpp.black_scholes_greeks(S, K, T - dT, r, sig, True)
+    fd_charm = (g_dt.delta - g.delta) / dT
+    assert abs(g.charm - fd_charm) < 5e-2
+    assert abs(g.vomma - g.volga) < 1e-12
+
+    dS = 0.05
+    g_up = cpp.black_scholes_greeks(S + dS, K, T, r, sig, True)
+    g_dn = cpp.black_scholes_greeks(S - dS, K, T, r, sig, True)
+    fd_speed = (g_up.gamma - g_dn.gamma) / (2.0 * dS)
+    assert abs(g.speed - fd_speed) < 1e-5
+
+    d0 = analyze_intraday_0dte_and_dealer_flows("SPY", capital=100_000.0, risk_pct=0.5, hours_to_close=3.0, prefer_live=False)
+    assert d0["engine_version"] == "v20.0_CPP17_CHARM_VANNA_0DTE"
+    assert d0["expected_move_cone"]["lower_band_price"] < d0["spot"] < d0["expected_move_cone"]["upper_band_price"]
+    assert len(d0["strike_profile"]) >= 7
+    assert d0["trade_ticket"]["recommended_structure"] in {
+        "NONE_SKIP",
+        "0DTE_IRON_CONDOR",
+        "0DTE_BULL_CALL_DEBIT_SPREAD",
+        "0DTE_BULL_PUT_CREDIT_SPREAD",
+        "0DTE_BEAR_PUT_DEBIT_SPREAD",
+        "0DTE_BEAR_CALL_CREDIT_SPREAD",
+    }
+
+
+def test_v20_season_earnings_backtester_and_admin_auth_gate(monkeypatch):
+    from fastapi import HTTPException
+    import pytest
+    import src_python.api_server as srv
+    from src_python.season_earnings_backtest_v20 import run_season_wide_earnings_backtest_v20
+
+    bt = run_season_wide_earnings_backtest_v20(
+        symbols=["NVDA", "MU", "AAPL", "MSFT", "META", "AMZN", "AMD", "AVGO"],
+        starting_capital=100_000.0,
+        risk_pct_per_trade=1.0,
+        prefer_live=False,
+    )
+    assert bt["universe_count"] == 8
+    assert bt["total_events_evaluated"] >= 20
+    assert len(bt["priced_in_bucket_attribution"]) == 3
+    assert len(bt["ticker_leaderboard"]) == 8
+    assert bt["portfolio_metrics"]["ending_capital_usd"] > 0.0
+
+    # Verify ADMIN_API_TOKEN production auth gate: open when unset, strict 401 when set
+    monkeypatch.delenv("ADMIN_API_TOKEN", raising=False)
+    assert srv.require_admin_token(x_admin_token="", authorization="") is True
+
+    monkeypatch.setenv("ADMIN_API_TOKEN", "institutional-secret-2026")
+    with pytest.raises(HTTPException) as exc_missing:
+        srv.require_admin_token(x_admin_token="", authorization="")
+    assert exc_missing.value.status_code == 401
+
+    with pytest.raises(HTTPException) as exc_wrong:
+        srv.require_admin_token(x_admin_token="wrong-token", authorization="")
+    assert exc_wrong.value.status_code == 401
+
+    assert srv.require_admin_token(x_admin_token="institutional-secret-2026", authorization="") is True
+    assert srv.require_admin_token(x_admin_token="", authorization="Bearer institutional-secret-2026") is True
+
+    paths = {r.path for r in srv.app.routes}
+    for req_path in (
+        "/api/v19/options/multileg-order",
+        "/api/v19/options/blotter-mtm",
+        "/api/v19/earnings/record-t1",
+        "/api/v19/earnings/grader/status",
+        "/api/v19/earnings/grader/run-now",
+        "/api/v19/earnings/pillar-weights",
+        "/api/v19/zerodte/{symbol}",
+        "/api/v20/earnings/season-backtest",
+        "/api/v20/auth/status",
+    ):
+        assert req_path in paths, f"Missing v19/v20 route: {req_path}"
+

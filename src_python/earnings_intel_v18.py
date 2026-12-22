@@ -845,11 +845,19 @@ def predict_post_earnings_and_1dte_otm(
     gex_regime = "NEGATIVE_GAMMA_EXPLOSIVE" if net_gex < 0 else "POSITIVE_GAMMA_PINNED"
     p15_micro = 5.0 if hmm["current_regime"] == "CALM_EXPANSION" else (-9.0 if hmm["current_regime"] == "VOLATILITY_CRISIS" else 0.0)
 
+    # Online Empirical Bayes posterior multipliers from v19 Closed-Loop Auto-Grader (shrinkage-regularized around 1.0)
+    try:
+        from src_python.closed_loop_v19 import CLOSED_LOOP_GRADER_V19
+        bw = CLOSED_LOOP_GRADER_V19.get_pillar_weights_array()
+    except Exception:
+        bw = [1.0] * 15
+
     # Directional sum excludes pure vol-richness scalar p3_ts_vol (which governs structure selection!)
     directional_sum = (
-        p1_eps + p2_wf_ml + p4_uoa_skew + p5_guid_nlp + p6_supply_chain + p7_demand
-        + p8_peers + p9_analyst + p10_guid_proj + p11_priced_in + p12_accum_vwap
-        + p13_insider + p14_macro + p15_micro
+        bw[0] * p1_eps + bw[1] * p2_wf_ml + bw[3] * p4_uoa_skew + bw[4] * p5_guid_nlp
+        + bw[5] * p6_supply_chain + bw[6] * p7_demand + bw[7] * p8_peers + bw[8] * p9_analyst
+        + bw[9] * p10_guid_proj + bw[10] * p11_priced_in + bw[11] * p12_accum_vwap
+        + bw[12] * p13_insider + bw[13] * p14_macro + bw[14] * p15_micro
     )
     # Historical Whipsaw Reliability Damping: dampen overconfidence on tickers that frequently beat & drop
     whipsaw_damping = (
@@ -1163,6 +1171,9 @@ def predict_post_earnings_and_1dte_otm(
         },
         "iv_crush_protected_spread": {
             "structure": f"1DTE OTM {'CALL' if is_call else 'PUT'} DEBIT SPREAD ({otm_strike}/{wing_strike})",
+            "long_strike": otm_strike,
+            "short_strike": wing_strike,
+            "short_wing_credit": round(wing_prem, 2),
             "net_debit": round(spread_debit, 2),
             "max_profit": round(spread_max_profit, 2),
             "reward_risk_ratio": spread_rr,
@@ -1170,11 +1181,28 @@ def predict_post_earnings_and_1dte_otm(
             "breakeven_move_pct": spread_be_move_pct,
             "expected_value_roi_pct": spread_ev_roi_pct,
             "recommended_contracts": spread_contracts,
+            "legs": [
+                {
+                    "side": "BUY",
+                    "option_type": "CALL" if is_call else "PUT",
+                    "strike": otm_strike,
+                    "ratio": 1,
+                    "entry_price": round(entry_prem, 2),
+                },
+                {
+                    "side": "SELL",
+                    "option_type": "CALL" if is_call else "PUT",
+                    "strike": wing_strike,
+                    "ratio": 1,
+                    "entry_price": round(wing_prem, 2),
+                },
+            ],
             "iv_crush_offset_note": (
                 f"Short ${wing_strike} wing offsets {round((wing_prem/max(0.01,entry_prem))*100.0,1)}% of event vega & IV crush; "
                 f"cuts breakeven from ±{breakeven_move_pct}% to ±{spread_be_move_pct}% (Post-Crush EV {spread_ev_roi_pct:+.1f}%)."
             ),
         },
+        "bayesian_pillar_multipliers": [round(x, 3) for x in bw],
     }
 
 

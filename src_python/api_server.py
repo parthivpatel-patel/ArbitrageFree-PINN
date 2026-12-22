@@ -1,6 +1,8 @@
 import asyncio
 from contextlib import asynccontextmanager
 import gc
+import hmac
+import os
 import time
 from pathlib import Path
 from typing import Optional
@@ -8,7 +10,7 @@ from typing import Optional
 import numpy as np
 import torch
 torch.set_num_threads(1)
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
@@ -29,6 +31,7 @@ from src_python.cio_brain_v13 import (
     run_friction_event_backtest,
     scan_top_cio_convictions,
 )
+from src_python.closed_loop_v19 import CLOSED_LOOP_GRADER_V19
 from src_python.derivatives_v10 import (
     compute_bootstrapped_yield_curve,
     compute_essvi_and_bates_svj,
@@ -66,6 +69,7 @@ from src_python.institutional_peak_v18 import (
     compute_forensic_accounting_and_quality,
     compute_kalman_stacking_forecast,
 )
+from src_python.intraday_0dte_v19 import analyze_intraday_0dte_and_dealer_flows
 from src_python.lake_shadow_macro_v14 import (
     SIGNAL_LAKE_V14,
     compute_cross_asset_macro_parity,
@@ -90,6 +94,7 @@ from src_python.production_firewall_v12 import (
 )
 from src_python.risk_management import PortfolioRiskEngine
 from src_python.scheduler_and_persistence_v16 import SCHEDULER_V16
+from src_python.season_earnings_backtest_v20 import run_season_wide_earnings_backtest_v20
 from src_python.sector_and_book_risk import compute_live_book_risk, get_sector_rotation_heatmap
 from src_python.stat_arb import analyze_cointegrated_pair, scan_stat_arb_pairs
 from src_python.stochastic_vol import StochasticVolatilityEngine
@@ -99,6 +104,34 @@ from src_python.walkforward_alpha import run_walkforward_alpha_backtest
 from src_python.watchlists_and_alerts import WATCHLIST_ENGINE
 
 _SCHEDULER_FIRED_SLOTS: set[str] = set()
+
+
+def _configured_admin_token() -> str:
+    return os.getenv("ADMIN_API_TOKEN", "").strip()
+
+
+def require_admin_token(
+    x_admin_token: str = Header(default="", alias="X-Admin-Token"),
+    authorization: str = Header(default="", alias="Authorization"),
+) -> bool:
+    """
+    Production Write-Endpoint Gate:
+      - No-op when ADMIN_API_TOKEN is unset/empty (smooth local & demo ergonomics).
+      - Enforces constant-time token comparison via `X-Admin-Token` or `Authorization: Bearer <token>`
+        on all OMS, kill-switch, autopilot, alert-dispatch, and database mutation routes when set.
+    """
+    expected = _configured_admin_token()
+    if not expected:
+        return True
+    candidate = (x_admin_token or "").strip()
+    if not candidate and authorization and authorization.lower().startswith("bearer "):
+        candidate = authorization[7:].strip()
+    if not candidate or not hmac.compare_digest(candidate, expected):
+        raise HTTPException(
+            status_code=401,
+            detail="Unauthorized: valid ADMIN_API_TOKEN required via X-Admin-Token or Authorization Bearer header.",
+        )
+    return True
 
 
 @asynccontextmanager
@@ -117,6 +150,9 @@ async def _app_lifespan(app: FastAPI):
                     if hhmm in cio_slots:
                         _SCHEDULER_FIRED_SLOTS.add(day_key)
                         await asyncio.to_thread(SCHEDULER_V16.run_scheduled_cycle, True, "")
+                    elif hhmm == "09:40":
+                        _SCHEDULER_FIRED_SLOTS.add(day_key)
+                        await asyncio.to_thread(CLOSED_LOOP_GRADER_V19.run_t_plus_1_auto_grader, True)
                     elif hhmm == "15:30":
                         _SCHEDULER_FIRED_SLOTS.add(day_key)
                         await asyncio.to_thread(dispatch_t1_earnings_alert, "", True, 3)
@@ -132,13 +168,14 @@ async def _app_lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v18.0 — Institutional Quant Terminal API",
-    version="18.0.0",
+    title="ArbitrageFree-PINN v20.0 — Institutional Quant Terminal API",
+    version="20.0.0",
     lifespan=_app_lifespan,
     description=(
-        "Full-stack institutional quant platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
-        "Engine, Fourier-Feature PINN & Dupire Vol Arb, v18.0 15-Pillar Earnings Guidance/Supply-Chain/Priced-In Walk-Forward ML, "
-        "Purged Out-of-Fold Stacking + Kalman Multi-Horizon Fan, SEC XBRL Piotroski/Altman Forensics, Dynamic Kelly-CVaR & Options OMS."
+        "Production-Ready Institutional Quant Platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
+        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, Fourier-Feature PINN & Dupire Vol Arb, 15-Pillar Earnings ML "
+        "with Closed-Loop T+1 Auto-Grader & Empirical Bayes Recalibration, Intraday 0DTE/1DTE Dealer Flow Desk, 25-Stock Purged Season "
+        "Earnings Portfolio Backtester, Multi-Leg Atomic Options OMS, and Optional ADMIN_API_TOKEN Execution Security."
     ),
 )
 
@@ -259,16 +296,17 @@ class KillSwitchRequest(BaseModel):
 def serve_frontend():
     if FRONTEND_PATH.exists():
         return FileResponse(str(FRONTEND_PATH))
-    return {"status": "ok", "message": "ArbitrageFree-PINN v18.0 API running."}
+    return {"status": "ok", "message": "ArbitrageFree-PINN v20.0 API running."}
 
 
 @app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",
-        "version": "18.0.0",
-        "cpp_engine": "quant_math v18.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates)",
+        "version": "20.0.0",
+        "cpp_engine": "quant_math v20.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
         "torch_version": torch.__version__,
+        "admin_auth_configured": bool(_configured_admin_token()),
     }
 
 
@@ -475,7 +513,7 @@ def get_alpaca_account():
     return OMS_ENGINE.get_alpaca_paper_account()
 
 
-@app.post("/api/oms/order")
+@app.post("/api/oms/order", dependencies=[Depends(require_admin_token)])
 def submit_oms_order(req: OrderRequest):
     return OMS_ENGINE.submit_order(
         symbol=req.symbol,
@@ -492,7 +530,7 @@ def submit_oms_order(req: OrderRequest):
     )
 
 
-@app.post("/api/oms/killswitch")
+@app.post("/api/oms/killswitch", dependencies=[Depends(require_admin_token)])
 def toggle_oms_killswitch(req: KillSwitchRequest):
     return OMS_ENGINE.toggle_kill_switch(req.active)
 
@@ -563,12 +601,12 @@ class WatchlistItemRequest(BaseModel):
     symbol: str
 
 
-@app.post("/api/watchlists/add")
+@app.post("/api/watchlists/add", dependencies=[Depends(require_admin_token)])
 def add_watchlist_symbol(req: WatchlistItemRequest):
     return WATCHLIST_ENGINE.add_symbol(req.name, req.symbol)
 
 
-@app.post("/api/watchlists/remove")
+@app.post("/api/watchlists/remove", dependencies=[Depends(require_admin_token)])
 def remove_watchlist_symbol(req: WatchlistItemRequest):
     return WATCHLIST_ENGINE.remove_symbol(req.name, req.symbol)
 
@@ -579,7 +617,7 @@ class AlertDispatchRequest(BaseModel):
     top_n: int = 4
 
 
-@app.post("/api/alerts/dispatch")
+@app.post("/api/alerts/dispatch", dependencies=[Depends(require_admin_token)])
 def dispatch_alerts(req: AlertDispatchRequest):
     return WATCHLIST_ENGINE.dispatch_alpha_briefing(
         webhook_url=req.webhook_url, prefer_live=req.prefer_live, top_n=req.top_n
@@ -615,7 +653,7 @@ class AutopilotToggleRequest(BaseModel):
     armed: bool
 
 
-@app.post("/api/autopilot/toggle")
+@app.post("/api/autopilot/toggle", dependencies=[Depends(require_admin_token)])
 def toggle_autopilot(req: AutopilotToggleRequest):
     return AUTOPILOT_ENGINE.set_armed(req.armed)
 
@@ -626,7 +664,7 @@ class AutopilotRunRequest(BaseModel):
     webhook_url: str = ""
 
 
-@app.post("/api/autopilot/run")
+@app.post("/api/autopilot/run", dependencies=[Depends(require_admin_token)])
 def run_autopilot(req: AutopilotRunRequest):
     return AUTOPILOT_ENGINE.run_cycle(
         dry_run=req.dry_run, prefer_live=req.prefer_live, webhook_url=req.webhook_url
@@ -931,7 +969,7 @@ def get_v14_cross_asset_macro(target_vol_pct: float = 10.0, prefer_live: bool = 
     )
 
 
-@app.post("/api/v14/lake/record/{symbol}")
+@app.post("/api/v14/lake/record/{symbol}", dependencies=[Depends(require_admin_token)])
 def post_v14_record_snapshot(symbol: str, prefer_live: bool = True):
     t = compute_cio_unified_conviction(symbol=symbol, prefer_live=prefer_live)
     return SIGNAL_LAKE_V14.record_snapshot(
@@ -992,7 +1030,7 @@ class SchedulerRunRequest(BaseModel):
     webhook_url: str = ""
 
 
-@app.post("/api/v16/scheduler/run-now")
+@app.post("/api/v16/scheduler/run-now", dependencies=[Depends(require_admin_token)])
 def post_v16_scheduler_run(req: SchedulerRunRequest):
     return SCHEDULER_V16.run_scheduled_cycle(prefer_live=req.prefer_live, webhook_url=req.webhook_url)
 
@@ -1013,7 +1051,7 @@ class OptionsOrderV17Request(BaseModel):
     route_to_alpaca: bool = False
 
 
-@app.post("/api/v17/options/order")
+@app.post("/api/v17/options/order", dependencies=[Depends(require_admin_token)])
 def post_v17_options_order(req: OptionsOrderV17Request):
     return OPTIONS_OMS_V17.submit_options_order(
         underlying=req.underlying,
@@ -1038,7 +1076,7 @@ class EarningsAlertRequest(BaseModel):
     top_n: int = Field(3, ge=1, le=6)
 
 
-@app.post("/api/v17/earnings/dispatch-alert")
+@app.post("/api/v17/earnings/dispatch-alert", dependencies=[Depends(require_admin_token)])
 def post_v17_earnings_alert(req: EarningsAlertRequest):
     return dispatch_t1_earnings_alert(
         webhook_url=req.webhook_url,
@@ -1102,6 +1140,147 @@ def get_v18_system_audit(prefer_live: bool = True):
         120.0,
         lambda: audit_platform_live_provenance(prefer_live=prefer_live),
     )
+
+
+# ── v19.0 CLOSED-LOOP EARNINGS AUTO-GRADER & MULTI-LEG OPTIONS OMS ──────────
+
+
+class OptionLegV19Model(BaseModel):
+    side: str = "BUY"
+    option_type: str = "CALL"
+    strike: float = Field(..., gt=0)
+    ratio: int = Field(1, ge=1, le=20)
+    entry_price: float = Field(0.5, gt=0)
+    expiry_date: str = ""
+
+
+class MultiLegOptionsOrderV19Request(BaseModel):
+    underlying: str = "MU"
+    structure: str = "1DTE_DEBIT_SPREAD"
+    legs: list[OptionLegV19Model]
+    contracts: int = Field(1, ge=1, le=500)
+    net_limit_price: Optional[float] = None
+    net_type: str = "DEBIT"
+    expiry_date: str = ""
+    route_to_alpaca: bool = False
+
+
+@app.post("/api/v19/options/multileg-order", dependencies=[Depends(require_admin_token)])
+def post_v19_multileg_options_order(req: MultiLegOptionsOrderV19Request):
+    return OPTIONS_OMS_V17.submit_multileg_options_order(
+        underlying=req.underlying,
+        structure=req.structure,
+        legs=[lg.model_dump() for lg in req.legs],
+        contracts=req.contracts,
+        net_limit_price=req.net_limit_price,
+        net_type=req.net_type,
+        expiry_date=req.expiry_date,
+        route_to_alpaca=req.route_to_alpaca,
+    )
+
+
+@app.get("/api/v19/options/blotter-mtm")
+def get_v19_options_blotter_mtm(limit: int = 15, prefer_live: bool = True):
+    return OPTIONS_OMS_V17.mark_blotter_to_market(limit=limit, prefer_live=prefer_live)
+
+
+class RecordT1PredictionRequest(BaseModel):
+    symbol: str = "MU"
+    report_date: str = ""
+    capital: float = 100_000.0
+    risk_pct: float = 1.0
+    prefer_live: bool = True
+
+
+@app.post("/api/v19/earnings/record-t1", dependencies=[Depends(require_admin_token)])
+def post_v19_record_t1_prediction(req: RecordT1PredictionRequest):
+    pred = predict_post_earnings_and_1dte_otm(
+        symbol=req.symbol,
+        capital=req.capital,
+        risk_pct=req.risk_pct,
+        prefer_live=req.prefer_live,
+    )
+    rec = CLOSED_LOOP_GRADER_V19.record_t1_prediction(pred, report_date=req.report_date)
+    return {"recorded": rec, "play_callout": pred["play_callout"]}
+
+
+@app.get("/api/v19/earnings/grader/status")
+def get_v19_earnings_grader_status(limit: int = 20, prefer_live: bool = True):
+    return CLOSED_LOOP_GRADER_V19.get_grader_dashboard(limit=limit, prefer_live=prefer_live)
+
+
+class GraderRunRequest(BaseModel):
+    prefer_live: bool = True
+
+
+@app.post("/api/v19/earnings/grader/run-now", dependencies=[Depends(require_admin_token)])
+def post_v19_earnings_grader_run(req: GraderRunRequest):
+    return CLOSED_LOOP_GRADER_V19.run_t_plus_1_auto_grader(prefer_live=req.prefer_live)
+
+
+@app.get("/api/v19/earnings/pillar-weights")
+def get_v19_bayesian_pillar_weights():
+    return {"weights": CLOSED_LOOP_GRADER_V19.get_pillar_weights_table()}
+
+
+# ── v19.5 INTRADAY 0DTE/1DTE DEALER CHARM, VANNA, VOMMA & SPEED DESK ────────
+
+
+@app.get("/api/v19/zerodte/{symbol}")
+def get_v19_intraday_zerodte(
+    symbol: str,
+    capital: float = 100_000.0,
+    risk_pct: float = 0.5,
+    hours_to_close: float = 3.5,
+    prefer_live: bool = True,
+):
+    sym = symbol.strip().upper()
+    return _ttl_cached(
+        f"v19_0dte:{sym}:{round(capital,0)}:{round(risk_pct,2)}:{round(hours_to_close,1)}:{prefer_live}",
+        90.0,
+        lambda: analyze_intraday_0dte_and_dealer_flows(
+            symbol=sym,
+            capital=capital,
+            risk_pct=risk_pct,
+            hours_to_close=hours_to_close,
+            prefer_live=prefer_live,
+        ),
+    )
+
+
+# ── v20.0 SEASON-WIDE 25-TICKER PURGED EARNINGS PORTFOLIO BACKTESTER ────────
+
+
+@app.get("/api/v20/earnings/season-backtest")
+def get_v20_season_earnings_backtest(
+    starting_capital: float = 100_000.0,
+    risk_pct_per_trade: float = 1.0,
+    min_conviction_threshold: float = 14.0,
+    max_priced_in_ceiling: float = 70.0,
+    prefer_live: bool = True,
+):
+    return run_season_wide_earnings_backtest_v20(
+        starting_capital=starting_capital,
+        risk_pct_per_trade=risk_pct_per_trade,
+        min_conviction_threshold=min_conviction_threshold,
+        max_priced_in_ceiling=max_priced_in_ceiling,
+        prefer_live=prefer_live,
+    )
+
+
+@app.get("/api/v20/auth/status")
+def get_v20_auth_status():
+    return {
+        "admin_token_required": bool(_configured_admin_token()),
+        "accepted_headers": ["X-Admin-Token", "Authorization: Bearer <token>"],
+        "protected_scopes": [
+            "oms_orders_and_killswitch",
+            "options_single_and_multileg_oms",
+            "autopilot_and_scheduler_triggers",
+            "webhook_alert_dispatch",
+            "signal_lake_and_grader_mutations",
+        ],
+    }
 
 
 @app.websocket("/ws/stream")
