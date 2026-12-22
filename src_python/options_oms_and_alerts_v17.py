@@ -564,7 +564,7 @@ def dispatch_t1_earnings_alert(webhook_url: str = "", prefer_live: bool = True, 
     rep_dates = {e["symbol"]: str(e.get("report_date", cal["as_of_date"])) for e in t1_events}
 
     lines = [
-        f"**ArbitrageFree-PINN v20.0 — 3:30 PM ET T-1 Earnings Play Callout ({cal['as_of_date']})**",
+        f"**ArbitrageFree Quantitative Terminal — 3:30 PM ET T-1 Earnings Play Callout ({cal['as_of_date']})**",
         f"Calendar: {cal['source']} · {cal['t_minus_1_count']} T-1 Releases Tomorrow",
         "",
     ]

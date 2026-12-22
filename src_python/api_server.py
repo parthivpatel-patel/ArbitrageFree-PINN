@@ -168,7 +168,7 @@ async def _app_lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="ArbitrageFree-PINN v20.0 — Institutional Quant Terminal API",
+    title="ArbitrageFree — Quantitative Research & Execution Terminal API",
     version="20.0.0",
     lifespan=_app_lifespan,
     description=(
@@ -1269,6 +1269,7 @@ def get_v20_season_earnings_backtest(
 
 
 @app.get("/api/v20/auth/status")
+@app.get("/api/auth/status")
 def get_v20_auth_status():
     return {
         "admin_token_required": bool(_configured_admin_token()),
@@ -1281,6 +1282,29 @@ def get_v20_auth_status():
             "signal_lake_and_grader_mutations",
         ],
     }
+
+
+# ── CLEAN VERSION-FREE SEMANTIC DOMAIN ROUTE ALIASES ─────────────────────────
+app.add_api_route("/api/executive/conviction/{symbol}", get_v13_cio_conviction, methods=["GET"])
+app.add_api_route("/api/executive/scan", get_v13_cio_scan, methods=["GET"])
+app.add_api_route("/api/tearsheet/{symbol}", get_v12_tearsheet, methods=["GET"], response_class=HTMLResponse)
+app.add_api_route("/api/earnings/calendar", get_v16_earnings_calendar, methods=["GET"])
+app.add_api_route("/api/earnings/intel/{symbol}", get_v18_earnings_intel, methods=["GET"])
+app.add_api_route("/api/earnings/scan", get_v18_earnings_scan, methods=["GET"])
+app.add_api_route("/api/earnings/grader/status", get_v19_earnings_grader_status, methods=["GET"])
+app.add_api_route("/api/earnings/season-backtest", get_v20_season_earnings_backtest, methods=["GET"])
+app.add_api_route("/api/forecast/horizon/{symbol}", get_v18_meta_alpha_forecast, methods=["GET"])
+app.add_api_route("/api/forensics/quality/{symbol}", get_v18_forensic_quality, methods=["GET"])
+app.add_api_route("/api/portfolio/kelly-cvar", get_v18_kelly_cvar_allocator, methods=["GET"])
+app.add_api_route("/api/zerodte/{symbol}", get_v19_intraday_zerodte, methods=["GET"])
+app.add_api_route("/api/options/blotter-mtm", get_v19_options_blotter_mtm, methods=["GET"])
+app.add_api_route(
+    "/api/options/multileg-order",
+    post_v19_multileg_options_order,
+    methods=["POST"],
+    dependencies=[Depends(require_admin_token)],
+)
+app.add_api_route("/api/system/audit", get_v18_system_audit, methods=["GET"])
 
 
 @app.websocket("/ws/stream")

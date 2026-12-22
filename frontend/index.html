@@ -74,9 +74,9 @@
   <header class="sticky top-0 z-40 bg-[#07080A]/95 backdrop-blur border-b border-[#1C2029]">
     <div class="px-5 h-12 flex items-center justify-between gap-4">
       <div class="flex items-center gap-4">
-        <div class="flex items-baseline gap-2">
+        <div class="flex items-baseline gap-2.5">
           <span class="serif text-2xl tracking-tight text-[#F2F1EC]">ArbitrageFree</span>
-          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">PINN // v20.0</span>
+          <span class="mono text-[10px] tracking-[0.2em] uppercase text-[#D4AF37] border border-[#D4AF37]/30 px-1.5 py-0.5">QUANTITATIVE TERMINAL</span>
         </div>
         <span class="hidden lg:inline-block h-4 w-[1px] bg-[#1C2029]"></span>
         <div id="tape-rates" class="hidden lg:flex items-center gap-3 mono text-[11px] text-[#9CA3AF]">
@@ -84,11 +84,15 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
         <!-- Global Ctrl+K Trigger -->
         <button onclick="openCmdPalette()" class="flex items-center gap-3 px-3 py-1 bg-[#11141B] hover:bg-[#171B24] border border-[#2A303E] text-xs text-[#9CA3AF] transition">
           <span class="text-[#F2F1EC]">Search 10,354 US Equities &amp; ETFs</span>
           <kbd class="mono text-[10px] px-1.5 py-0.5 bg-[#07080A] border border-[#2A303E] text-[#D4AF37]">Ctrl K</kbd>
+        </button>
+
+        <button onclick="openPlaybookModal()" title="Open Complete Trading Playbook, Entry Timing & Veto Rules (?)" class="flex items-center gap-1.5 mono text-[10px] uppercase tracking-wider px-2.5 py-1 bg-[#D4AF37]/15 border border-[#D4AF37]/50 hover:bg-[#D4AF37] hover:text-[#07080A] text-[#D4AF37] font-semibold transition">
+          <span>? PLAYBOOK</span>
         </button>
 
         <button onclick="promptAdminToken()" id="admin-auth-btn" title="Configure optional ADMIN_API_TOKEN for write/OMS routes" class="hidden sm:flex items-center gap-1.5 mono text-[10px] uppercase tracking-wider px-2.5 py-1 border border-[#2A303E] hover:border-[#D4AF37] text-[#9CA3AF]">
@@ -115,71 +119,75 @@
   <!-- WORKSTATION BODY (SIDEBAR RAIL + CANVAS) -->
   <div class="flex-1 flex flex-col md:flex-row">
     <!-- LEFT INSTITUTIONAL RAIL -->
-    <aside class="w-full md:w-56 shrink-0 border-b md:border-b-0 md:border-r border-[#1C2029] bg-[#090B0E] flex md:flex-col overflow-x-auto">
-      <div class="hidden md:block px-4 pt-4 pb-2 text-[10px] mono uppercase tracking-[0.18em] text-[#5B6270]">Execution Desks</div>
-      <button onclick="switchTab('cio')" id="nav-cio" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">00</span><span>CIO Command Center</span>
+    <aside class="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-[#1C2029] bg-[#090B0E] flex md:flex-col overflow-x-auto">
+      <div class="hidden md:block px-4 pt-3.5 pb-1.5 text-[9px] mono uppercase tracking-[0.2em] text-[#5B6270]">Core Equities &amp; Risk</div>
+      <button onclick="switchTab('cio')" id="nav-cio" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">00</span><span>Executive Signal Command</span>
       </button>
-      <button onclick="switchTab('alpha')" id="nav-alpha" class="nav-item nav-active px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">01</span><span>Alpha &amp; Candlesticks</span>
+      <button onclick="switchTab('alpha')" id="nav-alpha" class="nav-item nav-active px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">01</span><span>Equity Alpha &amp; Charting</span>
       </button>
-      <button onclick="switchTab('gex')" id="nav-gex" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">02</span><span>Dealer GEX &amp; Payoff</span>
+      <button onclick="switchTab('gex')" id="nav-gex" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">02</span><span>Options Gamma &amp; Payoff</span>
       </button>
-      <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">03</span><span>Dupire PINN &amp; Vol Arb</span>
+      <button onclick="switchTab('scanner')" id="nav-scanner" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">03</span><span>Neural Vol &amp; Chain Scanner</span>
       </button>
-      <button onclick="switchTab('statarb')" id="nav-statarb" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">04</span><span>Stat-Arb Cointegration</span>
+      <button onclick="switchTab('statarb')" id="nav-statarb" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">04</span><span>Pairs Stat-Arb Scanner</span>
       </button>
-      <button onclick="switchTab('sectors')" id="nav-sectors" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">05</span><span>Sectors &amp; Book Risk</span>
+      <button onclick="switchTab('sectors')" id="nav-sectors" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">05</span><span>Sector Flow &amp; Book VaR</span>
       </button>
-      <button onclick="switchTab('walkforward')" id="nav-walkforward" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">06</span><span>Walk-Forward &amp; IC</span>
+      <button onclick="switchTab('walkforward')" id="nav-walkforward" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">06</span><span>Walk-Forward Alpha Audit</span>
       </button>
-      <button onclick="switchTab('portfolio')" id="nav-portfolio" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">07</span><span>Ledoit-Wolf Optimizer</span>
+      <button onclick="switchTab('portfolio')" id="nav-portfolio" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">07</span><span>Market-Neutral Optimizer</span>
       </button>
-      <button onclick="switchTab('pricer')" id="nav-pricer" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">08</span><span>C++17 American PDE</span>
+      <button onclick="switchTab('pricer')" id="nav-pricer" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">08</span><span>American Option Pricer</span>
       </button>
-      <button onclick="switchTab('oms')" id="nav-oms" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#7E8594]">09</span><span>OMS, Watchlists &amp; Alerts</span>
+      <button onclick="switchTab('oms')" id="nav-oms" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#7E8594]">09</span><span>Execution OMS &amp; Alerts</span>
       </button>
-      <button onclick="switchTab('frontier')" id="nav-frontier" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">10</span><span>Frontier Physics &amp; AI</span>
+
+      <div class="hidden md:block px-4 pt-3 pb-1.5 border-t border-[#14171F] text-[9px] mono uppercase tracking-[0.2em] text-[#5B6270]">Quantitative Models &amp; Surfaces</div>
+      <button onclick="switchTab('frontier')" id="nav-frontier" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">10</span><span>Regime Physics &amp; Hedging</span>
       </button>
-      <button onclick="switchTab('mlv8')" id="nav-mlv8" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">11</span><span>ML Alpha &amp; CPCV</span>
+      <button onclick="switchTab('mlv8')" id="nav-mlv8" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">11</span><span>Factor ML &amp; Overfit Audit</span>
       </button>
-      <button onclick="switchTab('micro')" id="nav-micro" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">12</span><span>Microstructure &amp; TCA</span>
+      <button onclick="switchTab('micro')" id="nav-micro" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">12</span><span>Order-Book Flow &amp; TCA</span>
       </button>
-      <button onclick="switchTab('deriv10')" id="nav-deriv10" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">13</span><span>Derivatives &amp; eSSVI</span>
+      <button onclick="switchTab('deriv10')" id="nav-deriv10" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">13</span><span>Vol Surface &amp; Yield Curve</span>
       </button>
-      <button onclick="switchTab('alt11')" id="nav-alt11" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">14</span><span>Alt-Data, HRP &amp; Stress</span>
+      <button onclick="switchTab('alt11')" id="nav-alt11" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">14</span><span>Insider Flow &amp; Crisis Stress</span>
       </button>
-      <button onclick="switchTab('v12')" id="nav-v12" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">15</span><span>Strategy Builder &amp; Firewall</span>
+      <button onclick="switchTab('v12')" id="nav-v12" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">15</span><span>Spread Builder &amp; Risk Gate</span>
       </button>
-      <button onclick="switchTab('v15')" id="nav-v15" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">16</span><span>Shadow Lake, Macro &amp; PEAD</span>
+
+      <div class="hidden md:block px-4 pt-3 pb-1.5 border-t border-[#14171F] text-[9px] mono uppercase tracking-[0.2em] text-[#5B6270]">Catalysts, Earnings &amp; 0DTE</div>
+      <button onclick="switchTab('v15')" id="nav-v15" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">16</span><span>Macro Parity &amp; Drift Lake</span>
       </button>
-      <button onclick="switchTab('v16')" id="nav-v16" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">17</span><span>15-Pillar Earnings ML</span>
+      <button onclick="switchTab('v16')" id="nav-v16" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">17</span><span>Pre-Earnings T-1 Playbook</span>
       </button>
-      <button onclick="switchTab('v18')" id="nav-v18" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">18</span><span>Kalman Stacking &amp; Forensics</span>
+      <button onclick="switchTab('v18')" id="nav-v18" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">18</span><span>Horizon Forecast &amp; Forensics</span>
       </button>
-      <button onclick="switchTab('v19')" id="nav-v19" class="nav-item px-4 py-2.5 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
-        <span class="mono text-[10px] text-[#D4AF37]">19</span><span>0DTE Charm &amp; Season BT</span>
+      <button onclick="switchTab('v19')" id="nav-v19" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[10px] text-[#D4AF37]">19</span><span>Intraday 0DTE &amp; Season Proof</span>
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
-        <div class="mono text-[#9CA3AF] mb-1">PROVIDERS ACTIVE</div>
+        <div class="mono text-[#9CA3AF] mb-1">LIVE FEEDS · RELEASE 20.0</div>
         <div>FRED · Alpaca IEX · Finnhub · Polygon · Alpha Vantage · SEC EDGAR · Kraken L2</div>
       </div>
     </aside>
@@ -361,11 +369,11 @@
         </div>
       </section>
 
-      <!-- ==================== 04. STAT-ARB COINTEGRATION PAIRS DESK ==================== -->
+      <!-- ==================== 04. PAIRS STAT-ARB SCANNER ==================== -->
       <section id="panel-statarb" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Two Sigma / HRT Relative-Value Desk</div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Relative-Value &amp; Cointegration Desk</div>
             <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Statistical Arbitrage, Engle-Granger Cointegration &amp; OU Half-Life</h2>
           </div>
           <div class="flex items-center gap-2 text-xs">
@@ -395,12 +403,12 @@
         </div>
       </section>
 
-      <!-- ==================== 05. SECTOR ROTATION TREEMAP & LIVE BOOK RISK ==================== -->
+      <!-- ==================== 05. SECTOR FLOW & BOOK VAR ==================== -->
       <section id="panel-sectors" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Goldman Marquee Macro &amp; Risk Cockpit</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Sector Rotation Treemap &amp; Live Alpaca Book Risk</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Cross-Sector Macro &amp; Portfolio Risk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Sector Rotation Treemap &amp; Live Book Value-at-Risk</h2>
           </div>
           <button onclick="loadSectorsAndRisk()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold text-xs">Refresh Live Risk</button>
         </div>
@@ -611,16 +619,16 @@
         </div>
       </section>
 
-      <!-- ==================== 10. FRONTIER PHYSICS, ECONOPHYSICS & AI LAB ==================== -->
+      <!-- ==================== 10. REGIME PHYSICS & DEEP HEDGING ==================== -->
       <section id="panel-frontier" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel / CFM / J.P. Morgan AI Research Lab</div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Quantitative Physics &amp; Optimal Control</div>
             <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Random Matrix Theory, 3-State HMM, Conformal SL/PT, Almgren-Chriss &amp; Deep Hedging</h2>
           </div>
           <div class="flex items-center gap-2 text-xs">
             <input id="fr-sym" type="text" value="SPY" class="w-24 panel-inset px-2.5 py-1.5 mono uppercase text-white" />
-            <button id="fr-btn" onclick="loadFrontierLab()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Frontier Suite</button>
+            <button id="fr-btn" onclick="loadFrontierLab()" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Regime &amp; Hedging</button>
           </div>
         </div>
 
@@ -665,16 +673,16 @@
         </div>
       </section>
 
-      <!-- ==================== 11. v8.0 INSTITUTIONAL ML ALPHA, META-LABELING & CPCV ==================== -->
+      <!-- ==================== 11. FACTOR ML & OVERFIT AUDIT ==================== -->
       <section id="panel-mlv8" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Two Sigma / López de Prado Anti-Overfitting Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Meta-Labeling, FFD, CPCV / DSR / PBO &amp; 7-Factor Neutralizer</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Factor Machine Learning &amp; Overfitting Defense</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Triple-Barrier Meta-Labeling, FFD, CPCV / DSR / PBO &amp; 7-Factor Neutralizer</h2>
           </div>
           <div class="flex items-center gap-2 text-xs">
             <input id="ml8-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
-            <button onclick="loadMLv8()" id="ml8-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v8.0 ML Suite</button>
+            <button onclick="loadMLv8()" id="ml8-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Factor &amp; Overfit Audit</button>
           </div>
         </div>
 
@@ -727,16 +735,16 @@
         </div>
       </section>
 
-      <!-- ==================== 12. v9.0 MARKET MICROSTRUCTURE, HAWKES PHYSICS & LIVE TCA ==================== -->
+      <!-- ==================== 12. ORDER-BOOK FLOW & TCA ==================== -->
       <section id="panel-micro" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">HRT / Jump / Tower Microstructure &amp; Execution Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Live L2 OFI, Stoikov Micro-Price, VPIN, C++17 Hawkes &amp; TCA</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Order-Book Microstructure &amp; Execution Cost</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Live L2 Order-Flow Imbalance, Stoikov Micro-Price, VPIN, Hawkes &amp; TCA</h2>
           </div>
           <div class="flex items-center gap-2 text-xs">
             <input id="mc9-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
-            <button onclick="loadMicroV9()" id="mc9-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v9.0 Micro Suite</button>
+            <button onclick="loadMicroV9()" id="mc9-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Microstructure &amp; TCA</button>
           </div>
         </div>
 
@@ -815,16 +823,16 @@
         </div>
       </section>
 
-      <!-- ==================== 13. v10.0 DERIVATIVES, eSSVI, COS BATES SVJ, SIGNATURES & DISPERSION ==================== -->
+      <!-- ==================== 13. VOL SURFACE & YIELD CURVE ==================== -->
       <section id="panel-deriv10" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Jane Street / Citadel Securities / Goldman Strats Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Arbitrage-Free eSSVI, COS Bates SVJ, FRED Forward Curve, Path Signatures &amp; Dispersion</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Derivatives Surfaces, Jump-Diffusion &amp; Rates</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Arbitrage-Free eSSVI, COS Bates SVJ, FRED Yield Curve &amp; Index Dispersion</h2>
           </div>
           <div class="flex items-center gap-2 text-xs">
             <input id="d10-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
-            <button onclick="loadDerivV10()" id="d10-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v10.0 Vol Suite</button>
+            <button onclick="loadDerivV10()" id="d10-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Calibrate Surface &amp; Curve</button>
           </div>
         </div>
 
@@ -884,16 +892,16 @@
         </div>
       </section>
 
-      <!-- ==================== 14. v11.0 ALT-DATA, SEC FORM 4/13D, UOA, HRP/BL & CRISIS REPLAY ==================== -->
+      <!-- ==================== 14. INSIDER FLOW & CRISIS STRESS ==================== -->
       <section id="panel-alt11" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Point72 / Millennium / Bridgewater / AQR Multi-Pod Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">SEC Form 4 &amp; 13D/13G, Loughran-McDonald NLP, UOA, HRP / Black-Litterman &amp; Crisis Replay</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Institutional Filings, Options Sweeps &amp; Stress Testing</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">SEC Form 4 &amp; 13D/13G, Financial NLP, Unusual Options, HRP &amp; Crisis Replay</h2>
           </div>
           <div class="flex items-center gap-2 text-xs">
             <input id="a11-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
-            <button onclick="loadAltV11()" id="a11-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v11.0 Suite</button>
+            <button onclick="loadAltV11()" id="a11-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Filings &amp; Stress Audit</button>
           </div>
         </div>
 
@@ -964,12 +972,12 @@
         </div>
       </section>
 
-      <!-- ==================== 15. v12.0 MULTI-LEG STRATEGY BUILDER, RISK FIREWALL, MLOPS DRIFT & TEARSHEET ==================== -->
+      <!-- ==================== 15. SPREAD BUILDER & RISK GATE ==================== -->
       <section id="panel-v12" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel Tech / Goldman Marquee Production Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Multi-Leg Options Builder, Pre-Trade Risk Firewall, MLOps Drift &amp; Tearsheet</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Options Structuring, Risk Firewall &amp; Model Governance</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Multi-Leg Options Builder, Pre-Trade Risk Firewall, Model Drift &amp; Tearsheet</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <input id="v12-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
@@ -981,7 +989,7 @@
               <option value="IRON_BUTTERFLY">Iron Butterfly</option>
             </select>
             <input id="v12-dte" type="number" value="30" min="1" max="365" class="w-16 panel-inset px-2 py-1.5 mono text-white outline-none" title="DTE" />
-            <button onclick="loadDeskV12()" id="v12-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Evaluate Desk</button>
+            <button onclick="loadDeskV12()" id="v12-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Price Structure</button>
             <button onclick="openTearsheetV12()" class="px-3.5 py-1.5 border border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#D4AF37]/10 mono font-semibold">Export PDF Tearsheet ↗</button>
           </div>
         </div>
@@ -1039,12 +1047,12 @@
         </div>
       </section>
 
-      <!-- ==================== 00. v13.0 CIO COMMAND CENTER (UNIFIED 15-DESK BRAIN & FRICTION BACKTEST) ==================== -->
+      <!-- ==================== 00. EXECUTIVE SIGNAL COMMAND ==================== -->
       <section id="panel-cio" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel / Two Sigma / Millennium Unified Master Controller</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">CIO Command Center &mdash; 15-Desk Unified Conviction &amp; Friction Simulator</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Executive Portfolio Governance &amp; Master Signal Synthesis</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Executive Signal Command &mdash; 20-Desk Unified Conviction &amp; Friction Simulator</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <input id="cio-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
@@ -1096,17 +1104,17 @@
         <div id="cio-exec-log" class="hidden panel-inset p-3 mono text-[11px] text-[#D4AF37]"></div>
       </section>
 
-      <!-- ==================== 16. v14/v15 SHADOW MODE A/B LAKE, CROSS-ASSET MACRO PARITY & EARNINGS PEAD ==================== -->
+      <!-- ==================== 16. MACRO PARITY & DRIFT LAKE ==================== -->
       <section id="panel-v15" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Bridgewater / AQR / Point72 Macro &amp; Event-Driven Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Shadow Mode A/B Leaderboard, Signal Lake, 10% Vol-Target Macro &amp; Earnings PEAD</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Model A/B Governance, Macro Parity &amp; Post-Earnings Drift</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Shadow Model Leaderboard, Signal Lake, 10% Vol-Target Macro &amp; Post-Earnings Drift</h2>
           </div>
           <div class="flex items-center gap-2 text-xs">
             <input id="v15-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
-            <button onclick="loadDeskV15()" id="v15-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v15.0 Suite</button>
-            <button onclick="recordLakeSnapshot()" class="px-3.5 py-1.5 border border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#D4AF37]/10 mono font-semibold">Persist CIO Snapshot</button>
+            <button onclick="loadDeskV15()" id="v15-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Lake, Macro &amp; Drift</button>
+            <button onclick="recordLakeSnapshot()" class="px-3.5 py-1.5 border border-[#D4AF37]/60 text-[#D4AF37] hover:bg-[#D4AF37]/10 mono font-semibold">Persist Signal Snapshot</button>
           </div>
         </div>
 
@@ -1154,7 +1162,7 @@
 
           <div class="lg:col-span-5 panel p-4 space-y-2">
             <div class="flex justify-between mono text-[11px]">
-              <span class="text-[#D4AF37] uppercase">Persistent SQLite Signal Lake (Recent Snapshots)</span>
+              <span class="text-[#D4AF37] uppercase">Persistent Signal Lake (Recent Snapshots)</span>
               <span id="v15-lake-meta" class="text-[#7E8594]">data/signal_lake.db</span>
             </div>
             <table class="w-full text-left mono text-[11px]">
@@ -1167,18 +1175,18 @@
         </div>
       </section>
 
-      <!-- ==================== 17. v18.0 15-PILLAR T-1 EARNINGS INTELLIGENCE, GUIDANCE ML, SUPPLY-CHAIN & PRICED-IN ENGINE ==================== -->
+      <!-- ==================== 17. PRE-EARNINGS T-1 PLAYBOOK ==================== -->
       <section id="panel-v16" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Susquehanna / Point72 / Citadel Event-Driven Earnings Intelligence v18.0</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">15-Pillar T-1 Earnings ML, Forward-Guidance Projector, Supply-Chain XBRL &amp; Priced-In Audit</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Pre-Earnings Catalyst, Forward Guidance &amp; Priced-In Engine</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">15-Pillar Pre-Earnings Playbook, Guidance Projector, Supply-Chain XBRL &amp; Priced-In Gate</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <input id="v16-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
             <input id="v16-cap" type="number" value="100000" step="10000" class="w-24 panel-inset px-2 py-1.5 mono text-white outline-none" title="Capital ($)" />
             <input id="v16-risk" type="number" value="1.0" step="0.25" class="w-14 panel-inset px-2 py-1.5 mono text-white outline-none" title="Max Risk %" />
-            <button onclick="loadDeskV16()" id="v16-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run 15-Pillar Earnings ML</button>
+            <button onclick="loadDeskV16()" id="v16-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Evaluate Earnings Setup</button>
             <button onclick="runSchedulerNow()" id="v16-sched-btn" class="px-3.5 py-1.5 border border-[#16C784]/60 text-[#16C784] hover:bg-[#16C784]/10 mono font-semibold">Run Market-Hours Cycle</button>
           </div>
         </div>
@@ -1350,18 +1358,18 @@
         </div>
       </section>
 
-      <!-- ==================== 18. v18.0 KALMAN STATE-SPACE, PURGED STACKING MULTI-HORIZON FAN, FORENSICS & KELLY-CVaR ==================== -->
+      <!-- ==================== 18. HORIZON FORECAST & FORENSICS ==================== -->
       <section id="panel-v18" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Renaissance / Two Sigma / AQR Multi-Horizon Meta-Alpha &amp; Forensic Accounting Desk</div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">State-Space Multi-Horizon Forecasting &amp; Forensic Accounting</div>
             <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Kinematic Kalman Filter, Purged Stacking Fan (1D–63D), SEC XBRL Forensics &amp; Kelly-CVaR</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <input id="v18-sym" type="text" value="NVDA" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
             <input id="v18-cap" type="number" value="1000000" step="100000" class="w-28 panel-inset px-2 py-1.5 mono text-white outline-none" title="Book NAV ($)" />
             <input id="v18-kelly" type="number" value="0.35" step="0.05" class="w-16 panel-inset px-2 py-1.5 mono text-white outline-none" title="Fractional Kelly" />
-            <button onclick="loadDeskV18()" id="v18-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run v18.0 Meta-Alpha Suite</button>
+            <button onclick="loadDeskV18()" id="v18-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run Horizon &amp; Forensic Suite</button>
           </div>
         </div>
 
@@ -1434,18 +1442,18 @@
         </div>
       </section>
 
-      <!-- ==================== 19. v20.0 INTRADAY 0DTE/1DTE DEALER CHARM-VANNA DESK & 25-STOCK SEASON EARNINGS BACKTESTER ==================== -->
+      <!-- ==================== 19. INTRADAY 0DTE & SEASON PROOF ==================== -->
       <section id="panel-v19" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Citadel / Jane Street / SpotGamma Intraday 0DTE Flow &amp; Purged Season Portfolio Proof</div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Intraday 0DTE Market-Maker Flows &amp; Purged Season Portfolio Validation</div>
             <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">C++17 0DTE Charm-Vanna-Speed Dealer Flows &amp; 25-Stock Season Earnings Backtester</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <input id="v19-sym" type="text" value="SPY" class="w-20 panel-inset px-2.5 py-1.5 mono text-white uppercase outline-none" />
             <input id="v19-cap" type="number" value="100000" step="25000" class="w-24 panel-inset px-2 py-1.5 mono text-white outline-none" title="Capital ($)" />
             <input id="v19-hrs" type="number" value="3.5" step="0.5" min="0.5" max="6.5" class="w-16 panel-inset px-2 py-1.5 mono text-white outline-none" title="Hours to 4:00 PM Close" />
-            <button onclick="loadDeskV19()" id="v19-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Run 0DTE Charm/Vanna Desk</button>
+            <button onclick="loadDeskV19()" id="v19-btn" class="px-4 py-1.5 bg-[#D4AF37] text-[#07080A] font-semibold">Evaluate 0DTE Dealer Flow</button>
           </div>
         </div>
 
@@ -1500,11 +1508,11 @@
           </div>
         </div>
 
-        <!-- v20.0 SEASON-WIDE 25-TICKER PURGED WALK-FORWARD EARNINGS PORTFOLIO BACKTESTER -->
+        <!-- SEASON-WIDE 25-TICKER PURGED WALK-FORWARD EARNINGS PORTFOLIO BACKTESTER -->
         <div class="panel p-5 space-y-4 mono text-[11px] border-t-2 border-t-[#D4AF37]">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div class="text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">v20.0 Purged Season-Wide Earnings Options Portfolio Backtester (25 Liquid Bellwethers · C++17 IV Crush + 3% Slippage)</div>
+              <div class="text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Purged Season-Wide Earnings Options Portfolio Backtester (25 Liquid Bellwethers · C++17 IV Crush + 3% Slippage)</div>
               <div class="serif text-2xl text-[#F2F1EC]">Disciplined 15-Pillar Debit Spreads + Priced-In Veto vs. Unfiltered Naked 1DTE OTM Benchmark</div>
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -1600,6 +1608,75 @@
     </div>
   </div>
 
+  <!-- INTERACTIVE OPERATOR PLAYBOOK, ENTRY TIMING & RISK VETO GUIDE MODAL -->
+  <div id="playbook-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-start justify-center pt-12 px-4" onclick="if(event.target===this) closePlaybookModal()">
+    <div class="w-full max-w-4xl bg-[#0C0E12] border border-[#D4AF37]/40 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-[#1C2029] px-5 py-3.5">
+        <div>
+          <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">ArbitrageFree Institutional Operator Manual</div>
+          <div class="serif text-2xl text-[#F2F1EC]">When to Enter, What to Check &amp; How Every Desk Works</div>
+        </div>
+        <button onclick="closePlaybookModal()" class="mono text-xs text-[#9CA3AF] hover:text-white border border-[#2A303E] px-2.5 py-1">ESC</button>
+      </div>
+
+      <div class="px-5 py-4 overflow-y-auto space-y-4 text-xs leading-relaxed text-[#D1D5DB]">
+        <div class="panel-inset p-3.5 border-l-2 border-l-[#D4AF37] space-y-1.5">
+          <div class="mono text-[11px] text-[#D4AF37] font-semibold uppercase">1. Daily Institutional Trading Clock (Eastern Time — ET)</div>
+          <div class="mono text-[11px] space-y-1">
+            <div><b class="text-white">09:30 – 09:45 ET (Opening Range):</b> Do NOT chase the 9:30 open. Wait for the 15-minute Opening Range (ORB) to form; at <b>09:40 ET</b> the T+1 Earnings Auto-Grader marks yesterday's earnings plays — exit T-1 earnings spreads between <b>09:35 – 10:10 ET</b>.</div>
+            <div><b class="text-white">09:45 – 11:30 ET (Morning Trend &amp; Swing Entries):</b> Best window for <b>Desk 00 (Executive Signal Command)</b>, <b>Desk 01 (Equity Alpha)</b>, and <b>Desk 18 (Horizon Forecast)</b> multi-day entries when price confirms above/below Intraday VWAP.</div>
+            <div><b class="text-white">12:00 – 14:30 ET (Intraday 0DTE Pin / Spread Window):</b> Check <b>Desk 19 (Intraday 0DTE)</b> for Positive-GEX Iron Condors or Charm/Vanna directional spreads once midday range &amp; IV/RV ratio stabilize.</div>
+            <div><b class="text-white">15:30 – 15:55 ET (Pre-Earnings T-1 Entry Window):</b> At <b>15:30 ET</b>, review tomorrow's earnings releases on <b>Desk 17 (Pre-Earnings T-1 Playbook)</b>. Enter approved 1DTE Debit Spreads at <b>15:35 – 15:55 ET</b> right before the close to minimize pre-event decay.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="panel-inset p-3.5 space-y-1.5">
+            <div class="mono text-[11px] text-[#16C784] font-semibold uppercase">2. Pre-Earnings T-1 Trade Checklist (Desk 17)</div>
+            <ul class="list-disc pl-4 space-y-1 text-[11px]">
+              <li><b>Callout Banner Must Be Actionable:</b> Only trade when the banner calls <span class="mono text-[#D4AF37]">BUY 1DTE OTM CALL/PUT DEBIT SPREAD</span> or <span class="mono text-[#D4AF37]">SELL 1DTE IRON CONDOR</span>. If it says <span class="mono text-[#EA3943]">SKIP / NO TRADE</span>, stand aside.</li>
+              <li><b>Check Priced-In Score (&lt; 68/100):</b> Scores &ge; 72 mean "Priced for Perfection" (high 15-day run-up + rich forward P/E) where even EPS beats often sell off.</li>
+              <li><b>Check Guidance Raise Prob (&ge; 58% for Calls / &le; 40% for Puts):</b> Post-earnings moves are driven by <i>next quarter's guidance</i>, not backward EPS.</li>
+              <li><b>Prefer Atomic Multi-Leg Debit Spreads over Naked 1DTE:</b> Selling the outer wing offsets 35–45% overnight IV crush and cuts your breakeven move nearly in half.</li>
+            </ul>
+          </div>
+
+          <div class="panel-inset p-3.5 space-y-1.5">
+            <div class="mono text-[11px] text-[#60A5FA] font-semibold uppercase">3. Intraday 0DTE Trade Checklist (Desk 19)</div>
+            <ul class="list-disc pl-4 space-y-1 text-[11px]">
+              <li><b>Check GEX Regime First:</b> <span class="mono text-[#16C784]">POSITIVE GAMMA</span> means dealers buy dips and sell rips (favor Iron Condors / Credit Spreads toward the <b>Pin Magnet</b>). <span class="mono text-[#EA3943]">NEGATIVE GAMMA</span> means dealers amplify breakouts (favor Debit Spreads).</li>
+              <li><b>Align with Charm Shares into 4PM:</b> Positive Charm (+50k+ shs) provides mechanical dealer buying into the close; negative Charm creates afternoon selling pressure.</li>
+              <li><b>Respect the ATM Straddle Cone:</b> Place short credit strikes outside the Upper/Lower Expected-Move Band and Call/Put Walls.</li>
+              <li><b>Size Strictly at 0.25% – 0.50% Risk:</b> 0DTE gamma moves fast; always use defined-risk 2-leg or 4-leg atomic spreads.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="panel-inset p-3.5 space-y-1.5">
+            <div class="mono text-[11px] text-[#D4AF37] font-semibold uppercase">4. Multi-Day Equity &amp; Swing Checklist (Desks 00, 01, 18)</div>
+            <ul class="list-disc pl-4 space-y-1 text-[11px]">
+              <li><b>Start on Desk 00 (Executive Signal Command):</b> Require <b>5/6 or 6/6 Safety Gates Passed</b> and Conviction Score &ge; +25 (Long) or &le; -25 (Short).</li>
+              <li><b>Confirm Horizon &amp; Accounting on Desk 18:</b> Verify the 5D/21D Purged Stacking Fan slopes in your direction, Kalman Velocity SNR &gt; 1.0, <b>Piotroski F-Score &ge; 6/9</b>, and <b>Altman Z &gt; 3.0</b> (zero accounting red flags).</li>
+              <li><b>Use Exact Conformal Entry / SL / PT:</b> Enter near the quoted limit/VWAP level and always attach the Conformal 90%/95% Stop-Loss and PT1/PT2 brackets via Desk 09 OMS.</li>
+            </ul>
+          </div>
+
+          <div class="panel-inset p-3.5 border border-[#EA3943]/40 space-y-1.5">
+            <div class="mono text-[11px] text-[#EA3943] font-semibold uppercase">5. Five Hard Veto Rules — NEVER Enter When:</div>
+            <ul class="list-disc pl-4 space-y-1 text-[11px]">
+              <li><b>VPIN &ge; 0.62 or Hawkes &eta; &ge; 0.85 (Desk 12):</b> Informed toxic order-flow cascade active; spreads widen and stops slip.</li>
+              <li><b>HMM Regime = VOLATILITY_CRISIS with FRED Gate &lt; 0.65x (Desks 01, 10):</b> Macro liquidity contraction; cut gross exposure.</li>
+              <li><b>Earnings Priced-In &ge; 72/100 on Bullish Tape (Desk 17):</b> Classic "Beat-and-Drop" sell-the-news trap.</li>
+              <li><b>Guidance Projection Conflicts with Price Trend (Desk 17):</b> Never buy calls into a projected guidance cut.</li>
+              <li><b>Pre-Trade Firewall Rejects Ticket (Desks 09, 15):</b> Never override the ±3% fat-finger collar, concentration cap, or daily kill-switch.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     let alphaCache = null;
     let killSwitchState = false;
@@ -1647,13 +1724,22 @@
       syncAdminAuthBadge();
     }
 
-    // ── KEYBOARD SHORTCUT: CTRL+K / CMD+K ────────────────────────────────────
+    function openPlaybookModal() { document.getElementById('playbook-modal').classList.remove('hidden'); }
+    function closePlaybookModal() { document.getElementById('playbook-modal').classList.add('hidden'); }
+
+    // ── KEYBOARD SHORTCUT: CTRL+K / CMD+K / ? PLAYBOOK ───────────────────────
     document.addEventListener('keydown', e => {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openCmdPalette();
+      } else if (e.key === '?' && !inInput) {
+        e.preventDefault();
+        openPlaybookModal();
       } else if (e.key === 'Escape') {
         closeCmdPalette();
+        closePlaybookModal();
       }
     });
 
@@ -2411,7 +2497,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run Frontier Suite'; btn.disabled = false;
+      btn.textContent = 'Run Regime & Hedging'; btn.disabled = false;
     }
 
     // ── 11. v8.0 INSTITUTIONAL ML ALPHA, META-LABELING, CPCV & 7-FACTOR NEUTRALIZER ──
@@ -2466,7 +2552,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run v8.0 ML Suite'; btn.disabled = false;
+      btn.textContent = 'Run Factor & Overfit Audit'; btn.disabled = false;
     }
 
     // ── 12. v9.0 MICROSTRUCTURE, L2 OFI, VPIN, C++17 HAWKES & LIVE TCA ────────
@@ -2551,7 +2637,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run v9.0 Micro Suite'; btn.disabled = false;
+      btn.textContent = 'Run Microstructure & TCA'; btn.disabled = false;
     }
 
     // ── 13. v10.0 DERIVATIVES, eSSVI, COS BATES SVJ, SIGNATURES & DISPERSION ──
@@ -2618,7 +2704,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run v10.0 Vol Suite'; btn.disabled = false;
+      btn.textContent = 'Calibrate Surface & Curve'; btn.disabled = false;
     }
 
     // ── 14. v11.0 ALT-DATA, SEC FORM 4/13D, UOA, HRP/BL & CRISIS REPLAY ──────
@@ -2690,7 +2776,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run v11.0 Suite'; btn.disabled = false;
+      btn.textContent = 'Run Filings & Stress Audit'; btn.disabled = false;
     }
 
     // ── 15. v12.0 STRATEGY BUILDER, PRE-TRADE FIREWALL, MLOPS DRIFT & TEARSHEET ──
@@ -2759,7 +2845,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Evaluate Desk'; btn.disabled = false;
+      btn.textContent = 'Price Structure'; btn.disabled = false;
     }
 
     async function runFirewallCheck() {
@@ -2912,7 +2998,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run v15.0 Suite'; btn.disabled = false;
+      btn.textContent = 'Run Lake, Macro & Drift'; btn.disabled = false;
     }
 
     async function recordLakeSnapshot() {
@@ -3043,7 +3129,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run 15-Pillar Earnings ML'; btn.disabled = false;
+      btn.textContent = 'Evaluate Earnings Setup'; btn.disabled = false;
     }
 
     async function loadClosedLoopGraderCard() {
@@ -3141,7 +3227,7 @@
       const log = document.getElementById('v17-opt-log');
       log.classList.remove('hidden');
       if (!_lastEarningsPred) {
-        log.textContent = 'Click "Run 15-Pillar Earnings ML" first to structure a trade.';
+        log.textContent = 'Click "Evaluate Earnings Setup" first to structure a trade.';
         return;
       }
       const p = _lastEarningsPred;
@@ -3216,7 +3302,7 @@
       const cap = parseFloat(document.getElementById('v18-cap').value) || 1000000;
       const kelly = parseFloat(document.getElementById('v18-kelly').value) || 0.35;
       document.getElementById('v18-sym').value = sym;
-      btn.textContent = 'Running v18.0...'; btn.disabled = true;
+      btn.textContent = 'Computing Forecast...'; btn.disabled = true;
 
       const tasks = [
         fetch(`/api/v18/meta-alpha/forecast/${sym}`).then(r => r.json()).then(d => {
@@ -3304,7 +3390,7 @@
       ];
 
       await Promise.allSettled(tasks);
-      btn.textContent = 'Run v18.0 Meta-Alpha Suite'; btn.disabled = false;
+      btn.textContent = 'Run Horizon & Forensic Suite'; btn.disabled = false;
     }
 
     // ── 19. v20.0 INTRADAY 0DTE CHARM/VANNA DESK & 25-STOCK SEASON EARNINGS BACKTEST ─
@@ -3380,14 +3466,14 @@
           yaxis2:{overlaying:'y',side:'right',title:'Charm Shs/Hr',gridcolor:'rgba(0,0,0,0)'}
         }, {displayModeBar:false,responsive:true});
       } finally {
-        btn.textContent = 'Run 0DTE Charm/Vanna Desk'; btn.disabled = false;
+        btn.textContent = 'Evaluate 0DTE Dealer Flow'; btn.disabled = false;
       }
     }
 
     async function execute0DTEMultiLeg() {
       const log = document.getElementById('v19-order-log');
       log.classList.remove('hidden');
-      if (!_lastZeroDtePred) { log.textContent = 'Run 0DTE Charm/Vanna Desk first.'; return; }
+      if (!_lastZeroDtePred) { log.textContent = 'Click "Evaluate 0DTE Dealer Flow" first.'; return; }
       const tk = _lastZeroDtePred.trade_ticket;
       if (tk.recommended_structure === 'NONE_SKIP' || !(tk.legs || []).length) {
         log.textContent = `[DISCIPLINED VETO] "${tk.play_callout}" — 0DTE order blocked to protect intraday risk.`;
@@ -3443,7 +3529,7 @@
           {
             x: eq.map((r, i) => `${r.date} (${r.symbol}#${i+1})`),
             y: eq.map(r => r.disciplined_nav_usd),
-            name: 'v20 Disciplined Debit Spread + Priced-In Veto',
+            name: 'Disciplined Debit Spread + Priced-In Veto',
             type: 'scatter', mode: 'lines',
             line: { color: '#D4AF37', width: 2.5 }
           },

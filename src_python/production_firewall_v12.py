@@ -364,7 +364,7 @@ def generate_institutional_tearsheet_html(symbol: str = "SPY", prefer_live: bool
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<title>{sym} — Institutional Quantitative Research Tearsheet | ArbitrageFree-PINN v12.0</title>
+<title>{sym} — Institutional Quantitative Research Tearsheet | ArbitrageFree</title>
 <style>
   body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0B0D11; color: #ECEBE6; margin: 0; padding: 32px; }}
   .sheet {{ max-width: 960px; margin: 0 auto; background: #12151C; border: 1px solid #262B36; padding: 32px 40px; }}
@@ -387,7 +387,7 @@ def generate_institutional_tearsheet_html(symbol: str = "SPY", prefer_live: bool
 <div class="sheet">
   <div class="hdr">
     <div>
-      <div class="brand">ArbitrageFree-PINN v12.0 // Institutional Quantitative Research Memorandum</div>
+      <div class="brand">ArbitrageFree // Institutional Quantitative Research Memorandum</div>
       <h1>{sym} &mdash; Spot ${ml['spot']}</h1>
     </div>
     <div style="text-align:right">
@@ -398,32 +398,32 @@ def generate_institutional_tearsheet_html(symbol: str = "SPY", prefer_live: bool
 
   <div class="grid">
     <div class="card">
-      <div class="lbl">v8.0 Meta-Labeling &amp; Sizing</div>
+      <div class="lbl">Triple-Barrier Meta-Labeling</div>
       <div class="val">{ml['primary_side']} &middot; P(Win) {ml['meta_win_probability_pct']}%</div>
       <div class="sub">Bet Size: {ml['recommended_bet_size_pct']}% &middot; FFD d*={ml['ffd']['optimal_d']}</div>
     </div>
     <div class="card">
-      <div class="lbl">v8.0 CPCV Overfitting Proof</div>
+      <div class="lbl">CPCV Overfitting Audit</div>
       <div class="val">{cpcv['verdict']}</div>
       <div class="sub">SR {cpcv['observed_sharpe']} &middot; DSR {cpcv['deflated_sharpe_prob_pct']}% &middot; PBO {cpcv['pbo_overfit_prob_pct']}%</div>
     </div>
     <div class="card">
-      <div class="lbl">v9.0 Microstructure &amp; Hawkes</div>
+      <div class="lbl">Order-Book Toxicity &amp; Hawkes</div>
       <div class="val">{vh['circuit_breaker']}</div>
       <div class="sub">VPIN {vh['vpin']} &middot; Hawkes &eta;={vh['hawkes']['branching_ratio']} &middot; Kyle {vh['kyle_lambda_bps_per_10m']}bp</div>
     </div>
     <div class="card">
-      <div class="lbl">v10.0 eSSVI Vol Surface</div>
+      <div class="lbl">Arbitrage-Free eSSVI Surface</div>
       <div class="val">RMSE {ev['essvi_iv_rmse_pct']}% (0 Arb)</div>
       <div class="sub">&rho;={ev['essvi_params']['rho']} &middot; {ev['source']}</div>
     </div>
     <div class="card">
-      <div class="lbl">v11.0 SEC / LM NLP / UOA</div>
+      <div class="lbl">SEC Filings, NLP &amp; Options Flow</div>
       <div class="val">{alt['unusual_options']['uoa_signal']}</div>
       <div class="sub">Form4(90d): {alt['sec_edgar']['form4_filings_90d']} &middot; LM: {alt['loughran_mcdonald_nlp']['tone']}</div>
     </div>
     <div class="card">
-      <div class="lbl">v12.0 MLOps Drift Gate</div>
+      <div class="lbl">Model Drift &amp; Canary Gate</div>
       <div class="val">{dr['canary_gate']}</div>
       <div class="sub">Max PSI {dr['max_psi']} &middot; IC {dr['rolling_ic_5d']} &middot; Brier {dr['brier_score']}</div>
     </div>
@@ -440,7 +440,7 @@ def generate_institutional_tearsheet_html(symbol: str = "SPY", prefer_live: bool
   </table>
 
   <p style="font-size:10px;color:#6B7280;margin-top:24px;line-height:1.5;">
-    <strong>Disclaimer:</strong> Generated automatically by ArbitrageFree-PINN v12.0 for quantitative research and risk analytics.
+    <strong>Disclaimer:</strong> Generated automatically by ArbitrageFree Quantitative Terminal for institutional research and risk analytics.
     Historical statistical measures (CPCV, DSR, Meta-Labeling, VPIN, eSSVI) do not guarantee future trading performance.
   </p>
 </div>

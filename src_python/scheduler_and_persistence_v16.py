@@ -118,7 +118,7 @@ class ProductionSchedulerAndICTracker:
         webhook_status = "NOT_CONFIGURED"
         if webhook_url and webhook_url.startswith("http"):
             try:
-                body = json.dumps({"content": f"**ArbitrageFree-PINN v16.0 Scheduled Briefing**\n{self.last_summary}"}).encode("utf-8")
+                body = json.dumps({"content": f"**ArbitrageFree — Executive Scheduled Briefing**\n{self.last_summary}"}).encode("utf-8")
                 req = urllib.request.Request(webhook_url, data=body, headers={"Content-Type": "application/json"}, method="POST")
                 with urllib.request.urlopen(req, timeout=5.0):
                     webhook_status = "DISPATCHED"

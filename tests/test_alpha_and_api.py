@@ -346,7 +346,7 @@ def test_v12_firewall_drift_strategy_builder_and_tearsheet():
     assert st["max_profit_usd"] > 0.0
 
     memo = generate_institutional_tearsheet_html("SPY", prefer_live=False)
-    assert "ArbitrageFree-PINN v12.0" in memo and "SPY" in memo
+    assert "Institutional Quantitative Research Memorandum" in memo and "SPY" in memo
 
 
 def test_v13_cio_brain_and_friction_backtest():
@@ -694,6 +694,11 @@ def test_v20_season_earnings_backtester_and_admin_auth_gate(monkeypatch):
     assert srv.require_admin_token(x_admin_token="institutional-secret-2026", authorization="") is True
     assert srv.require_admin_token(x_admin_token="", authorization="Bearer institutional-secret-2026") is True
 
+    from src_python import domains
+    assert hasattr(domains.earnings_intelligence, "predict_post_earnings_and_1dte_otm")
+    assert hasattr(domains.intraday_0dte, "analyze_intraday_0dte_and_dealer_flows")
+    assert hasattr(domains.season_backtester, "run_season_wide_earnings_backtest_v20")
+
     paths = {r.path for r in srv.app.routes}
     for req_path in (
         "/api/v19/options/multileg-order",
@@ -705,6 +710,16 @@ def test_v20_season_earnings_backtester_and_admin_auth_gate(monkeypatch):
         "/api/v19/zerodte/{symbol}",
         "/api/v20/earnings/season-backtest",
         "/api/v20/auth/status",
+        "/api/executive/conviction/{symbol}",
+        "/api/tearsheet/{symbol}",
+        "/api/earnings/intel/{symbol}",
+        "/api/earnings/season-backtest",
+        "/api/forecast/horizon/{symbol}",
+        "/api/forensics/quality/{symbol}",
+        "/api/zerodte/{symbol}",
+        "/api/options/multileg-order",
+        "/api/system/audit",
+        "/api/auth/status",
     ):
-        assert req_path in paths, f"Missing v19/v20 route: {req_path}"
+        assert req_path in paths, f"Missing route: {req_path}"
 
