@@ -540,9 +540,10 @@ def test_v18_kalman_stacking_forensics_kelly_and_routes():
     assert kc["gross_exposure_pct"] > 0.0
 
     aud = audit_platform_live_provenance(prefer_live=False)
-    assert aud["platform_version"] == "v20.0.0"
+    assert aud["platform_version"] == "v21.0.0"
     assert aud["cpp17_kernel_online"] is True
-    assert aud["total_execution_desks"] == 20
+    assert aud["total_execution_desks"] == 21
+    assert aud["expanded_universe_size"] == 40
     assert "charm" in aud["cpp17_higher_order_greeks"]
 
     paths = {r.path for r in srv.app.routes}
@@ -722,4 +723,121 @@ def test_v20_season_earnings_backtester_and_admin_auth_gate(monkeypatch):
         "/api/auth/status",
     ):
         assert req_path in paths, f"Missing route: {req_path}"
+
+
+def test_high_potential_universe_top5_signal_vault_8k_and_auto_exit(tmp_path):
+    import src_python.api_server as srv
+    from src_python import domains
+    from src_python.options_oms_and_alerts_v17 import OptionsPaperOMS
+    from src_python.production_firewall_v12 import FIREWALL_V12
+    from src_python.signal_vault import (
+        SignalVaultStore,
+        compute_top5_best_of_best_signals,
+        scan_live_sec_8k_and_pead_catalysts,
+    )
+
+    FIREWALL_V12.kill_switch_tripped = False
+
+    # 1. Expanded High-Potential Growth & Mid-Cap Universe (40 total, 28 high-potential only)
+    engine = InstitutionalAlphaEngine(prefer_live=False)
+    full_scan = engine.scan_universe(include_news=False, universe_mode="all_potential")
+    assert full_scan["summary"]["total_scanned"] == 40
+    assert full_scan["summary"]["high_potential_count"] == 28
+
+    hp_scan = engine.scan_universe(include_news=False, universe_mode="high_potential_only")
+    assert hp_scan["summary"]["total_scanned"] == 28
+    assert all(s["tier"] == "HIGH_POTENTIAL" for s in hp_scan["signals"])
+    for sig in hp_scan["signals"]:
+        op = sig["suggested_option"]
+        assert op["option_type"] in ("CALL", "PUT")
+        assert len(op["expiry_date"]) == 10
+        assert op["dte_days"] >= 7
+        assert op["entry_premium"] > 0.0
+        if op["option_type"] == "CALL":
+            assert op["strike"] > sig["spot"]
+        else:
+            assert op["strike"] < sig["spot"]
+
+    # 2. Persistent SignalVaultStore + MTM refresh
+    vault = SignalVaultStore(db_path=str(tmp_path / "vault_test.db"))
+    saved = vault.record_signal({
+        "symbol": "PLTR",
+        "option_type": "CALL",
+        "otm_strike": 80.0,
+        "expiry_date": "2027-01-22",
+        "dte_days": 21,
+        "option_entry_premium": 2.40,
+        "spot_at_signal": 76.40,
+        "conviction_score": 84.5,
+        "win_prob_pct": 65.0,
+        "source_desk": "TOP_5_BEST",
+    })
+    assert saved["symbol"] == "PLTR"
+    assert saved["otm_strike"] == 80.0
+    listed = vault.list_signals(source_desk="TOP_5_BEST", refresh_mtm=True, prefer_live=False)
+    assert listed["summary"]["total_signals"] == 1
+    assert listed["signals"][0]["latest_option_mark"] > 0.0
+
+    # 3. Top 5 Best-of-Best Cross-Validated OTM Options Selector
+    top5 = compute_top5_best_of_best_signals(
+        capital=100_000.0,
+        risk_pct=1.0,
+        universe_mode="all_potential",
+        prefer_live=False,
+    )
+    assert top5["total_universe_scanned"] == 40
+    assert len(top5["top5_signals"]) == 5
+    ranks = [p["rank"] for p in top5["top5_signals"]]
+    assert ranks == [1, 2, 3, 4, 5]
+    for pick in top5["top5_signals"]:
+        assert pick["tier"] != "ETF"
+        op = pick["option_play"]
+        assert op["option_type"] in ("CALL", "PUT")
+        assert len(op["expiry_date"]) == 10
+        assert len(op["occ_symbol"]) >= 16
+        assert op["entry_premium"] > 0.0
+        assert op["expected_value_roi_pct"] > 0.0
+        if op["option_type"] == "CALL":
+            assert op["strike"] > pick["spot"]
+        else:
+            assert op["strike"] < pick["spot"]
+
+    # 4. Live SEC 8-K Item 2.02 & PEAD Catalyst Streamer
+    cat = scan_live_sec_8k_and_pead_catalysts(limit=6, prefer_live=False)
+    assert cat["catalysts_found"] == 6
+    assert all(c["option_play"]["option_type"] in ("CALL", "PUT") for c in cat["catalysts"])
+
+    # 5. Automated T+1 09:40 ET Paper/Broker Exit Manager
+    oms = OptionsPaperOMS(db_path=str(tmp_path / "auto_exit_opt.db"))
+    t1_ord = oms.submit_options_order(
+        underlying="PLTR",
+        option_type="CALL",
+        strike=80.0,
+        contracts=2,
+        limit_price=2.10,
+        structure="1DTE_OTM_SINGLE",
+        expiry_date="2027-01-15",
+        route_to_alpaca=False,
+    )
+    assert t1_ord["status"] == "PAPER_FILLED"
+    exit_res = oms.close_due_and_t1_positions(force_close_event_plays=True, prefer_live=False)
+    assert exit_res["closed_this_cycle_count"] == 1
+    closed_ledger = oms.get_closed_positions_ledger()
+    assert closed_ledger["summary"]["total_closed_tickets"] == 1
+    assert closed_ledger["closed_orders"][0]["status"] == "CLOSED_AUTO_EXIT"
+
+    # 6. Domains & New Clean Routes
+    assert hasattr(domains.signal_vault, "compute_top5_best_of_best_signals")
+    paths = {r.path for r in srv.app.routes}
+    for req_path in (
+        "/api/signals/top5",
+        "/api/signals/vault",
+        "/api/signals/vault/record",
+        "/api/catalysts/sec-8k-live",
+        "/api/options/auto-exit/run",
+        "/api/options/closed-ledger",
+        "/api/options/order",
+    ):
+        assert req_path in paths, f"Missing new route: {req_path}"
+
 

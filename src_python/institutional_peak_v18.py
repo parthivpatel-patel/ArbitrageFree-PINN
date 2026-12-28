@@ -495,8 +495,15 @@ def audit_platform_live_provenance(prefer_live: bool = True) -> dict:
     fw = FIREWALL_V12.get_status()
     macro = INSTITUTIONAL_FEEDS.get_live_macro_dashboard() if prefer_live else {"source": "OFFLINE_TEST", "live_series_count": 0}
 
+    from src_python.live_market_data import EXPANDED_ALPHA_UNIVERSE
+    try:
+        from src_python.signal_vault import SIGNAL_VAULT
+        vault_backend = SIGNAL_VAULT.backend
+    except Exception:
+        vault_backend = "SQLITE_LOCAL"
+
     return {
-        "platform_version": "v20.0.0",
+        "platform_version": "v21.0.0",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "providers_configured": n_configured,
         "providers_total": len(keys),
@@ -512,7 +519,9 @@ def audit_platform_live_provenance(prefer_live: bool = True) -> dict:
         "fred_macro_source": macro.get("source", "UNKNOWN"),
         "fred_live_series": macro.get("live_series_count", 0),
         "signal_lake_backend": getattr(SIGNAL_LAKE_V14, "backend", "SQLITE_LOCAL"),
+        "signal_vault_backend": vault_backend,
+        "expanded_universe_size": len(EXPANDED_ALPHA_UNIVERSE),
         "firewall_kill_switch_tripped": fw.get("kill_switch_tripped", False),
         "admin_auth_gate_enabled": bool(os.getenv("ADMIN_API_TOKEN", "").strip()),
-        "total_execution_desks": 20,
+        "total_execution_desks": 21,
     }

@@ -1,9 +1,127 @@
+from concurrent.futures import ThreadPoolExecutor
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import numpy as np
 
-from src_python.live_market_data import INSTITUTIONAL_UNIVERSE, MARKET_DATA_HUB
+try:
+    import quant_math
+except ImportError:
+    quant_math = None
+
+from src_python.live_market_data import (
+    INSTITUTIONAL_UNIVERSE,
+    MARKET_DATA_HUB,
+    get_alpha_universe_specs,
+)
 from src_python.nlp_extractor import FinBERTAlphaExtractor
+
+
+def _snap_option_strike(raw_strike: float, spot: float) -> float:
+    if spot < 25.0:
+        inc = 0.5
+    elif spot < 100.0:
+        inc = 1.0
+    elif spot < 250.0:
+        inc = 2.5
+    else:
+        inc = 5.0
+    return round(round(raw_strike / inc) * inc, 2)
+
+
+def _next_friday_expiry(target_dte: int = 21) -> tuple[str, int]:
+    today = datetime.now(timezone.utc).date()
+    exp = today + timedelta(days=max(7, int(target_dte)))
+    while exp.weekday() != 4:  # Friday
+        exp += timedelta(days=1)
+    dte = max(1, (exp - today).days)
+    return exp.isoformat(), dte
+
+
+def _build_occ(symbol: str, expiry_iso: str, option_type: str, strike: float) -> str:
+    root = symbol.strip().upper()[:6]
+    exp_dt = datetime.strptime(expiry_iso[:10], "%Y-%m-%d").date()
+    cp = "C" if option_type.upper().startswith("C") else "P"
+    return f"{root}{exp_dt.strftime('%y%m%d')}{cp}{int(round(strike * 1000.0)):08d}"
+
+
+def _build_fast_otm_option_suggestion(
+    symbol: str,
+    spot: float,
+    side: str,
+    composite: float,
+    implied_vol: float,
+    pt1: float,
+    stop_loss: float,
+    dollar_risk_budget: float,
+) -> dict:
+    """Computes an institutional OTM Call/Put swing contract (~21 DTE, ~0.35 |delta|) using C++17 Black-Scholes."""
+    is_call = (side == "LONG") or (side == "NEUTRAL" and composite >= 0.0)
+    opt_type = "CALL" if is_call else "PUT"
+    target_dte = 18 if abs(composite) >= 1.1 else 25
+    exp_iso, dte_days = _next_friday_expiry(target_dte)
+    T = max(1.0 / 365.0, dte_days / 365.0)
+    iv = float(np.clip(implied_vol, 0.14, 1.35))
+    rate = 0.043
+
+    # Target ~0.40 sigma OTM over remaining horizon (~0.33 - 0.40 |delta|)
+    otm_dist_pct = float(np.clip(0.42 * iv * math.sqrt(T), 0.015, 0.085))
+    raw_k = spot * (1.0 + otm_dist_pct) if is_call else spot * (1.0 - otm_dist_pct)
+    strike = _snap_option_strike(raw_k, spot)
+    if is_call and strike <= spot:
+        strike = _snap_option_strike(spot * 1.018, spot)
+    elif (not is_call) and strike >= spot:
+        strike = _snap_option_strike(spot * 0.982, spot)
+
+    if quant_math is not None:
+        cpp = quant_math.AnalyticalPricingEngine()
+        g = cpp.black_scholes_greeks(spot, strike, T, rate, iv, is_call)
+        prem = max(0.08, float(g.price))
+        delta = float(g.delta)
+        theta = float(g.theta)
+        T_target = max(3.0 / 365.0, (dte_days * 0.65) / 365.0)
+        pt1_spot = pt1 if side != "NEUTRAL" else (spot * (1.04 if is_call else 0.96))
+        sl_spot = stop_loss if side != "NEUTRAL" else (spot * (0.97 if is_call else 1.03))
+        pt1_opt = float(
+            cpp.black_scholes_call(pt1_spot, strike, T_target, rate, iv)
+            if is_call
+            else cpp.black_scholes_put(pt1_spot, strike, T_target, rate, iv)
+        )
+        sl_opt = float(
+            cpp.black_scholes_call(sl_spot, strike, max(3.0 / 365.0, (dte_days * 0.80) / 365.0), rate, iv)
+            if is_call
+            else cpp.black_scholes_put(sl_spot, strike, max(3.0 / 365.0, (dte_days * 0.80) / 365.0), rate, iv)
+        )
+    else:
+        prem = max(0.15, spot * iv * math.sqrt(T) * 0.26)
+        delta = 0.36 if is_call else -0.36
+        theta = -prem / max(10.0, dte_days * 1.6)
+        pt1_opt = prem * 1.75
+        sl_opt = prem * 0.52
+
+    prem_r = round(prem, 2)
+    pt1_opt_r = round(max(prem_r * 1.25, pt1_opt), 2)
+    sl_opt_r = round(min(prem_r * 0.65, max(0.03, sl_opt)), 2)
+    be = round(strike + prem_r, 2) if is_call else round(max(0.01, strike - prem_r), 2)
+    risk_per_contract = max(10.0, (prem_r - sl_opt_r) * 100.0)
+    contracts = max(1, min(40, int(max(100.0, dollar_risk_budget) / risk_per_contract))) if side != "NEUTRAL" else 0
+    exp_roi_pct = round((pt1_opt_r - prem_r) / max(0.05, prem_r) * 100.0, 1)
+
+    return {
+        "option_type": opt_type,
+        "strike": strike,
+        "expiry_date": exp_iso,
+        "dte_days": dte_days,
+        "occ_symbol": _build_occ(symbol, exp_iso, opt_type, strike),
+        "entry_premium": prem_r,
+        "delta": round(delta, 3),
+        "theta_daily": round(theta / 365.0, 3) if abs(theta) > 2.0 else round(theta, 3),
+        "iv_pct": round(iv * 100.0, 1),
+        "breakeven": be,
+        "option_stop_price": sl_opt_r,
+        "option_pt1_price": pt1_opt_r,
+        "target_roi_pct": exp_roi_pct,
+        "recommended_contracts": contracts,
+    }
 
 
 def _ema(arr: np.ndarray, span: int) -> np.ndarray:
@@ -40,7 +158,8 @@ class InstitutionalAlphaEngine:
       3. Volatility Risk Premium (IV - RV spread) & Skew Factor
       4. Volume-Price Order-Flow Imbalance Proxy
       5. Live Yahoo Finance RSS News Sentiment & Earnings Blackout Filter
-      6. ATR-Calibrated Entry, Stop-Loss (SL), Profit Targets (PT1/PT2), R:R, and Half-Kelly Sizing
+      6. ATR-Calibrated Entry, Stop-Loss (SL), Profit Targets (PT1/PT2), R:R, Half-Kelly Sizing,
+         and C++17 OTM Call/Put Option Contract Structuring across High-Potential & Core Universes.
     """
 
     def __init__(self, prefer_live: bool = True):
@@ -122,7 +241,7 @@ class InstitutionalAlphaEngine:
             composite = 0.23 * mom_score + 0.41 * mr_score + 0.14 * vol_score + 0.12 * flow_score + 0.10 * (sentiment_score * 2.0)
 
         composite = float(np.clip(composite, -2.5, 2.5))
-        conviction = float(np.clip(round(50.0 + composite * 18.5, 1), 5.0, 96.0))
+        conviction = float(np.clip(round(50.0 + abs(composite) * 18.5, 1) if abs(composite) >= 0.28 else round(38.0 + abs(composite) * 25.0, 1), 5.0, 96.0))
 
         if composite >= 0.85:
             action, side = "STRONG BUY", "LONG"
@@ -206,10 +325,23 @@ class InstitutionalAlphaEngine:
         suggested_shares = min(shares_by_risk, max_shares_by_cap)
         position_notional = round(suggested_shares * entry_price, 2)
 
+        suggested_option = _build_fast_otm_option_suggestion(
+            symbol=spec["symbol"],
+            spot=spot,
+            side=side,
+            composite=composite,
+            implied_vol=implied_vol,
+            pt1=pt1,
+            stop_loss=stop_loss,
+            dollar_risk_budget=dollar_risk_budget,
+        )
+
         return {
             "symbol": spec["symbol"],
             "name": spec["name"],
             "sector": spec["sector"],
+            "tier": spec.get("tier", "MEGA_CORE"),
+            "theme": spec.get("theme", "core"),
             "data_source": data["source"],
             "last_bar_date": data["dates"][-1],
             "spot": round(spot, 2),
@@ -217,6 +349,7 @@ class InstitutionalAlphaEngine:
             "action": action,
             "side": side,
             "conviction": conviction,
+            "win_prob_pct": round(est_win_prob * 100.0, 1),
             "alpha_zscore": round(composite, 3),
             "regime": regime,
             "entry_price": entry_price,
@@ -242,6 +375,7 @@ class InstitutionalAlphaEngine:
             "half_kelly_pct": half_kelly_pct,
             "suggested_shares": suggested_shares,
             "position_notional": position_notional,
+            "suggested_option": suggested_option,
             "factors": {
                 "momentum": round(mom_score, 2),
                 "mean_reversion": round(mr_score, 2),
@@ -258,31 +392,42 @@ class InstitutionalAlphaEngine:
         risk_per_trade_pct: float = 1.0,
         seed_offset: int = 0,
         include_news: bool = True,
+        universe_mode: str = "core",
     ) -> dict:
-        signals = [
-            self.analyze_symbol(
+        specs = get_alpha_universe_specs(universe_mode)
+
+        def _eval_one(spec: dict) -> dict:
+            return self.analyze_symbol(
                 spec,
                 portfolio_capital=portfolio_capital,
                 risk_per_trade_pct=risk_per_trade_pct,
                 seed_offset=seed_offset,
                 include_news=include_news,
             )
-            for spec in INSTITUTIONAL_UNIVERSE
-        ]
+
+        if self.prefer_live and len(specs) > 12:
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                signals = list(pool.map(_eval_one, specs))
+        else:
+            signals = [_eval_one(spec) for spec in specs]
+
         signals.sort(key=lambda s: abs(s["alpha_zscore"]), reverse=True)
 
         top_buys = [s for s in signals if s["side"] == "LONG"]
         top_sells = [s for s in signals if s["side"] == "SHORT"]
         neutrals = [s for s in signals if s["side"] == "NEUTRAL"]
+        high_pot = [s for s in signals if s.get("tier") == "HIGH_POTENTIAL"]
         sources = sorted(list({s["data_source"] for s in signals}))
 
         return {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "universe_mode": universe_mode,
             "data_sources": sources,
             "portfolio_capital": portfolio_capital,
             "risk_per_trade_pct": risk_per_trade_pct,
             "summary": {
                 "total_scanned": len(signals),
+                "high_potential_count": len(high_pot),
                 "long_signals": len(top_buys),
                 "short_signals": len(top_sells),
                 "neutral_signals": len(neutrals),
@@ -294,3 +439,4 @@ class InstitutionalAlphaEngine:
                 "no model is 100% accurate or guarantees future profits. Always verify liquidity and risk limits."
             ),
         }
+

@@ -202,8 +202,10 @@ class InstitutionalFeedsManager:
             now_dt = datetime.now(timezone.utc)
             contracts = []
             for occ_sym, snap in snaps.items():
-                # Parse OCC symbol: ROOT + YYMMDD + C/P + 8-digit strike (x1000)
+                # Parse standard 100-share OCC symbol: ROOT + YYMMDD + C/P + 8-digit strike (x1000)
                 try:
+                    if len(occ_sym) < 16 or occ_sym[:-15].strip().upper() != sym:
+                        continue
                     suffix = occ_sym[-15:]
                     exp_str = f"20{suffix[0:2]}-{suffix[2:4]}-{suffix[4:6]}"
                     cp_char = suffix[6].upper()

@@ -22,21 +22,74 @@ from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
 
 
 INSTITUTIONAL_UNIVERSE = [
-    {"symbol": "NVDA", "name": "NVIDIA Corp.", "sector": "Semiconductors", "base_price": 138.50, "base_vol": 0.44, "drift": 0.22},
-    {"symbol": "MSFT", "name": "Microsoft Corp.", "sector": "Software", "base_price": 428.20, "base_vol": 0.23, "drift": 0.14},
-    {"symbol": "AAPL", "name": "Apple Inc.", "sector": "Consumer Tech", "base_price": 234.80, "base_vol": 0.22, "drift": 0.11},
-    {"symbol": "META", "name": "Meta Platforms", "sector": "Internet", "base_price": 592.40, "base_vol": 0.34, "drift": 0.18},
-    {"symbol": "AMZN", "name": "Amazon.com Inc.", "sector": "Cloud / Retail", "base_price": 212.60, "base_vol": 0.29, "drift": 0.15},
-    {"symbol": "GOOGL", "name": "Alphabet Inc.", "sector": "Internet", "base_price": 182.30, "base_vol": 0.27, "drift": 0.12},
-    {"symbol": "AVGO", "name": "Broadcom Inc.", "sector": "Semiconductors", "base_price": 176.90, "base_vol": 0.38, "drift": 0.19},
-    {"symbol": "AMD", "name": "Advanced Micro Devices", "sector": "Semiconductors", "base_price": 144.20, "base_vol": 0.46, "drift": 0.08},
-    {"symbol": "TSLA", "name": "Tesla Inc.", "sector": "Auto / AI", "base_price": 348.50, "base_vol": 0.56, "drift": 0.05},
-    {"symbol": "JPM", "name": "JPMorgan Chase", "sector": "Financials", "base_price": 244.10, "base_vol": 0.21, "drift": 0.12},
-    {"symbol": "SPY", "name": "SPDR S&P 500 ETF", "sector": "Index ETF", "base_price": 598.40, "base_vol": 0.15, "drift": 0.10},
-    {"symbol": "QQQ", "name": "Invesco QQQ Trust", "sector": "Index ETF", "base_price": 514.20, "base_vol": 0.20, "drift": 0.13},
+    {"symbol": "NVDA", "name": "NVIDIA Corp.", "sector": "Semiconductors", "tier": "MEGA_CORE", "theme": "ai_semis_power", "base_price": 138.50, "base_vol": 0.44, "drift": 0.22},
+    {"symbol": "MSFT", "name": "Microsoft Corp.", "sector": "Software", "tier": "MEGA_CORE", "theme": "core_cloud", "base_price": 428.20, "base_vol": 0.23, "drift": 0.14},
+    {"symbol": "AAPL", "name": "Apple Inc.", "sector": "Consumer Tech", "tier": "MEGA_CORE", "theme": "core_consumer", "base_price": 234.80, "base_vol": 0.22, "drift": 0.11},
+    {"symbol": "META", "name": "Meta Platforms", "sector": "Internet", "tier": "MEGA_CORE", "theme": "core_ai", "base_price": 592.40, "base_vol": 0.34, "drift": 0.18},
+    {"symbol": "AMZN", "name": "Amazon.com Inc.", "sector": "Cloud / Retail", "tier": "MEGA_CORE", "theme": "core_cloud", "base_price": 212.60, "base_vol": 0.29, "drift": 0.15},
+    {"symbol": "GOOGL", "name": "Alphabet Inc.", "sector": "Internet", "tier": "MEGA_CORE", "theme": "core_ai", "base_price": 182.30, "base_vol": 0.27, "drift": 0.12},
+    {"symbol": "AVGO", "name": "Broadcom Inc.", "sector": "Semiconductors", "tier": "MEGA_CORE", "theme": "ai_semis_power", "base_price": 176.90, "base_vol": 0.38, "drift": 0.19},
+    {"symbol": "AMD", "name": "Advanced Micro Devices", "sector": "Semiconductors", "tier": "MEGA_CORE", "theme": "ai_semis_power", "base_price": 144.20, "base_vol": 0.46, "drift": 0.08},
+    {"symbol": "TSLA", "name": "Tesla Inc.", "sector": "Auto / AI", "tier": "MEGA_CORE", "theme": "core_ai", "base_price": 348.50, "base_vol": 0.56, "drift": 0.05},
+    {"symbol": "JPM", "name": "JPMorgan Chase", "sector": "Financials", "tier": "MEGA_CORE", "theme": "core_financials", "base_price": 244.10, "base_vol": 0.21, "drift": 0.12},
+    {"symbol": "SPY", "name": "SPDR S&P 500 ETF", "sector": "Index ETF", "tier": "ETF", "theme": "benchmark_etf", "base_price": 598.40, "base_vol": 0.15, "drift": 0.10},
+    {"symbol": "QQQ", "name": "Invesco QQQ Trust", "sector": "Index ETF", "tier": "ETF", "theme": "benchmark_etf", "base_price": 514.20, "base_vol": 0.20, "drift": 0.13},
 ]
 
-UNIVERSE_BY_SYMBOL = {item["symbol"]: item for item in INSTITUTIONAL_UNIVERSE}
+HIGH_POTENTIAL_GROWTH_UNIVERSE = [
+    # AI, Custom Silicon, Quantum & Data-Center Nuclear Power
+    {"symbol": "PLTR", "name": "Palantir Technologies", "sector": "Enterprise AI", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 76.40, "base_vol": 0.58, "drift": 0.31},
+    {"symbol": "ARM", "name": "Arm Holdings plc", "sector": "Semiconductors", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 146.80, "base_vol": 0.54, "drift": 0.24},
+    {"symbol": "MRVL", "name": "Marvell Technology", "sector": "Custom AI Silicon", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 112.50, "base_vol": 0.49, "drift": 0.23},
+    {"symbol": "ANET", "name": "Arista Networks", "sector": "AI Cloud Networking", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 108.90, "base_vol": 0.41, "drift": 0.22},
+    {"symbol": "MU", "name": "Micron Technology", "sector": "HBM AI Memory", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 104.20, "base_vol": 0.48, "drift": 0.19},
+    {"symbol": "SMCI", "name": "Super Micro Computer", "sector": "AI Server Systems", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 42.80, "base_vol": 0.78, "drift": 0.16},
+    {"symbol": "CEG", "name": "Constellation Energy", "sector": "AI Nuclear Power", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 258.40, "base_vol": 0.45, "drift": 0.25},
+    {"symbol": "VST", "name": "Vistra Corp.", "sector": "Data-Center Power", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 156.20, "base_vol": 0.52, "drift": 0.27},
+    {"symbol": "IONQ", "name": "IonQ Inc.", "sector": "Quantum Computing", "tier": "HIGH_POTENTIAL", "theme": "ai_semis_power", "base_price": 34.60, "base_vol": 0.86, "drift": 0.29},
+    # Fintech, Cybersecurity & Cloud Disruptors
+    {"symbol": "SOFI", "name": "SoFi Technologies", "sector": "Digital Fintech", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 16.40, "base_vol": 0.56, "drift": 0.26},
+    {"symbol": "HOOD", "name": "Robinhood Markets", "sector": "Fintech / Brokerage", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 41.20, "base_vol": 0.62, "drift": 0.28},
+    {"symbol": "COIN", "name": "Coinbase Global", "sector": "Digital Assets", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 278.50, "base_vol": 0.72, "drift": 0.25},
+    {"symbol": "AFRM", "name": "Affirm Holdings", "sector": "Consumer Fintech", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 64.80, "base_vol": 0.68, "drift": 0.22},
+    {"symbol": "CRWD", "name": "CrowdStrike Holdings", "sector": "Cybersecurity", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 364.20, "base_vol": 0.42, "drift": 0.21},
+    {"symbol": "PANW", "name": "Palo Alto Networks", "sector": "Cybersecurity", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 194.60, "base_vol": 0.36, "drift": 0.19},
+    {"symbol": "NET", "name": "Cloudflare Inc.", "sector": "Edge Cloud / Zero-Trust", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 116.80, "base_vol": 0.48, "drift": 0.23},
+    {"symbol": "DDOG", "name": "Datadog Inc.", "sector": "Cloud Observability", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 142.30, "base_vol": 0.43, "drift": 0.20},
+    {"symbol": "SNOW", "name": "Snowflake Inc.", "sector": "AI Data Cloud", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 174.50, "base_vol": 0.47, "drift": 0.18},
+    {"symbol": "SHOP", "name": "Shopify Inc.", "sector": "Global Commerce Cloud", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 114.90, "base_vol": 0.46, "drift": 0.24},
+    {"symbol": "APP", "name": "AppLovin Corp.", "sector": "AI Ad-Tech Engine", "tier": "HIGH_POTENTIAL", "theme": "fintech_cyber_cloud", "base_price": 328.40, "base_vol": 0.64, "drift": 0.32},
+    # Space, Autonomous Defense, Biotech & High-Growth Consumer
+    {"symbol": "RKLB", "name": "Rocket Lab USA", "sector": "Orbital Space & Defense", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 26.80, "base_vol": 0.74, "drift": 0.30},
+    {"symbol": "ASTS", "name": "AST SpaceMobile", "sector": "Satellite Broadband", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 24.50, "base_vol": 0.84, "drift": 0.26},
+    {"symbol": "AXON", "name": "Axon Enterprise", "sector": "Public Safety AI", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 612.00, "base_vol": 0.40, "drift": 0.25},
+    {"symbol": "UBER", "name": "Uber Technologies", "sector": "Autonomous Mobility", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 72.40, "base_vol": 0.38, "drift": 0.18},
+    {"symbol": "CELH", "name": "Celsius Holdings", "sector": "Growth Consumer", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 31.90, "base_vol": 0.61, "drift": 0.15},
+    {"symbol": "VRTX", "name": "Vertex Pharmaceuticals", "sector": "Precision Biotech", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 468.50, "base_vol": 0.28, "drift": 0.16},
+    {"symbol": "ISRG", "name": "Intuitive Surgical", "sector": "Robotic MedTech", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 538.20, "base_vol": 0.29, "drift": 0.19},
+    {"symbol": "LLY", "name": "Eli Lilly & Co.", "sector": "Biopharma / GLP-1", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 798.40, "base_vol": 0.32, "drift": 0.21},
+]
+
+EXPANDED_ALPHA_UNIVERSE = HIGH_POTENTIAL_GROWTH_UNIVERSE + INSTITUTIONAL_UNIVERSE
+
+UNIVERSE_BY_SYMBOL = {item["symbol"]: item for item in EXPANDED_ALPHA_UNIVERSE}
+
+
+def get_alpha_universe_specs(universe_mode: str = "core") -> list[dict]:
+    """Resolves the target stock universe for systematic alpha scanning & Top-5 selection."""
+    mode = (universe_mode or "core").strip().lower()
+    if mode in ("all_potential", "all", "expanded", "full"):
+        return list(EXPANDED_ALPHA_UNIVERSE)
+    if mode in ("high_potential_only", "high_potential", "growth"):
+        return list(HIGH_POTENTIAL_GROWTH_UNIVERSE)
+    if mode == "ai_semis_power":
+        return [s for s in EXPANDED_ALPHA_UNIVERSE if s.get("theme") == "ai_semis_power"]
+    if mode == "fintech_cyber_cloud":
+        return [s for s in EXPANDED_ALPHA_UNIVERSE if s.get("theme") == "fintech_cyber_cloud"]
+    if mode in ("biotech_space_consumer", "biotech_defense_growth"):
+        return [s for s in EXPANDED_ALPHA_UNIVERSE if s.get("theme") == "biotech_space_consumer"]
+    return list(INSTITUTIONAL_UNIVERSE)
+
 
 
 class LiveMarketDataHub:

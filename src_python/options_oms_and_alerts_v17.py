@@ -97,7 +97,12 @@ class OptionsPaperOMS:
                     max_profit_usd REAL NOT NULL DEFAULT 0.0,
                     max_loss_usd REAL NOT NULL DEFAULT 0.0,
                     mtm_unit_price REAL NOT NULL DEFAULT 0.0,
-                    unrealized_pnl_usd REAL NOT NULL DEFAULT 0.0
+                    unrealized_pnl_usd REAL NOT NULL DEFAULT 0.0,
+                    closed_at_utc TEXT NOT NULL DEFAULT '',
+                    exit_unit_price REAL NOT NULL DEFAULT 0.0,
+                    realized_pnl_usd REAL NOT NULL DEFAULT 0.0,
+                    realized_roi_pct REAL NOT NULL DEFAULT 0.0,
+                    exit_reason TEXT NOT NULL DEFAULT ''
                 )
                 """
             )
@@ -111,6 +116,11 @@ class OptionsPaperOMS:
                 ("max_loss_usd", "REAL NOT NULL DEFAULT 0.0"),
                 ("mtm_unit_price", "REAL NOT NULL DEFAULT 0.0"),
                 ("unrealized_pnl_usd", "REAL NOT NULL DEFAULT 0.0"),
+                ("closed_at_utc", "TEXT NOT NULL DEFAULT ''"),
+                ("exit_unit_price", "REAL NOT NULL DEFAULT 0.0"),
+                ("realized_pnl_usd", "REAL NOT NULL DEFAULT 0.0"),
+                ("realized_roi_pct", "REAL NOT NULL DEFAULT 0.0"),
+                ("exit_reason", "TEXT NOT NULL DEFAULT ''"),
             ]
             for col_name, col_ddl in migrations:
                 if col_name not in existing_cols:
@@ -458,7 +468,7 @@ class OptionsPaperOMS:
 
         with sqlite3.connect(self.db_path) as conn:
             for r in rows:
-                if r["status"] == "REJECTED":
+                if r["status"] == "REJECTED" or str(r["status"]).startswith("CLOSED"):
                     continue
                 open_count += 1
                 sym = r["underlying"]
@@ -528,6 +538,159 @@ class OptionsPaperOMS:
             "total_risk_usd": round(total_risk, 2),
             "total_unrealized_pnl_usd": round(total_pnl, 2),
             "orders": rows,
+        }
+
+    def close_due_and_t1_positions(
+        self,
+        force_close_event_plays: bool = False,
+        profit_take_roi_pct: float = 45.0,
+        stop_loss_roi_pct: float = -45.0,
+        prefer_live: bool = True,
+        route_to_alpaca: bool = False,
+    ) -> dict:
+        """
+        Automated T+1 09:40 ET Paper/Broker Exit Manager:
+          - Marks all open option & multi-leg tickets to market.
+          - Closes due T-1 post-earnings positions, expired/EOD 0DTE tickets, profit-target winners,
+            and stop-loss breached tickets with realistic 1.5% bid/ask exit slippage.
+          - Persists realized exit price, realized P&L ($), realized ROI (%), and exit trigger reason.
+        """
+        mtm = self.mark_blotter_to_market(limit=60, prefer_live=prefer_live)
+        now_dt = datetime.now(timezone.utc)
+        today = now_dt.date()
+        closed_now = []
+
+        with sqlite3.connect(self.db_path) as conn:
+            for r in mtm["orders"]:
+                st = str(r.get("status", ""))
+                if st == "REJECTED" or st.startswith("CLOSED"):
+                    continue
+
+                struct_u = str(r.get("structure", "")).upper()
+                ntype = str(r.get("net_type", "DEBIT")).upper()
+                entry_net = float(r.get("limit_price", 0.0))
+                mtm_unit = float(r.get("mtm_unit_price", entry_net))
+                qty = max(1, int(r.get("contracts", 1)))
+                risk_basis = max(1.0, float(r.get("max_loss_usd") or r.get("notional_usd") or (entry_net * 100.0 * qty)))
+                unreal_pnl = float(r.get("unrealized_pnl_usd", 0.0))
+                curr_roi_pct = unreal_pnl / risk_basis * 100.0
+
+                try:
+                    entry_dt = datetime.fromisoformat(str(r["timestamp_utc"]).replace("Z", "+00:00"))
+                    if entry_dt.tzinfo is None:
+                        entry_dt = entry_dt.replace(tzinfo=timezone.utc)
+                except Exception:
+                    entry_dt = now_dt
+                age_hours = max(0.0, (now_dt - entry_dt).total_seconds() / 3600.0)
+
+                # Check earliest leg expiry
+                legs = r.get("legs") or []
+                min_exp = None
+                for lg in legs:
+                    parsed = _parse_occ_symbol(str(lg.get("occ_symbol", "")))
+                    if parsed and parsed.get("expiry"):
+                        try:
+                            ed = datetime.strptime(parsed["expiry"], "%Y-%m-%d").date()
+                            if min_exp is None or ed < min_exp:
+                                min_exp = ed
+                        except Exception:
+                            pass
+
+                reason = ""
+                is_event_or_intraday = any(tok in struct_u for tok in ("1DTE", "0DTE", "EARNINGS", "T1"))
+                if min_exp is not None and min_exp <= today:
+                    reason = "EXPIRY_DAY_AUTO_CLOSE"
+                elif ("0DTE" in struct_u) and (age_hours >= 5.5 or force_close_event_plays):
+                    reason = "0DTE_SESSION_EXIT"
+                elif is_event_or_intraday and (entry_dt.date() < today or age_hours >= 14.0 or force_close_event_plays):
+                    reason = "T_PLUS_1_0940_POST_PRINT_EXIT"
+                elif curr_roi_pct >= float(profit_take_roi_pct):
+                    reason = f"PROFIT_TARGET_LOCK (+{curr_roi_pct:.1f}%)"
+                elif curr_roi_pct <= float(stop_loss_roi_pct):
+                    reason = f"DISCIPLINED_STOP_EXIT ({curr_roi_pct:.1f}%)"
+
+                if not reason:
+                    continue
+
+                # Apply conservative 1.5% bid/ask exit slippage
+                if ntype == "DEBIT":
+                    exit_unit = round(max(0.01, mtm_unit * 0.985), 2)
+                    realized_pnl = round((exit_unit - entry_net) * 100.0 * qty, 2)
+                else:
+                    exit_unit = round(max(0.01, mtm_unit * 1.015), 2)
+                    realized_pnl = round((entry_net - exit_unit) * 100.0 * qty, 2)
+                realized_roi = round(realized_pnl / risk_basis * 100.0, 2)
+
+                broker_note = ""
+                if route_to_alpaca and st == "ALPACA_ACCEPTED" and len(legs) == 1:
+                    close_side = "SELL" if str(r.get("side", "BUY")).upper() == "BUY" else "BUY"
+                    _, alp_msg = self._route_alpaca_option(str(r["occ_symbol"]), close_side, qty, exit_unit)
+                    broker_note = f" · {alp_msg}"
+
+                closed_ts = now_dt.isoformat()
+                conn.execute(
+                    """
+                    UPDATE option_orders
+                    SET status = 'CLOSED_AUTO_EXIT',
+                        closed_at_utc = ?,
+                        exit_unit_price = ?,
+                        realized_pnl_usd = ?,
+                        realized_roi_pct = ?,
+                        exit_reason = ?,
+                        mtm_unit_price = ?,
+                        unrealized_pnl_usd = 0.0
+                    WHERE id = ?
+                    """,
+                    (closed_ts, exit_unit, realized_pnl, realized_roi, reason + broker_note, exit_unit, r["id"]),
+                )
+                closed_now.append({
+                    "id": r["id"],
+                    "underlying": r["underlying"],
+                    "occ_symbol": r["occ_symbol"],
+                    "structure": r["structure"],
+                    "contracts": qty,
+                    "entry_unit_price": entry_net,
+                    "exit_unit_price": exit_unit,
+                    "realized_pnl_usd": realized_pnl,
+                    "realized_roi_pct": realized_roi,
+                    "exit_reason": reason + broker_note,
+                    "closed_at_utc": closed_ts,
+                })
+
+        ledger = self.get_closed_positions_ledger(limit=30)
+        return {
+            "timestamp_utc": now_dt.isoformat(),
+            "closed_this_cycle_count": len(closed_now),
+            "closed_this_cycle": closed_now,
+            "cumulative_summary": ledger["summary"],
+            "recent_closed_orders": ledger["closed_orders"][:15],
+        }
+
+    def get_closed_positions_ledger(self, limit: int = 30) -> dict:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                "SELECT * FROM option_orders WHERE status LIKE 'CLOSED%' ORDER BY id DESC LIMIT ?",
+                (int(limit),),
+            ).fetchall()
+            closed = [dict(r) for r in rows]
+
+        total_realized = sum(float(c.get("realized_pnl_usd", 0.0)) for c in closed)
+        wins = [c for c in closed if float(c.get("realized_pnl_usd", 0.0)) > 0]
+        avg_roi = (
+            sum(float(c.get("realized_roi_pct", 0.0)) for c in closed) / len(closed)
+            if closed
+            else 0.0
+        )
+        return {
+            "summary": {
+                "total_closed_tickets": len(closed),
+                "win_count": len(wins),
+                "win_rate_pct": round(len(wins) / len(closed) * 100.0, 1) if closed else 0.0,
+                "total_realized_pnl_usd": round(total_realized, 2),
+                "avg_realized_roi_pct": round(avg_roi, 2),
+            },
+            "closed_orders": closed,
         }
 
     def get_blotter(self, limit: int = 15) -> list[dict]:

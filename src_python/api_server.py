@@ -96,6 +96,14 @@ from src_python.risk_management import PortfolioRiskEngine
 from src_python.scheduler_and_persistence_v16 import SCHEDULER_V16
 from src_python.season_earnings_backtest_v20 import run_season_wide_earnings_backtest_v20
 from src_python.sector_and_book_risk import compute_live_book_risk, get_sector_rotation_heatmap
+from src_python.signal_vault import (
+    SIGNAL_VAULT,
+    compute_top5_best_of_best_signals,
+    log_alpha_scan_signals_to_vault,
+    log_earnings_t1_to_vault,
+    log_intraday_0dte_to_vault,
+    scan_live_sec_8k_and_pead_catalysts,
+)
 from src_python.stat_arb import analyze_cointegrated_pair, scan_stat_arb_pairs
 from src_python.stochastic_vol import StochasticVolatilityEngine
 from src_python.trade_journal_and_autopilot import AUTOPILOT_ENGINE, get_realized_trade_journal
@@ -153,6 +161,7 @@ async def _app_lifespan(app: FastAPI):
                     elif hhmm == "09:40":
                         _SCHEDULER_FIRED_SLOTS.add(day_key)
                         await asyncio.to_thread(CLOSED_LOOP_GRADER_V19.run_t_plus_1_auto_grader, True)
+                        await asyncio.to_thread(OPTIONS_OMS_V17.close_due_and_t1_positions, False, 45.0, -45.0, True, False)
                     elif hhmm == "15:30":
                         _SCHEDULER_FIRED_SLOTS.add(day_key)
                         await asyncio.to_thread(dispatch_t1_earnings_alert, "", True, 3)
@@ -169,13 +178,13 @@ async def _app_lifespan(app: FastAPI):
 
 app = FastAPI(
     title="ArbitrageFree — Quantitative Research & Execution Terminal API",
-    version="20.0.0",
+    version="21.0.0",
     lifespan=_app_lifespan,
     description=(
         "Production-Ready Institutional Quant Platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
-        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, Fourier-Feature PINN & Dupire Vol Arb, 15-Pillar Earnings ML "
-        "with Closed-Loop T+1 Auto-Grader & Empirical Bayes Recalibration, Intraday 0DTE/1DTE Dealer Flow Desk, 25-Stock Purged Season "
-        "Earnings Portfolio Backtester, Multi-Leg Atomic Options OMS, and Optional ADMIN_API_TOKEN Execution Security."
+        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, Top-5 Best-of-Best OTM Options Signal Selector, Persistent Dual-Backend "
+        "Signal Vault, 40-Stock High-Potential Growth & Core Universe, 15-Pillar Earnings ML with T+1 Auto-Grader & Auto-Exit Manager, "
+        "Live SEC 8-K Item 2.02 Catalyst Streamer, Intraday 0DTE Dealer Flow Desk, and Multi-Leg Atomic Options OMS."
     ),
 )
 
@@ -247,6 +256,7 @@ class AlphaScanRequest(BaseModel):
     prefer_live: bool = True
     seed_offset: int = 0
     include_news: bool = True
+    universe_mode: str = "core"
 
 
 class WalkForwardRequest(BaseModel):
@@ -296,16 +306,17 @@ class KillSwitchRequest(BaseModel):
 def serve_frontend():
     if FRONTEND_PATH.exists():
         return FileResponse(str(FRONTEND_PATH))
-    return {"status": "ok", "message": "ArbitrageFree-PINN v20.0 API running."}
+    return {"status": "ok", "message": "ArbitrageFree Quantitative Terminal API running."}
 
 
 @app.get("/api/health")
 def health_check():
     return {
         "status": "healthy",
-        "version": "20.0.0",
-        "cpp_engine": "quant_math v20.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
+        "version": "21.0.0",
+        "cpp_engine": "quant_math v21.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
         "torch_version": torch.__version__,
+        "signal_vault_backend": SIGNAL_VAULT.backend,
         "admin_auth_configured": bool(_configured_admin_token()),
     }
 
@@ -330,22 +341,32 @@ class SingleAlphaRequest(BaseModel):
 
 @app.post("/api/alpha/analyze")
 def analyze_single_us_stock(req: SingleAlphaRequest):
+    from src_python.live_market_data import UNIVERSE_BY_SYMBOL
     sym = req.symbol.strip().upper()
     engine = InstitutionalAlphaEngine(prefer_live=req.prefer_live)
+    known = UNIVERSE_BY_SYMBOL.get(sym, {})
     spec = {
         "symbol": sym,
-        "name": req.name or f"{sym} (US Listed)",
-        "sector": "US Equity / ETF",
-        "base_price": 150.0,
-        "base_vol": 0.30,
-        "drift": 0.10,
+        "name": req.name or known.get("name") or f"{sym} (US Listed)",
+        "sector": known.get("sector", "US Equity"),
+        "tier": known.get("tier", "HIGH_POTENTIAL"),
+        "theme": known.get("theme", "custom_search"),
+        "base_price": known.get("base_price", 150.0),
+        "base_vol": known.get("base_vol", 0.35),
+        "drift": known.get("drift", 0.12),
     }
-    return engine.analyze_symbol(
+    sig = engine.analyze_symbol(
         spec,
         portfolio_capital=req.portfolio_capital,
         risk_per_trade_pct=req.risk_per_trade_pct,
         include_news=True,
     )
+    if req.prefer_live and sig.get("side") in ("LONG", "SHORT"):
+        try:
+            log_alpha_scan_signals_to_vault({"signals": [sig]}, max_to_store=1)
+        except Exception:
+            pass
+    return sig
 
 
 @app.post("/api/price")
@@ -441,18 +462,47 @@ def scan_live_options_chain(req: LiveChainScanRequest):
 @app.post("/api/alpha/scan")
 def scan_alpha_signals(req: AlphaScanRequest):
     engine = InstitutionalAlphaEngine(prefer_live=req.prefer_live)
-    return engine.scan_universe(
+    res = engine.scan_universe(
         portfolio_capital=req.portfolio_capital,
         risk_per_trade_pct=req.risk_per_trade_pct,
         seed_offset=req.seed_offset,
         include_news=req.include_news,
+        universe_mode=req.universe_mode,
     )
+    if req.prefer_live:
+        try:
+            log_alpha_scan_signals_to_vault(res, max_to_store=8)
+        except Exception:
+            pass
+    return res
 
 
 @app.get("/api/alpha/scan")
-def get_alpha_signals(portfolio_capital: float = 1_000_000.0, risk_per_trade_pct: float = 1.0, prefer_live: bool = True):
-    engine = InstitutionalAlphaEngine(prefer_live=prefer_live)
-    return engine.scan_universe(portfolio_capital=portfolio_capital, risk_per_trade_pct=risk_per_trade_pct)
+def get_alpha_signals(
+    portfolio_capital: float = 1_000_000.0,
+    risk_per_trade_pct: float = 1.0,
+    universe_mode: str = "all_potential",
+    prefer_live: bool = True,
+):
+    def _run():
+        engine = InstitutionalAlphaEngine(prefer_live=prefer_live)
+        res = engine.scan_universe(
+            portfolio_capital=portfolio_capital,
+            risk_per_trade_pct=risk_per_trade_pct,
+            universe_mode=universe_mode,
+        )
+        if prefer_live:
+            try:
+                log_alpha_scan_signals_to_vault(res, max_to_store=8)
+            except Exception:
+                pass
+        return res
+
+    return _ttl_cached(
+        f"alpha_scan_get:{round(portfolio_capital)}:{round(risk_per_trade_pct,2)}:{universe_mode}:{prefer_live}",
+        75.0,
+        _run,
+    )
 
 
 @app.post("/api/alpha/walkforward")
@@ -1048,6 +1098,7 @@ class OptionsOrderV17Request(BaseModel):
     limit_price: float = Field(2.5, gt=0)
     structure: str = "1DTE_OTM_SINGLE"
     side: str = "BUY"
+    expiry_date: str = ""
     route_to_alpaca: bool = False
 
 
@@ -1062,6 +1113,7 @@ def post_v17_options_order(req: OptionsOrderV17Request):
         structure=req.structure,
         side=req.side,
         route_to_alpaca=req.route_to_alpaca,
+        expiry_date=req.expiry_date,
     )
 
 
@@ -1088,11 +1140,17 @@ def post_v17_earnings_alert(req: EarningsAlertRequest):
 @app.get("/api/v18/earnings/intel/{symbol}")
 def get_v18_earnings_intel(symbol: str, capital: float = 100_000.0, risk_pct: float = 1.0, prefer_live: bool = True):
     sym = symbol.strip().upper()
-    return _ttl_cached(
+    res = _ttl_cached(
         f"v16_epred:{sym}:{round(capital,0)}:{round(risk_pct,2)}:{prefer_live}",
         180.0,
         lambda: predict_post_earnings_and_1dte_otm(symbol=sym, capital=capital, risk_pct=risk_pct, prefer_live=prefer_live),
     )
+    if prefer_live:
+        try:
+            log_earnings_t1_to_vault(res)
+        except Exception:
+            pass
+    return res
 
 
 @app.get("/api/v18/earnings/scan")
@@ -1201,6 +1259,10 @@ def post_v19_record_t1_prediction(req: RecordT1PredictionRequest):
         prefer_live=req.prefer_live,
     )
     rec = CLOSED_LOOP_GRADER_V19.record_t1_prediction(pred, report_date=req.report_date)
+    try:
+        log_earnings_t1_to_vault(pred)
+    except Exception:
+        pass
     return {"recorded": rec, "play_callout": pred["play_callout"]}
 
 
@@ -1235,7 +1297,7 @@ def get_v19_intraday_zerodte(
     prefer_live: bool = True,
 ):
     sym = symbol.strip().upper()
-    return _ttl_cached(
+    res = _ttl_cached(
         f"v19_0dte:{sym}:{round(capital,0)}:{round(risk_pct,2)}:{round(hours_to_close,1)}:{prefer_live}",
         90.0,
         lambda: analyze_intraday_0dte_and_dealer_flows(
@@ -1246,6 +1308,12 @@ def get_v19_intraday_zerodte(
             prefer_live=prefer_live,
         ),
     )
+    if prefer_live:
+        try:
+            log_intraday_0dte_to_vault(res)
+        except Exception:
+            pass
+    return res
 
 
 # ── v20.0 SEASON-WIDE 25-TICKER PURGED EARNINGS PORTFOLIO BACKTESTER ────────
@@ -1279,9 +1347,108 @@ def get_v20_auth_status():
             "options_single_and_multileg_oms",
             "autopilot_and_scheduler_triggers",
             "webhook_alert_dispatch",
-            "signal_lake_and_grader_mutations",
+            "signal_lake_vault_and_grader_mutations",
         ],
     }
+
+
+# ── TOP-5 BEST-OF-BEST OTM SIGNALS, PERSISTENT SIGNAL VAULT, SEC 8-K & T+1 AUTO-EXIT ──
+
+
+@app.get("/api/signals/top5")
+def get_top5_best_signals(
+    capital: float = 100_000.0,
+    risk_pct: float = 1.0,
+    universe_mode: str = "all_potential",
+    prefer_live: bool = True,
+):
+    return compute_top5_best_of_best_signals(
+        capital=capital,
+        risk_pct=risk_pct,
+        universe_mode=universe_mode,
+        prefer_live=prefer_live,
+    )
+
+
+@app.get("/api/signals/vault")
+def get_stored_signals_vault(
+    source_desk: str = "ALL",
+    status: str = "ALL",
+    tier: str = "ALL",
+    limit: int = 80,
+    refresh_mtm: bool = True,
+    prefer_live: bool = True,
+):
+    return SIGNAL_VAULT.list_signals(
+        source_desk=source_desk,
+        status=status,
+        tier=tier,
+        limit=min(250, max(1, limit)),
+        refresh_mtm=refresh_mtm,
+        prefer_live=prefer_live,
+    )
+
+
+class SignalVaultRecordRequest(BaseModel):
+    symbol: str
+    option_type: str = "CALL"
+    otm_strike: float = Field(..., gt=0)
+    expiry_date: str = ""
+    dte_days: int = 21
+    option_entry_premium: float = Field(1.5, gt=0)
+    spot_at_signal: float = Field(100.0, gt=0)
+    conviction_score: float = 75.0
+    win_prob_pct: float = 60.0
+    source_desk: str = "MANUAL_DESK"
+    rationale: str = "Operator saved institutional option setup."
+
+
+@app.post("/api/signals/vault/record", dependencies=[Depends(require_admin_token)])
+def post_record_signal_vault(req: SignalVaultRecordRequest):
+    return SIGNAL_VAULT.record_signal(req.model_dump())
+
+
+@app.get("/api/catalysts/sec-8k-live")
+def get_live_sec_8k_catalysts(
+    limit: int = 8,
+    capital: float = 100_000.0,
+    risk_pct: float = 1.0,
+    prefer_live: bool = True,
+):
+    return _ttl_cached(
+        f"sec_8k_live:{limit}:{round(capital)}:{round(risk_pct,2)}:{prefer_live}",
+        180.0,
+        lambda: scan_live_sec_8k_and_pead_catalysts(
+            limit=limit,
+            capital=capital,
+            risk_pct=risk_pct,
+            prefer_live=prefer_live,
+        ),
+    )
+
+
+class OptionsAutoExitRequest(BaseModel):
+    force_close_event_plays: bool = False
+    profit_take_roi_pct: float = 45.0
+    stop_loss_roi_pct: float = -45.0
+    prefer_live: bool = True
+    route_to_alpaca: bool = False
+
+
+@app.post("/api/options/auto-exit/run", dependencies=[Depends(require_admin_token)])
+def post_run_options_auto_exit(req: OptionsAutoExitRequest):
+    return OPTIONS_OMS_V17.close_due_and_t1_positions(
+        force_close_event_plays=req.force_close_event_plays,
+        profit_take_roi_pct=req.profit_take_roi_pct,
+        stop_loss_roi_pct=req.stop_loss_roi_pct,
+        prefer_live=req.prefer_live,
+        route_to_alpaca=req.route_to_alpaca,
+    )
+
+
+@app.get("/api/options/closed-ledger")
+def get_options_closed_ledger(limit: int = 30):
+    return OPTIONS_OMS_V17.get_closed_positions_ledger(limit=limit)
 
 
 # ── CLEAN VERSION-FREE SEMANTIC DOMAIN ROUTE ALIASES ─────────────────────────
@@ -1298,6 +1465,12 @@ app.add_api_route("/api/forensics/quality/{symbol}", get_v18_forensic_quality, m
 app.add_api_route("/api/portfolio/kelly-cvar", get_v18_kelly_cvar_allocator, methods=["GET"])
 app.add_api_route("/api/zerodte/{symbol}", get_v19_intraday_zerodte, methods=["GET"])
 app.add_api_route("/api/options/blotter-mtm", get_v19_options_blotter_mtm, methods=["GET"])
+app.add_api_route(
+    "/api/options/order",
+    post_v17_options_order,
+    methods=["POST"],
+    dependencies=[Depends(require_admin_token)],
+)
 app.add_api_route(
     "/api/options/multileg-order",
     post_v19_multileg_options_order,

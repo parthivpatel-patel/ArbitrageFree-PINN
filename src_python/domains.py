@@ -30,6 +30,7 @@ from src_python import (
     scheduler_and_persistence_v16 as market_scheduler,
     season_earnings_backtest_v20 as season_backtester,
     sector_and_book_risk as sector_and_var,
+    signal_vault,
     stat_arb as pairs_stat_arb,
     walkforward_alpha as walkforward_audit,
 )
@@ -59,6 +60,7 @@ __all__ = [
     "season_backtester",
     "sector_and_var",
     "signal_lake",
+    "signal_vault",
     "volatility_surfaces",
     "walkforward_audit",
 ]

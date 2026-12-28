@@ -120,7 +120,10 @@
   <div class="flex-1 flex flex-col md:flex-row">
     <!-- LEFT INSTITUTIONAL RAIL -->
     <aside class="w-full md:w-60 shrink-0 border-b md:border-b-0 md:border-r border-[#1C2029] bg-[#090B0E] flex md:flex-col overflow-x-auto">
-      <div class="hidden md:block px-4 pt-3.5 pb-1.5 text-[9px] mono uppercase tracking-[0.2em] text-[#5B6270]">Core Equities &amp; Risk</div>
+      <div class="hidden md:block px-4 pt-3.5 pb-1.5 text-[9px] mono uppercase tracking-[0.2em] text-[#5B6270]">Core Equities &amp; Signals</div>
+      <button onclick="switchTab('top5')" id="nav-top5" class="nav-item px-4 py-2 text-left text-xs font-semibold whitespace-nowrap flex items-center gap-2.5 text-[#F2F1EC]">
+        <span class="mono text-[11px] text-[#D4AF37]">★</span><span>Top 5 Best Signals &amp; Vault</span>
+      </button>
       <button onclick="switchTab('cio')" id="nav-cio" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
         <span class="mono text-[10px] text-[#D4AF37]">00</span><span>Executive Signal Command</span>
       </button>
@@ -187,22 +190,197 @@
       </button>
 
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
-        <div class="mono text-[#9CA3AF] mb-1">LIVE FEEDS · RELEASE 20.0</div>
-        <div>FRED · Alpaca IEX · Finnhub · Polygon · Alpha Vantage · SEC EDGAR · Kraken L2</div>
+        <div class="mono text-[#9CA3AF] mb-1">LIVE FEEDS · 21 EXECUTION DESKS</div>
+        <div>FRED · Alpaca IEX &amp; Options · Finnhub · Polygon · Alpha Vantage · SEC EDGAR · Kraken L2</div>
       </div>
     </aside>
 
     <!-- MAIN CONTENT WORKSPACE -->
     <main class="flex-1 p-5 lg:p-7 overflow-y-auto space-y-6 max-w-[1600px]">
 
+      <!-- ==================== ★ TOP 5 BEST-OF-BEST SIGNALS, OTM OPTIONS & SIGNAL VAULT ==================== -->
+      <section id="panel-top5" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">4-Gate Cross-Validated Option Play-Caller &amp; Permanent Signal Ledger</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Top 5 Best-of-Best Signals, Exact OTM Options &amp; Signal Vault</h2>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="flex items-center gap-1.5 panel-inset px-2.5 py-1.5">
+              <span class="text-[#7E8594] text-[10px] mono">CAPITAL $</span>
+              <input id="top5-capital" type="number" value="100000" step="10000" class="w-24 bg-transparent mono text-white outline-none text-xs" />
+            </div>
+            <div class="flex items-center gap-1.5 panel-inset px-2.5 py-1.5">
+              <span class="text-[#7E8594] text-[10px] mono">RISK %</span>
+              <input id="top5-risk" type="number" value="1.0" step="0.25" class="w-12 bg-transparent mono text-white outline-none text-xs" />
+            </div>
+            <select id="top5-universe" onchange="loadTop5AndVault(true)" class="panel-inset px-2.5 py-1.5 text-xs text-[#F2F1EC] outline-none">
+              <option value="all_potential">All High-Potential + Core (40 Stocks)</option>
+              <option value="high_potential_only">High-Potential Growth &amp; Mid-Caps Only (28)</option>
+              <option value="ai_semis_power">AI, Semis, Quantum &amp; Nuclear Power</option>
+              <option value="fintech_cyber_cloud">Fintech, Cybersecurity &amp; Cloud</option>
+              <option value="biotech_space_consumer">Space, Defense, Biotech &amp; Growth</option>
+            </select>
+            <button id="top5-scan-btn" onclick="loadTop5AndVault(true)" class="px-4 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-semibold text-xs tracking-wide transition">SCAN TOP 5 BEST SIGNALS</button>
+          </div>
+        </div>
+
+        <!-- TOP 5 & VAULT KPI STRIP -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mono">
+          <div class="panel p-4 border-l-2 border-l-[#D4AF37]">
+            <div class="text-[10px] uppercase tracking-wider text-[#D4AF37]">#1 Best-of-Best Option Play</div>
+            <div id="top5-kpi-1" class="text-lg font-semibold text-white mt-1">--</div>
+            <div id="top5-kpi-1-sub" class="text-[11px] text-[#16C784] mt-0.5">Scanning 40 high-potential equities...</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Universe Coverage</div>
+            <div id="top5-kpi-univ" class="text-lg font-semibold text-white mt-1">40 Equities</div>
+            <div id="top5-kpi-univ-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">28 High-Potential + 10 Core</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Permanent Signal Vault</div>
+            <div id="top5-kpi-vault" class="text-lg font-semibold text-[#D4AF37] mt-1">0 Stored</div>
+            <div id="top5-kpi-vault-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">Auto-logged + Live MTM</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">T+1 Auto-Exit Realized P&amp;L</div>
+            <div id="top5-kpi-realized" class="text-lg font-semibold text-[#16C784] mt-1">$0.00</div>
+            <div id="top5-kpi-realized-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">09:40 ET Automated Exit Manager</div>
+          </div>
+        </div>
+
+        <!-- TOP 5 BEST-OF-BEST CARDS -->
+        <div id="top5-cards" class="space-y-4">
+          <div class="panel p-6 mono text-xs text-[#9CA3AF]">Cross-validating Multi-Factor Alpha, Kalman 21D Drift, Piotroski/Altman Forensics, and Live Alpaca Options Chains across 40 High-Potential &amp; Core stocks...</div>
+        </div>
+
+        <!-- LIVE SEC 8-K ITEM 2.02 CATALYST STREAMER + T+1 09:40 ET AUTO-EXIT MANAGER -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2029] pb-2.5">
+              <div>
+                <div class="mono text-[10px] uppercase tracking-wider text-[#D4AF37]">Real-Time SEC EDGAR Form 8-K (Item 2.02 / 7.01) &amp; Earnings Drift</div>
+                <div class="text-sm font-semibold text-white">Post-Earnings Announcement Drift (PEAD) Continuation Option Plays</div>
+              </div>
+              <button onclick="loadSec8kStream()" class="px-3 py-1 bg-[#11141B] hover:border-[#D4AF37] border border-[#2A303E] mono text-[11px] text-[#D4AF37]">Refresh 8-K Stream</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs mono">
+                <thead class="text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-2">Ticker</th>
+                    <th class="py-2">8-K Filing</th>
+                    <th class="py-2 text-right">EPS Surp</th>
+                    <th class="py-2 text-right">Drift</th>
+                    <th class="py-2">Suggested OTM Option</th>
+                    <th class="py-2 text-right">Route</th>
+                  </tr>
+                </thead>
+                <tbody id="sec-8k-body" class="divide-y divide-[#1C2029]"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 panel p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2029] pb-2.5">
+              <div>
+                <div class="mono text-[10px] uppercase tracking-wider text-[#16C784]">09:40 ET Automated Position Lifecycle</div>
+                <div class="text-sm font-semibold text-white">T+1 Post-Print &amp; Target Auto-Exit Ledger</div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button onclick="runOptionsAutoExit(false)" class="px-2.5 py-1 bg-[#16C784] text-[#07080A] font-semibold mono text-[10px]">Run Auto-Exit</button>
+                <button onclick="runOptionsAutoExit(true)" title="Force-close open 1DTE/0DTE event plays at current live MTM" class="px-2.5 py-1 bg-[#11141B] border border-[#2A303E] hover:border-[#D4AF37] text-[#D4AF37] mono text-[10px]">Close Event Plays</button>
+              </div>
+            </div>
+            <div id="auto-exit-banner" class="panel-inset px-3 py-2 mono text-[11px] text-[#9CA3AF]">
+              Scheduled daily at 09:40 ET: automatically marks and exits due T-1 earnings plays, expired 0DTE tickets, and ±45% target/stop positions.
+            </div>
+            <div class="overflow-x-auto max-h-56 overflow-y-auto">
+              <table class="w-full text-left text-[11px] mono">
+                <thead class="text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1.5">Contract</th>
+                    <th class="py-1.5 text-right">Entry→Exit</th>
+                    <th class="py-1.5 text-right">Realized P&amp;L</th>
+                    <th class="py-1.5">Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="auto-exit-closed-body" class="divide-y divide-[#1C2029]"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- PERMANENT SIGNAL VAULT LEDGER (ALL STORED SIGNALS ACROSS ALL DESKS) -->
+        <div class="panel p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C2029] pb-3">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-wider text-[#D4AF37]">Persistent Dual-Backend Signal Ledger (Live Mark-to-Market)</div>
+              <h3 class="serif text-2xl text-white">All Stored Signals Vault</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs mono">
+              <select id="vault-desk-filter" onchange="loadVaultOnly()" class="panel-inset px-2.5 py-1.5 text-xs text-white outline-none">
+                <option value="ALL">All Desks</option>
+                <option value="TOP_5_BEST">Top 5 Best-of-Best</option>
+                <option value="EQUITY_ALPHA">Desk 01 Equity Alpha</option>
+                <option value="EARNINGS_T1">Desk 17 Pre-Earnings T-1</option>
+                <option value="INTRADAY_0DTE">Desk 19 Intraday 0DTE</option>
+                <option value="SEC_8K_CATALYST">SEC 8-K PEAD Catalyst</option>
+              </select>
+              <select id="vault-tier-filter" onchange="loadVaultOnly()" class="panel-inset px-2.5 py-1.5 text-xs text-white outline-none">
+                <option value="ALL">All Tiers</option>
+                <option value="HIGH_POTENTIAL">High-Potential Growth Only</option>
+                <option value="MEGA_CORE">Core Mega-Cap Only</option>
+              </select>
+              <select id="vault-status-filter" onchange="loadVaultOnly()" class="panel-inset px-2.5 py-1.5 text-xs text-white outline-none">
+                <option value="ALL">All Statuses</option>
+                <option value="ACTIVE">Active</option>
+                <option value="HIT_PT1">Hit PT1</option>
+                <option value="HIT_PT2">Hit PT2</option>
+                <option value="STOPPED_OUT">Stopped Out</option>
+              </select>
+              <button onclick="loadVaultOnly()" class="px-3 py-1.5 bg-[#11141B] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37] hover:text-black transition">Refresh Vault MTM</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs mono">
+              <thead class="bg-[#090B0F] text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                <tr>
+                  <th class="px-3 py-2.5">Date</th>
+                  <th class="px-3 py-2.5">Desk</th>
+                  <th class="px-3 py-2.5">Symbol</th>
+                  <th class="px-3 py-2.5">Callout</th>
+                  <th class="px-3 py-2.5">OTM Strike &amp; Expiry</th>
+                  <th class="px-3 py-2.5 text-right">Prem → Mark</th>
+                  <th class="px-3 py-2.5 text-right">Spot → Now</th>
+                  <th class="px-3 py-2.5 text-right">Opt ROI</th>
+                  <th class="px-3 py-2.5">Status</th>
+                  <th class="px-3 py-2.5 text-right">Order</th>
+                </tr>
+              </thead>
+              <tbody id="signal-vault-body" class="divide-y divide-[#1C2029]"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== 01. ALPHA & TRADINGVIEW CANDLESTICKS ==================== -->
       <section id="panel-alpha" class="space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Systematic Equity &amp; Volatility Desk</div>
-            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Live Alpha Execution &amp; Trade Structuring</h2>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Systematic Equity &amp; High-Potential Growth Desk</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Live Alpha Execution, High-Potential Breakouts &amp; Option Structuring</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
+            <select id="alpha-universe" onchange="loadAlpha()" class="panel-inset px-2.5 py-1.5 text-xs text-[#D4AF37] font-semibold outline-none border-[#D4AF37]/40">
+              <option value="all_potential">All High-Potential + Core (40 Stocks)</option>
+              <option value="high_potential_only">High-Potential Growth &amp; Mid-Caps Only (28)</option>
+              <option value="ai_semis_power">AI, Semis, Quantum &amp; Nuclear Power</option>
+              <option value="fintech_cyber_cloud">Fintech, Cybersecurity &amp; Cloud</option>
+              <option value="biotech_space_consumer">Space, Defense, Biotech &amp; Growth</option>
+              <option value="core">Core Mega-Cap &amp; Benchmark ETFs (12)</option>
+            </select>
             <div class="flex items-center gap-1.5 panel-inset px-2.5 py-1.5">
               <span class="text-[#7E8594] text-[10px] mono">NAV $</span>
               <input id="alpha-capital" type="number" value="1000000" step="50000" class="w-24 bg-transparent mono text-white outline-none text-xs" />
@@ -231,12 +409,12 @@
         <!-- KPI STRIP -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Top Conviction</div><div id="kpi-top-pick" class="mono text-2xl font-semibold text-white mt-1">--</div><div id="kpi-top-action" class="mono text-[11px] text-[#16C784] mt-0.5">Scanning live...</div></div>
-          <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Actionable Longs</div><div id="kpi-longs" class="mono text-2xl font-semibold text-[#16C784] mt-1">0</div><div class="text-[11px] text-[#7E8594] mt-0.5">ATR + Half-Kelly Sized</div></div>
+          <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Actionable Longs</div><div id="kpi-longs" class="mono text-2xl font-semibold text-[#16C784] mt-1">0</div><div id="kpi-univ-meta" class="text-[11px] text-[#7E8594] mt-0.5">40 High-Potential + Core</div></div>
           <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Actionable Shorts</div><div id="kpi-shorts" class="mono text-2xl font-semibold text-[#EA3943] mt-1">0</div><div class="text-[11px] text-[#7E8594] mt-0.5">3.0:1 Target Floor</div></div>
           <div class="panel p-4"><div class="mono text-[10px] uppercase tracking-wider text-[#7E8594]">Primary Feed</div><div id="kpi-source" class="mono text-sm font-semibold text-[#D4AF37] mt-2">--</div><div class="text-[11px] text-[#7E8594] mt-0.5">Alpaca / Yahoo / Finnhub</div></div>
         </div>
 
-        <!-- DEEP-DIVE WORKBENCH (TRADINGVIEW CANDLESTICKS + FUNDAMENTALS + SEC 8-K + RIDGE ML + 5M VWAP) -->
+        <!-- DEEP-DIVE WORKBENCH (TRADINGVIEW CANDLESTICKS + SUGGESTED OTM OPTION + FUNDAMENTALS + SEC 8-K) -->
         <div id="alpha-detail" class="hidden panel p-5 space-y-5 border-[#D4AF37]/40">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#1C2029] pb-4">
             <div>
@@ -268,7 +446,7 @@
               </div>
             </div>
 
-            <!-- Execution Ladder + Fundamentals + SEC 8-K -->
+            <!-- Execution Ladder + Suggested OTM Option Contract + Fundamentals + SEC 8-K -->
             <div class="lg:col-span-4 space-y-3">
               <div class="grid grid-cols-2 gap-2 mono text-xs">
                 <div class="panel-inset p-3"><div class="text-[9px] text-[#7E8594]">EXACT ENTRY</div><div id="detail-entry" class="text-base font-semibold text-white mt-0.5">--</div></div>
@@ -277,12 +455,17 @@
                 <div class="panel-inset p-3 border-[#16C784]/50"><div class="text-[9px] text-[#16C784]">TARGET 2 (PT2)</div><div id="detail-pt2" class="text-base font-semibold text-[#16C784] mt-0.5">--</div></div>
               </div>
 
+              <div id="detail-option-box" class="panel-inset p-3 text-[11px] mono border border-[#D4AF37]/35 space-y-1.5">
+                <div class="text-[10px] text-[#D4AF37] uppercase tracking-wider">Suggested OTM Option Contract</div>
+                <div class="text-[#7E8594]">Select a stock to view its OTM Call/Put strike &amp; expiry.</div>
+              </div>
+
               <div id="detail-fundamentals" class="panel-inset p-3 text-[11px] mono space-y-1.5">
                 <div class="text-[10px] text-[#D4AF37] uppercase tracking-wider">Alpha Vantage Fundamentals &amp; SEC EDGAR</div>
                 <div class="text-[#7E8594]">Loading valuation multiples &amp; filings...</div>
               </div>
 
-              <div id="detail-news" class="panel-inset p-3 text-[11px] space-y-1 max-h-32 overflow-y-auto"></div>
+              <div id="detail-news" class="panel-inset p-3 text-[11px] space-y-1 max-h-28 overflow-y-auto"></div>
             </div>
           </div>
         </div>
@@ -294,7 +477,7 @@
         <div class="panel overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="bg-[#090B0F] text-[#7E8594] mono uppercase text-[10px] border-b border-[#1C2029]">
-              <tr><th class="px-4 py-3">Symbol</th><th class="px-3 py-3">Signal</th><th class="px-3 py-3 text-right">Spot</th><th class="px-3 py-3 text-right">Entry</th><th class="px-3 py-3 text-right">Stop-Loss</th><th class="px-3 py-3 text-right">PT1 / PT2</th><th class="px-3 py-3 text-right">NLP</th><th class="px-3 py-3 text-right">Shares</th><th class="px-3 py-3 text-right">Conv</th></tr>
+              <tr><th class="px-4 py-3">Symbol</th><th class="px-3 py-3">Tier / Sector</th><th class="px-3 py-3">Signal</th><th class="px-3 py-3 text-right">Spot</th><th class="px-3 py-3">Suggested OTM Option</th><th class="px-3 py-3 text-right">Entry / SL</th><th class="px-3 py-3 text-right">PT1 / PT2</th><th class="px-3 py-3 text-right">Conv</th></tr>
             </thead>
             <tbody id="alpha-table-body" class="divide-y divide-[#1C2029] mono"></tbody>
           </table>
@@ -1654,11 +1837,11 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           <div class="panel-inset p-3.5 space-y-1.5">
-            <div class="mono text-[11px] text-[#D4AF37] font-semibold uppercase">4. Multi-Day Equity &amp; Swing Checklist (Desks 00, 01, 18)</div>
+            <div class="mono text-[11px] text-[#D4AF37] font-semibold uppercase">4. Top 5 Best Signals, Signal Vault &amp; High-Potential Swings (★, 00, 01, 18)</div>
             <ul class="list-disc pl-4 space-y-1 text-[11px]">
-              <li><b>Start on Desk 00 (Executive Signal Command):</b> Require <b>5/6 or 6/6 Safety Gates Passed</b> and Conviction Score &ge; +25 (Long) or &le; -25 (Short).</li>
-              <li><b>Confirm Horizon &amp; Accounting on Desk 18:</b> Verify the 5D/21D Purged Stacking Fan slopes in your direction, Kalman Velocity SNR &gt; 1.0, <b>Piotroski F-Score &ge; 6/9</b>, and <b>Altman Z &gt; 3.0</b> (zero accounting red flags).</li>
-              <li><b>Use Exact Conformal Entry / SL / PT:</b> Enter near the quoted limit/VWAP level and always attach the Conformal 90%/95% Stop-Loss and PT1/PT2 brackets via Desk 09 OMS.</li>
+              <li><b>Start on ★ Top 5 Best Signals &amp; Vault:</b> Ranks the 5 strongest cross-validated plays across 40 High-Potential Growth &amp; Core stocks with the exact <b>OTM CALL/PUT Strike, Expiry Date, OCC Symbol, Breakeven &amp; Quantile EV ROI %</b>, and stores every signal permanently in the Vault.</li>
+              <li><b>Explore High-Potential Breakouts on Desk 01:</b> Use the Universe Selector (<i>All 40 Stocks</i> or <i>28 High-Potential Growth &amp; Mid-Caps Only</i>) to trade emerging AI, Quantum, Nuclear Power, Fintech, Cyber, Space &amp; Biotech leaders beyond mega-caps.</li>
+              <li><b>Confirm Horizon &amp; Accounting on Desk 18:</b> Verify the 5D/21D Purged Stacking Fan slopes in your direction, <b>Piotroski F-Score &ge; 6/9</b>, and <b>Altman Z &gt; 3.0</b>.</li>
             </ul>
           </div>
 
@@ -1778,7 +1961,7 @@
       const risk = parseFloat(document.getElementById('alpha-risk').value) || 1.0;
       const res = await fetch('/api/alpha/analyze', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ symbol: sym, name, portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true })
+        body: JSON.stringify({ symbol: sym, name: name || '', portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true })
       });
       const sig = await res.json();
       if (!alphaCache) alphaCache = { signals: [], summary: {}, data_sources: [sig.data_source] };
@@ -1794,10 +1977,14 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16','v18','v19'].forEach(t => {
+      ['top5','cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16','v18','v19'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
+      if (name === 'top5') {
+        if (!window._top5Loaded) { window._top5Loaded = true; loadTop5AndVault(false); }
+        else { loadVaultOnly(); loadClosedExitLedger(); }
+      }
       if (name === 'cio' && !window._cioLoaded) { window._cioLoaded = true; loadCIO(); }
       if (name === 'gex' && !window._gexLoaded) { window._gexLoaded = true; loadGEX(); }
       if (name === 'scanner' && !window._scLoaded) { window._scLoaded = true; runLiveScanner(); }
@@ -1820,18 +2007,283 @@
     }
 
     function actionStyle(a) {
-      if (a.includes('BUY')) return 'bg-[#16C784]/15 text-[#16C784] border border-[#16C784]/40';
-      if (a.includes('SELL')) return 'bg-[#EA3943]/15 text-[#EA3943] border border-[#EA3943]/40';
+      if (a.includes('BUY') || a.includes('CALL') && !a.includes('BEAR')) return 'bg-[#16C784]/15 text-[#16C784] border border-[#16C784]/40';
+      if (a.includes('SELL') || a.includes('PUT')) return 'bg-[#EA3943]/15 text-[#EA3943] border border-[#EA3943]/40';
       return 'bg-[#11141B] text-[#9CA3AF] border border-[#2A303E]';
     }
 
-    // ── 01. LIVE ALPHA DESK + TRADINGVIEW CANDLESTICKS + FUNDAMENTALS ────────
+    function tierBadgeHtml(tier) {
+      if (tier === 'HIGH_POTENTIAL') return '<span class="mono text-[9px] px-1.5 py-0.5 bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/35">HIGH POTENTIAL</span>';
+      if (tier === 'ETF') return '<span class="mono text-[9px] px-1.5 py-0.5 bg-[#11141B] text-[#9CA3AF] border border-[#2A303E]">ETF</span>';
+      return '<span class="mono text-[9px] px-1.5 py-0.5 bg-[#11141B] text-[#60A5FA] border border-[#60A5FA]/30">CORE</span>';
+    }
+
+    async function routeSingleOptionTicket(sym, optType, strike, expiry, contracts, prem, structure) {
+      const res = await fetch('/api/options/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          underlying: sym,
+          option_type: optType,
+          strike: Number(strike),
+          contracts: Math.max(1, parseInt(contracts, 10) || 1),
+          limit_price: Number(prem),
+          structure: structure || 'TOP5_OTM_SWING',
+          side: 'BUY',
+          expiry_date: expiry || '',
+          route_to_alpaca: true
+        })
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        alert(`Order Error (${res.status}): ${d.detail || JSON.stringify(d)}`);
+        return;
+      }
+      alert(`OPTIONS OMS #${d.id} [${d.status}]\nContract: ${d.occ_symbol} (${d.contracts}x @ $${d.limit_price})\nMax Risk: $${d.max_loss_usd}\n${d.risk_note}`);
+      loadClosedExitLedger();
+    }
+
+    // ── ★ TOP 5 BEST-OF-BEST SIGNALS, SEC 8-K STREAMER, T+1 AUTO-EXIT & SIGNAL VAULT ──
+    async function loadTop5AndVault(forceBtn) {
+      const btn = document.getElementById('top5-scan-btn');
+      if (btn && forceBtn) { btn.textContent = 'SCANNING 40 EQUITIES...'; btn.disabled = true; }
+      try {
+        const cap = parseFloat(document.getElementById('top5-capital').value) || 100000;
+        const risk = parseFloat(document.getElementById('top5-risk').value) || 1.0;
+        const univ = document.getElementById('top5-universe').value || 'all_potential';
+        const res = await fetch(`/api/signals/top5?capital=${cap}&risk_pct=${risk}&universe_mode=${encodeURIComponent(univ)}`);
+        const d = await res.json();
+        const picks = d.top5_signals || [];
+
+        document.getElementById('top5-kpi-univ').textContent = `${d.total_universe_scanned} Scanned`;
+        document.getElementById('top5-kpi-univ-sub').textContent = `${d.high_potential_scanned} High-Potential Growth Stocks`;
+
+        if (picks[0]) {
+          const p0 = picks[0];
+          const op0 = p0.option_play;
+          document.getElementById('top5-kpi-1').textContent = `${p0.symbol} $${op0.strike} ${op0.option_type}`;
+          document.getElementById('top5-kpi-1-sub').textContent = `EXP ${op0.expiry_date} (${op0.dte_days}D) · SCORE ${p0.best_of_best_score}/100`;
+        }
+
+        document.getElementById('top5-cards').innerHTML = picks.map(p => {
+          const op = p.option_play;
+          const sp = p.spread_alternative;
+          const eq = p.equity_levels;
+          const isCall = op.option_type === 'CALL';
+          const dirBadge = isCall
+            ? 'bg-[#16C784]/15 text-[#16C784] border border-[#16C784]/45'
+            : 'bg-[#EA3943]/15 text-[#EA3943] border border-[#EA3943]/45';
+          return `
+            <div class="panel p-5 border-l-4 ${isCall ? 'border-l-[#16C784]' : 'border-l-[#EA3943]'} space-y-3.5">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="mono text-xs font-bold px-2 py-0.5 bg-[#D4AF37] text-[#07080A]">RANK #${p.rank}</span>
+                    <span class="mono text-xl font-bold text-white">${p.symbol}</span>
+                    <span class="text-sm text-[#9CA3AF]">${p.name}</span>
+                    ${tierBadgeHtml(p.tier)}
+                    <span class="mono text-[10px] text-[#7E8594]">${p.sector}</span>
+                    <span class="mono text-[11px] font-bold px-2.5 py-0.5 ${dirBadge}">BUY ${op.option_type}</span>
+                  </div>
+                  <div class="mono text-xs text-[#D4AF37] mt-1.5">
+                    SUGGESTED OTM OPTION: <strong class="text-white text-sm">BUY ${p.symbol} $${op.strike} ${op.option_type} · EXP ${op.expiry_date} (${op.dte_days} DTE)</strong>
+                    <span class="text-[#7E8594] ml-2">OCC: ${op.occ_symbol} · ${op.chain_source}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4 mono text-right">
+                  <div>
+                    <div class="text-[10px] text-[#7E8594]">SPOT</div>
+                    <div class="text-base font-semibold text-white">$${p.spot.toFixed(2)} <span class="text-xs ${p.day_change_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">(${p.day_change_pct>=0?'+':''}${p.day_change_pct.toFixed(2)}%)</span></div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-[#D4AF37]">BEST SCORE</div>
+                    <div class="text-lg font-bold text-[#D4AF37]">${p.best_of_best_score}<span class="text-xs text-[#7E8594]">/100</span></div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-[#16C784]">WIN PROB</div>
+                    <div class="text-lg font-bold text-[#16C784]">${p.win_prob_pct}%</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mono text-xs">
+                <div class="panel-inset p-2.5">
+                  <div class="text-[9px] text-[#7E8594]">ENTRY PREMIUM</div>
+                  <div class="text-sm font-semibold text-white mt-0.5">$${op.entry_premium.toFixed(2)} <span class="text-[10px] text-[#7E8594]">(${op.bid}/${op.ask})</span></div>
+                </div>
+                <div class="panel-inset p-2.5">
+                  <div class="text-[9px] text-[#7E8594]">STRIKE &amp; EXPIRY</div>
+                  <div class="text-sm font-semibold text-[#D4AF37] mt-0.5">$${op.strike} ${op.option_type[0]} · ${op.expiry_date}</div>
+                </div>
+                <div class="panel-inset p-2.5">
+                  <div class="text-[9px] text-[#7E8594]">DELTA / IV</div>
+                  <div class="text-sm font-semibold text-white mt-0.5">Δ ${op.delta} · ${op.iv_pct}%</div>
+                </div>
+                <div class="panel-inset p-2.5">
+                  <div class="text-[9px] text-[#7E8594]">BREAKEVEN</div>
+                  <div class="text-sm font-semibold text-white mt-0.5">$${op.breakeven_price.toFixed(2)} (${op.breakeven_move_pct>=0?'+':''}${op.breakeven_move_pct}%)</div>
+                </div>
+                <div class="panel-inset p-2.5 border border-[#16C784]/30">
+                  <div class="text-[9px] text-[#16C784]">OPT STOP / PT1 / PT2</div>
+                  <div class="text-sm font-semibold text-[#16C784] mt-0.5">$${op.option_stop_price} → $${op.option_pt1_price} / $${op.option_pt2_price}</div>
+                </div>
+                <div class="panel-inset p-2.5 border border-[#D4AF37]/35">
+                  <div class="text-[9px] text-[#D4AF37]">QUANTILE EV ROI</div>
+                  <div class="text-sm font-bold text-[#16C784] mt-0.5">+${op.expected_value_roi_pct}% <span class="text-[10px] text-[#9CA3AF]">(${op.recommended_contracts}x)</span></div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1C2029] text-xs">
+                <div class="space-y-1">
+                  <div class="text-[#9CA3AF]"><strong class="mono text-[#D4AF37]">4-GATE THESIS:</strong> ${p.rationale}</div>
+                  <div class="mono text-[11px] text-[#7E8594]">
+                    Equity Levels: Entry $${eq.entry} · SL $${eq.stop_loss} · PT1 $${eq.pt1} · PT2 $${eq.pt2}
+                    <span class="mx-2 text-[#2A303E]">|</span>
+                    Defined-Risk Spread Alt: <span class="text-[#F2F1EC]">${sp.summary}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 mono">
+                  <button onclick="jumpAlpha('${p.symbol}','${p.name.replace(/'/g,'')}')" class="px-3 py-1.5 bg-[#11141B] hover:border-[#D4AF37] border border-[#2A303E] text-white text-xs">Chart &amp; Filings</button>
+                  <button onclick="routeSingleOptionTicket('${p.symbol}','${op.option_type}',${op.strike},'${op.expiry_date}',${op.recommended_contracts},${op.entry_premium},'TOP5_BEST_OTM')" class="px-3.5 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-bold text-xs">1-Click Route ${op.recommended_contracts}x $${op.strike} ${op.option_type}</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        await Promise.all([loadVaultOnly(), loadSec8kStream(), loadClosedExitLedger()]);
+      } finally {
+        if (btn) { btn.textContent = 'SCAN TOP 5 BEST SIGNALS'; btn.disabled = false; }
+      }
+    }
+
+    async function loadVaultOnly() {
+      const desk = (document.getElementById('vault-desk-filter') && document.getElementById('vault-desk-filter').value) || 'ALL';
+      const tier = (document.getElementById('vault-tier-filter') && document.getElementById('vault-tier-filter').value) || 'ALL';
+      const st = (document.getElementById('vault-status-filter') && document.getElementById('vault-status-filter').value) || 'ALL';
+      const res = await fetch(`/api/signals/vault?source_desk=${encodeURIComponent(desk)}&tier=${encodeURIComponent(tier)}&status=${encodeURIComponent(st)}&limit=80`);
+      const d = await res.json();
+      const s = d.summary || {};
+      const kpiV = document.getElementById('top5-kpi-vault');
+      if (kpiV) {
+        kpiV.textContent = `${s.total_signals || 0} Stored (${s.active_signals || 0} Active)`;
+        document.getElementById('top5-kpi-vault-sub').textContent = `${d.backend || 'SQLITE'} · Avg Opt MTM ${s.avg_mtm_option_roi_pct>=0?'+':''}${s.avg_mtm_option_roi_pct || 0}%`;
+      }
+      const tbody = document.getElementById('signal-vault-body');
+      if (!tbody) return;
+      const rows = d.signals || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-4 text-[#7E8594]">No stored signals match the selected filter yet. Click "SCAN TOP 5 BEST SIGNALS" to populate the Vault.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const isCall = r.option_type === 'CALL';
+        const roiCls = r.est_option_roi_pct > 0 ? 'text-[#16C784]' : (r.est_option_roi_pct < 0 ? 'text-[#EA3943]' : 'text-[#9CA3AF]');
+        const stCls = r.status.includes('HIT')
+          ? 'bg-[#16C784]/15 text-[#16C784] border-[#16C784]/40'
+          : (r.status === 'STOPPED_OUT' ? 'bg-[#EA3943]/15 text-[#EA3943] border-[#EA3943]/40' : 'bg-[#D4AF37]/10 text-[#D4AF37] border-[#D4AF37]/30');
+        return `
+          <tr class="hover:bg-[#11141B]">
+            <td class="px-3 py-2 text-[#9CA3AF]">${r.signal_date}</td>
+            <td class="px-3 py-2"><span class="text-[10px] px-1.5 py-0.5 bg-[#11141B] border border-[#2A303E] text-[#D4AF37]">${r.source_desk}</span></td>
+            <td class="px-3 py-2"><strong class="text-white">${r.symbol}</strong> ${tierBadgeHtml(r.tier)}</td>
+            <td class="px-3 py-2"><span class="text-[10px] font-semibold px-2 py-0.5 ${isCall?'bg-[#16C784]/15 text-[#16C784]':'bg-[#EA3943]/15 text-[#EA3943]'}">${r.action_label}</span></td>
+            <td class="px-3 py-2 text-white font-semibold">$${r.otm_strike} ${r.option_type} · <span class="text-[#D4AF37]">${r.expiry_date}</span> <span class="text-[#7E8594]">(${r.dte_days}D)</span></td>
+            <td class="px-3 py-2 text-right">$${Number(r.option_entry_premium).toFixed(2)} → <strong class="text-white">$${Number(r.latest_option_mark).toFixed(2)}</strong></td>
+            <td class="px-3 py-2 text-right">$${Number(r.spot_at_signal).toFixed(2)} → $${Number(r.latest_spot).toFixed(2)}</td>
+            <td class="px-3 py-2 text-right font-semibold ${roiCls}">${r.est_option_roi_pct>=0?'+':''}${Number(r.est_option_roi_pct).toFixed(1)}%</td>
+            <td class="px-3 py-2"><span class="text-[10px] px-1.5 py-0.5 border ${stCls}">${r.status}</span></td>
+            <td class="px-3 py-2 text-right">
+              <button onclick="routeSingleOptionTicket('${r.symbol}','${r.option_type}',${r.otm_strike},'${r.expiry_date}',${r.recommended_contracts},${r.option_entry_premium},'VAULT_${r.source_desk}')" class="px-2 py-1 bg-[#D4AF37]/15 hover:bg-[#D4AF37] text-[#D4AF37] hover:text-black border border-[#D4AF37]/35 text-[10px]">Route</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function loadSec8kStream() {
+      const tbody = document.getElementById('sec-8k-body');
+      if (!tbody) return;
+      const cap = parseFloat((document.getElementById('top5-capital') || {}).value) || 100000;
+      const risk = parseFloat((document.getElementById('top5-risk') || {}).value) || 1.0;
+      const res = await fetch(`/api/catalysts/sec-8k-live?limit=7&capital=${cap}&risk_pct=${risk}`);
+      const d = await res.json();
+      tbody.innerHTML = (d.catalysts || []).map(c => {
+        const op = c.option_play;
+        return `
+          <tr class="hover:bg-[#11141B]">
+            <td class="py-2"><strong class="text-white">${c.symbol}</strong> <div class="text-[10px] text-[#7E8594]">$${c.spot.toFixed(2)}</div></td>
+            <td class="py-2"><span class="text-[#D4AF37]">8-K (${(c.items||[]).join(',')})</span><div class="text-[10px] text-[#7E8594]">${c.filing_date}</div></td>
+            <td class="py-2 text-right ${c.eps_surprise_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${c.eps_surprise_pct>=0?'+':''}${c.eps_surprise_pct}%</td>
+            <td class="py-2 text-right ${c.drift_since_filing_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${c.drift_since_filing_pct>=0?'+':''}${c.drift_since_filing_pct}%</td>
+            <td class="py-2 text-white">BUY $${op.strike} ${op.option_type} · <span class="text-[#D4AF37]">${op.expiry_date}</span> <span class="text-[#7E8594]">($${op.entry_premium})</span></td>
+            <td class="py-2 text-right">
+              <button onclick="routeSingleOptionTicket('${c.symbol}','${op.option_type}',${op.strike},'${op.expiry_date}',${op.recommended_contracts},${op.entry_premium},'SEC_8K_PEAD')" class="px-2 py-0.5 bg-[#D4AF37]/15 hover:bg-[#D4AF37] text-[#D4AF37] hover:text-black border border-[#D4AF37]/35 text-[10px]">Route</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function loadClosedExitLedger() {
+      const res = await fetch('/api/options/closed-ledger?limit=20');
+      const d = await res.json();
+      const s = d.summary || {};
+      const kpi = document.getElementById('top5-kpi-realized');
+      if (kpi) {
+        const pnl = Number(s.total_realized_pnl_usd || 0);
+        kpi.textContent = `${pnl>=0?'+':''}$${pnl.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        kpi.className = `text-lg font-semibold mt-1 ${pnl>=0?'text-[#16C784]':'text-[#EA3943]'}`;
+        document.getElementById('top5-kpi-realized-sub').textContent = `${s.total_closed_tickets || 0} Closed · Win Rate ${s.win_rate_pct || 0}%`;
+      }
+      const tbody = document.getElementById('auto-exit-closed-body');
+      if (!tbody) return;
+      const rows = d.closed_orders || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-2 text-[#7E8594]">No closed option tickets yet. Open option positions auto-exit at T+1 09:40 ET or ±45% target/stop.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const pnl = Number(r.realized_pnl_usd || 0);
+        return `
+          <tr>
+            <td class="py-1.5 text-white">${r.underlying} <span class="text-[#7E8594]">${r.structure}</span></td>
+            <td class="py-1.5 text-right">$${Number(r.limit_price).toFixed(2)}→$${Number(r.exit_unit_price).toFixed(2)}</td>
+            <td class="py-1.5 text-right font-semibold ${pnl>=0?'text-[#16C784]':'text-[#EA3943]'}">${pnl>=0?'+':''}$${pnl.toFixed(2)} (${r.realized_roi_pct>=0?'+':''}${r.realized_roi_pct}%)</td>
+            <td class="py-1.5 text-[#9CA3AF] truncate max-w-[140px]">${r.exit_reason}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function runOptionsAutoExit(forceEvents) {
+      const res = await fetch('/api/options/auto-exit/run', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          force_close_event_plays: Boolean(forceEvents),
+          profit_take_roi_pct: 45.0,
+          stop_loss_roi_pct: -45.0,
+          prefer_live: true,
+          route_to_alpaca: false
+        })
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        alert(`Auto-Exit Error (${res.status}): ${d.detail || JSON.stringify(d)}`);
+        return;
+      }
+      const b = document.getElementById('auto-exit-banner');
+      if (b) {
+        b.textContent = `Auto-Exit executed: closed ${d.closed_this_cycle_count} ticket(s) · Cumulative Realized P&L: $${d.cumulative_summary.total_realized_pnl_usd} (Win Rate ${d.cumulative_summary.win_rate_pct}%).`;
+      }
+      loadClosedExitLedger();
+    }
+
+    // ── 01. LIVE ALPHA DESK + HIGH-POTENTIAL UNIVERSE + TRADINGVIEW CANDLESTICKS ──
     async function loadAlpha() {
       const cap = parseFloat(document.getElementById('alpha-capital').value) || 1000000;
       const risk = parseFloat(document.getElementById('alpha-risk').value) || 1.0;
+      const univ = (document.getElementById('alpha-universe') && document.getElementById('alpha-universe').value) || 'all_potential';
       const res = await fetch('/api/alpha/scan', {
         method:'POST', headers:{'Content-Type':'application/json'},
-        body: JSON.stringify({ portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true, include_news: true })
+        body: JSON.stringify({ portfolio_capital: cap, risk_per_trade_pct: risk, prefer_live: true, include_news: true, universe_mode: univ })
       });
       alphaCache = await res.json();
       renderAlphaViews();
@@ -1845,27 +2297,37 @@
       document.getElementById('kpi-longs').textContent = alphaCache.summary.long_signals ?? all.filter(s=>s.side==='LONG').length;
       document.getElementById('kpi-shorts').textContent = alphaCache.summary.short_signals ?? all.filter(s=>s.side==='SHORT').length;
       document.getElementById('kpi-source').textContent = (alphaCache.data_sources || []).join(' · ');
+      const uMeta = document.getElementById('kpi-univ-meta');
+      if (uMeta && alphaCache.summary) {
+        uMeta.textContent = `${alphaCache.summary.total_scanned || all.length} Scanned (${alphaCache.summary.high_potential_count || 0} High-Potential)`;
+      }
       if (all[0]) {
         document.getElementById('kpi-top-pick').textContent = all[0].symbol;
         document.getElementById('kpi-top-action').textContent = `${all[0].action} · CONV ${all[0].conviction}%`;
       }
 
-      document.getElementById('alpha-cards').innerHTML = list.slice(0, 6).map(s => `
+      document.getElementById('alpha-cards').innerHTML = list.slice(0, 9).map(s => {
+        const op = s.suggested_option || {};
+        const optLine = op.strike
+          ? `SUGGESTED OPTION: BUY $${op.strike} ${op.option_type} · EXP ${op.expiry_date} (${op.dte_days}D) @ $${Number(op.entry_premium).toFixed(2)}`
+          : s.entry_timing;
+        return `
         <div onclick="openDetail('${s.symbol}')" class="ticket-card p-4 cursor-pointer space-y-3">
           <div class="flex justify-between items-start">
             <div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="mono text-lg font-semibold text-white">${s.symbol}</span>
                 <span class="mono text-[10px] font-semibold px-2 py-0.5 ${actionStyle(s.action)}">${s.action}</span>
+                ${tierBadgeHtml(s.tier)}
               </div>
-              <div class="text-[11px] text-[#7E8594] mt-0.5">${s.name} · ${s.last_bar_date}</div>
+              <div class="text-[11px] text-[#7E8594] mt-0.5">${s.name} · ${s.sector}</div>
             </div>
             <div class="text-right mono">
               <div class="text-base font-semibold text-white">$${s.spot.toFixed(2)}</div>
               <div class="text-[11px] ${s.day_change_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.day_change_pct>=0?'+':''}${s.day_change_pct.toFixed(2)}%</div>
             </div>
           </div>
-          <div class="mono text-[11px] text-[#D4AF37] bg-[#D4AF37]/5 border border-[#D4AF37]/20 px-2.5 py-1.5">${s.entry_timing}</div>
+          <div class="mono text-[11px] text-[#D4AF37] bg-[#D4AF37]/5 border border-[#D4AF37]/20 px-2.5 py-1.5">${optLine}</div>
           <div class="grid grid-cols-3 gap-2 mono text-xs">
             <div class="panel-inset p-2"><div class="text-[9px] text-[#EA3943]">STOP-LOSS</div><div class="font-semibold text-[#EA3943]">$${s.stop_loss.toFixed(2)}</div></div>
             <div class="panel-inset p-2"><div class="text-[9px] text-[#16C784]">TARGET 1</div><div class="font-semibold text-[#16C784]">$${s.pt1.toFixed(2)}</div></div>
@@ -1873,23 +2335,29 @@
           </div>
           <div class="flex justify-between text-[11px] text-[#7E8594] mono pt-2 border-t border-[#1C2029]">
             <span>R:R <strong class="text-white">${s.risk_reward}:1</strong></span>
-            <span>NLP <strong class="${s.sentiment_score>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.sentiment_score>=0?'+':''}${s.sentiment_score}</strong></span>
+            <span>CONV <strong class="text-[#D4AF37]">${s.conviction}%</strong></span>
             <span>SIZE <strong class="text-white">${s.suggested_shares} sh</strong></span>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
 
-      document.getElementById('alpha-table-body').innerHTML = list.map(s => `
+      document.getElementById('alpha-table-body').innerHTML = list.map(s => {
+        const op = s.suggested_option || {};
+        const optTxt = op.strike
+          ? `<span class="text-white font-semibold">$${op.strike} ${op.option_type}</span> · <span class="text-[#D4AF37]">${op.expiry_date}</span> <span class="text-[#7E8594]">($${Number(op.entry_premium).toFixed(2)})</span>`
+          : '--';
+        return `
         <tr onclick="openDetail('${s.symbol}')" class="hover:bg-[#11141B] cursor-pointer">
-          <td class="px-4 py-2.5 font-semibold text-white">${s.symbol}</td>
+          <td class="px-4 py-2.5 font-semibold text-white">${s.symbol} <div class="text-[10px] text-[#7E8594] font-normal">${s.name}</div></td>
+          <td class="px-3 py-2.5">${tierBadgeHtml(s.tier)} <div class="text-[10px] text-[#7E8594] mt-0.5">${s.sector}</div></td>
           <td class="px-3 py-2.5"><span class="text-[10px] font-semibold px-2 py-0.5 ${actionStyle(s.action)}">${s.action}</span></td>
           <td class="px-3 py-2.5 text-right">$${s.spot.toFixed(2)}</td>
-          <td class="px-3 py-2.5 text-right text-[#D4AF37]">$${s.entry_price.toFixed(2)}</td>
-          <td class="px-3 py-2.5 text-right text-[#EA3943]">$${s.stop_loss.toFixed(2)}</td>
+          <td class="px-3 py-2.5">${optTxt}</td>
+          <td class="px-3 py-2.5 text-right"><span class="text-[#D4AF37]">$${s.entry_price.toFixed(2)}</span> / <span class="text-[#EA3943]">$${s.stop_loss.toFixed(2)}</span></td>
           <td class="px-3 py-2.5 text-right text-[#16C784]">$${s.pt1.toFixed(2)} / $${s.pt2.toFixed(2)}</td>
-          <td class="px-3 py-2.5 text-right ${s.sentiment_score>=0?'text-[#16C784]':'text-[#EA3943]'}">${s.sentiment_score}</td>
-          <td class="px-3 py-2.5 text-right text-[#9CA3AF]">${s.suggested_shares}</td>
           <td class="px-3 py-2.5 text-right font-semibold text-white">${s.conviction}%</td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
     }
 
     async function openDetail(sym) {
@@ -1899,7 +2367,7 @@
       panel.classList.remove('hidden');
       document.getElementById('detail-title').textContent = `${s.symbol} — ${s.name}`;
       const act = document.getElementById('detail-action'); act.textContent = s.action; act.className = `mono text-[11px] font-semibold px-2.5 py-0.5 ${actionStyle(s.action)}`;
-      document.getElementById('detail-regime').textContent = `${s.regime} · ${s.data_source}`;
+      document.getElementById('detail-regime').textContent = `${s.regime} · ${s.sector} · ${s.data_source}`;
       document.getElementById('detail-timing').textContent = `${s.entry_timing} · Size: ${s.suggested_shares} sh ($${s.position_notional.toLocaleString()})`;
       document.getElementById('detail-entry').textContent = `$${s.entry_price.toFixed(2)}`;
       document.getElementById('detail-sl').textContent = `$${s.stop_loss.toFixed(2)} (${s.sl_pct}%)`;
@@ -1907,6 +2375,25 @@
       document.getElementById('detail-pt2').textContent = `$${s.pt2.toFixed(2)} (+${s.pt2_pct}%)`;
       document.getElementById('detail-news').innerHTML = `<div class="mono text-[10px] uppercase text-[#D4AF37] mb-1">Live Headlines (${s.news_source})</div>` +
         (s.headlines || []).map(h => `<div class="text-[#C7CCD6] truncate">• ${h.title}</div>`).join('');
+
+      const optBox = document.getElementById('detail-option-box');
+      const op = s.suggested_option || {};
+      if (optBox && op.strike) {
+        const qty = Math.max(1, op.recommended_contracts || 1);
+        optBox.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] text-[#D4AF37] uppercase tracking-wider">Suggested OTM Option Play</span>
+            <span class="text-[10px] text-[#9CA3AF]">${op.occ_symbol}</span>
+          </div>
+          <div class="text-sm font-bold text-white">BUY ${s.symbol} $${op.strike} ${op.option_type} · EXP ${op.expiry_date} (${op.dte_days} DTE)</div>
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] text-[#9CA3AF]">
+            <div>Entry: <strong class="text-white">$${Number(op.entry_premium).toFixed(2)}</strong></div>
+            <div>BE: <strong class="text-white">$${Number(op.breakeven).toFixed(2)}</strong></div>
+            <div>Opt PT1: <strong class="text-[#16C784]">$${Number(op.option_pt1_price).toFixed(2)}</strong></div>
+          </div>
+          <button onclick="routeSingleOptionTicket('${s.symbol}','${op.option_type}',${op.strike},'${op.expiry_date}',${qty},${op.entry_premium},'ALPHA_OTM_SWING')" class="w-full mt-1 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-bold text-[11px]">1-Click Route ${qty}x $${op.strike} ${op.option_type} (${op.expiry_date})</button>
+        `;
+      }
 
       const submitOrder = async (toAlpaca) => {
         const res = await fetch('/api/oms/order', {

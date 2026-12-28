@@ -1,6 +1,6 @@
 # ArbitrageFree Quantitative Terminal — Complete Operator Manual & Trading Playbook
 
-This playbook explains **everything displayed across the web application**, **how to operate each of the 20 Execution Desks (`00` → `19`)**, **exact Eastern Time (ET) entry and exit windows**, **pre-trade checklists**, and **hard risk veto rules**.
+This playbook explains **everything displayed across the web application**, **how to operate each of the 21 Execution Desks (`★`, `00` → `19`)**, **exact Eastern Time (ET) entry and exit windows**, **pre-trade checklists**, and **hard risk veto rules**.
 
 > **In-App Quick Access:** Click **`? PLAYBOOK`** in the top header bar (or press `?` on your keyboard from any screen) to open the condensed trading checklist directly inside the live terminal.
 
@@ -22,14 +22,25 @@ When the web application boots, the sticky top bar continuously streams macro an
 
 | Time Window (ET) | What Happens Automatically / What You Should Do | Primary Desks |
 | :--- | :--- | :--- |
-| **09:30 – 09:45 ET** | **DO NOT CHASE THE 9:30 OPEN.** Let the 15-minute Opening Range (`ORB`) form while bid-ask spreads normalize. At **09:35 ET** the CIO scheduler logs morning conviction snapshots. At **09:40 ET** the **Closed-Loop T+1 Earnings Auto-Grader** grades yesterday's earnings plays — **close overnight T-1 earnings option spreads between 09:35 and 10:10 ET** once post-print IV crush settles. | **Desk 17**, **Desk 01** |
-| **09:45 – 11:30 ET** | **Primary Multi-Day Equity & Swing Entry Window.** Enter multi-day stock or multi-week option positions *only* when price confirms on the right side of **5m Intraday VWAP** and breaks the **15m Opening Range High/Low** with `RVOL >= 1.15x`. | **Desk 00**, **Desk 01**, **Desk 18**, **Desk 09** |
+| **09:30 – 09:45 ET** | **DO NOT CHASE THE 9:30 OPEN.** Let the 15-minute Opening Range (`ORB`) form while bid-ask spreads normalize. At **09:35 ET** the CIO scheduler logs morning conviction snapshots. At **09:40 ET** both the **Closed-Loop T+1 Earnings Auto-Grader** and the **Automated T+1 Paper/Broker Exit Manager** fire automatically — marking and closing due T-1 earnings plays, expired 0DTE tickets, and ±45% target/stop positions. | **★ Top 5 & Vault**, **Desk 17**, **Desk 01** |
+| **09:45 – 11:30 ET** | **Primary Top-5 Best-of-Best Option & High-Potential Swing Entry Window.** Open **`★ Top 5 Best Signals & Vault`** to review the 5 highest-conviction 4-Gate cross-validated OTM `CALL`/`PUT` plays across all 40 High-Potential Growth & Core stocks, plus live SEC Form 8-K (`Item 2.02`) PEAD catalysts. | **★ Top 5 & Vault**, **Desk 00**, **Desk 01**, **Desk 18** |
 | **12:00 – 14:30 ET** | **Intraday 0DTE Pin & Credit/Debit Spread Window.** Midday noon CIO scan runs at **12:00 ET**. Evaluate front-expiry Dealer Gamma, Charm shares into 4:00 PM close, and the ATM Straddle Expected-Move Cone for defined-risk 0DTE spreads or Iron Condors. | **Desk 19**, **Desk 02**, **Desk 12** |
 | **15:30 – 15:55 ET** | **Pre-Earnings T-1 Entry Window.** At **15:30 ET** the T-1 Earnings Alerter scans tomorrow's releases (AMC today / BMO tomorrow). Enter approved **1DTE Debit Spreads** between **15:35 and 15:55 ET** right before the closing bell so you carry zero daytime theta decay before the print. | **Desk 17** |
 
 ---
 
 ## 3. Master Playbooks: Exact Checklist Before Entering Any Trade
+
+### Playbook 0 — Top 5 Best-of-Best OTM Option Signals & Permanent Signal Vault (**`★ Top 5 Best Signals & Vault`**)
+- **What It Scans:** Evaluates **40 high-liquidity equities** (`28 High-Potential Growth & Mid-Cap Disruptors` across AI, Custom Silicon, Quantum, Nuclear Data-Center Power, Fintech, Cybersecurity, Cloud, Space/Defense & Biotech + `10 Core Leaders`), filtering out passive ETFs so every Top-5 slot goes to a high-upside individual stock.
+- **4-Gate Cross-Validation:** Every ranked pick (`#1` through `#5`) must pass:
+  1. **Multi-Factor Alpha & Order Flow** (`Momentum`, `Pullback Timing`, `Volatility Risk Premium`, `Volume Z-Score`, `Live News NLP`).
+  2. **2D Kalman Velocity & Purged Stacking 21D Drift** (`Hurst H`, `Annualized Velocity`, and `Q10..Q90` Quantile Distribution).
+  3. **SEC XBRL Forensic Accounting Gate** (`Piotroski F-Score / 9` and `Altman Z-Score` distress filter).
+  4. **Live Alpaca Options Chain + C++17 Higher-Order Greeks** selecting the exact liquid **OTM `CALL` or `PUT` contract** (`~14–35 DTE`, `~0.36 |Delta|`, exact `$STRIKE`, `YYYY-MM-DD` expiry, 21-char `OCC` symbol, Entry Limit, Breakeven, Option Stop/PT1/PT2, Quantile EV ROI %, and paired Vertical Debit Spread alternative).
+- **Permanent Signal Vault:** Every signal generated across `Top 5 Best-of-Best`, `Desk 01 Equity Alpha`, `Desk 17 Pre-Earnings T-1`, `Desk 19 Intraday 0DTE`, and the `Live SEC 8-K Item 2.02 PEAD Streamer` is automatically stored in the **All Stored Signals Vault** table and continuously marked to market (`Prem → Mark`, `Spot → Now`, `Opt ROI %`, `ACTIVE / HIT_PT1 / HIT_PT2 / STOPPED_OUT`).
+
+---
 
 ### Playbook A — Pre-Earnings T-1 Option Trade (**Desk 17: Pre-Earnings T-1 Playbook**)
 - **When to Enter:** **1 day before the earnings release (`T-1`) between 3:35 PM and 3:55 PM ET** (for After-Market-Close prints today, enter 3:35–3:55 PM ET today; for Before-Market-Open prints tomorrow, enter 3:35–3:55 PM ET today).
@@ -62,25 +73,26 @@ When the web application boots, the sticky top bar continuously streams macro an
 
 ---
 
-### Playbook C — Multi-Day Equity / Swing Trade (**Desks 00, 01, 18 & 09**)
+### Playbook C — Multi-Day Equity / High-Potential Swing Trade (**Desks 00, 01, 18 & 09**)
 - **Step 1 — Master Screen (`Desk 00: Executive Signal Command`):**
   - Enter your ticker (or click a leader in the Top Unified Conviction Leaderboard) and click **`Synthesize Ticket`**.
   - Require **`STRONG BUY`** / **`BUY`** (Conviction `>= +25`) or **`STRONG SELL`** (Conviction `<= -25`) AND **`5/6` or `6/6` Safety Gates Green** (VPIN, Hawkes, FRED Macro, Drift PSI, Entropy, CPCV).
 - **Step 2 — Horizon & Balance-Sheet Check (`Desk 18: Horizon Forecast & Forensics`):**
   - Check the **Multi-Horizon Conformal Price Trajectory Fan (`1D · 5D · 21D · 63D`)**: confirm the gold `Q50 Stacking Median` slopes cleanly in your trade direction and `Kalman SNR > 1.0` (`Hurst H > 0.52` confirms persistent trend vs. `< 0.46` mean-reverting chop).
   - Check **Piotroski F-Score (`>= 6/9`) & Altman Z-Score (`> 3.0 SAFE FORTRESS ZONE`)** with **zero forensic accounting red flags** (avoids channel-stuffing or distressed balance sheets).
-- **Step 3 — Tape Timing & Bracket Execution (`Desk 01` → `Desk 09`):**
-  - On **Desk 01 (`Equity Alpha & Charting`)**, check the TradingView candlestick chart & `Intraday VWAP Strip` — enter on pullbacks holding above VWAP (for longs) during `09:45 – 11:30 ET` or `14:30 – 15:45 ET`.
-  - Click **`Route to Firewall OMS`** on Desk 00 (or submit via **Desk 09**) so your order automatically carries exact **Conformal Stop-Loss (`SL`)**, **`PT1`**, and **`PT2`** bracket levels validated by the 5-Rule Risk Firewall.
+- **Step 3 — High-Potential Universe & Option/Bracket Execution (`Desk 01` → `Desk 09`):**
+  - On **Desk 01 (`Equity Alpha & Charting`)**, select **`All High-Potential + Core (40 Stocks)`** or **`High-Potential Growth & Mid-Caps Only (28)`** (or sector subsets like `AI, Semis, Quantum & Nuclear Power` / `Fintech, Cybersecurity & Cloud` / `Space, Defense, Biotech & Growth`).
+  - Click any stock card or row to open its TradingView candlestick chart, `Intraday VWAP Strip`, and **`Suggested OTM Option Play`** box (`BUY $STRIKE CALL/PUT · EXP YYYY-MM-DD`), then route either the 1-Click OTM Option order or the Alpaca Paper Equity Bracket order.
 
 ---
 
-## 4. Complete Reference Guide to All 20 Desks (`00` → `19`)
+## 4. Complete Reference Guide to All 21 Desks (`★`, `00` → `19`)
 
 | Desk | Name | What Is Shown on Screen & How to Use It |
 | :--- | :--- | :--- |
+| **★** | **Top 5 Best Signals & Vault** | **Flagship Signal Selector & Permanent Vault.** Displays the **Top 5 Best-of-Best** setups across 40 High-Potential Growth & Core stocks with exact **OTM `CALL`/`PUT` Strike, Expiry (`YYYY-MM-DD` & DTE), OCC Symbol, Entry Premium, Breakeven, Stop/PT1/PT2, Quantile EV ROI %, Vertical Debit Spread alternative, and 1-Click Option Routing**, plus the **Live SEC 8-K Item 2.02 PEAD Streamer**, **09:40 ET Automated T+1 Exit Ledger**, and **All Stored Signals Vault** table. |
 | **00** | **Executive Signal Command** | **Master Dashboard.** Synthesizes 10+ underlying models into one Unified Verdict, Conviction Score (`-100..+100`), Conformal `Entry / SL / PT1 / PT2`, 6-Gate Safety Veto strip, and a Gross-vs-Net friction-realistic equity curve (modeling bid-ask spread, square-root market impact, and SOFR borrow). Use this as your **starting checkpoint** for any stock. |
-| **01** | **Equity Alpha & Charting** | Cross-sectional multi-factor scanner, TradingView interactive candlesticks, Ridge ML 5-day return forecast, 5m Intraday VWAP / 15m ORB strip, FRED Macro Regime banner (`Exposure Multiplier 0.35x–1.10x`), Alpha Vantage/SEC fundamentals, and live news sentiment. Click any row in the alpha table to load its chart and exact trade levels. |
+| **01** | **Equity Alpha & Charting** | **40-Stock High-Potential Growth & Core Screener** (`PLTR, ARM, MRVL, ANET, MU, SMCI, CEG, VST, IONQ, SOFI, HOOD, COIN, AFRM, CRWD, PANW, NET, DDOG, SNOW, SHOP, APP, RKLB, ASTS, AXON, UBER, CELH, VRTX, ISRG, LLY` + Core Leaders), Universe Filter dropdown, inline **OTM Call/Put Strike & Expiry** suggestions, TradingView candlesticks, Ridge ML 5D forecast, 5m VWAP/ORB strip, and live SEC/news feed. |
 | **02** | **Options Gamma & Payoff** | Strike-by-strike Dealer Gamma Exposure (`GEX`), Call Wall (upside resistance), Put Wall (downside support), Zero-Gamma Flip level, and a 2D Price × Time Options Strategy Payoff Heatmap. Use it to spot pinned vs. explosive index regimes and place stops/targets around option walls. |
 | **03** | **Neural Vol & Chain Scanner** | Physics-Informed Neural Network (`OptionPricingPINN`) volatility surface + Dupire local volatility calibration (`0` static calendar/butterfly arbitrage violations) scanning live option chains for `UNDERPRICED` vs. `OVERPRICED` implied volatility contracts. |
 | **04** | **Pairs Stat-Arb Scanner** | Market-neutral relative-value pairs desk. Tests Engle-Granger cointegration (`ADF p < 0.05`), OLS Hedge Ratio `β`, Ornstein-Uhlenbeck mean-reversion Half-Life (days), and Spread Z-Score. **Rule:** Enter long/short pair when `|Z| >= 1.75` with `ADF p < 0.05` and Half-Life `< 20d`; exit at `Z = 0`; hard stop at `|Z| = 3.5`. |
