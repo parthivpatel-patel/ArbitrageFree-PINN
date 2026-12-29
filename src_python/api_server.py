@@ -12,7 +12,7 @@ import torch
 torch.set_num_threads(1)
 from fastapi import Depends, FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
 import quant_math
@@ -76,6 +76,7 @@ from src_python.lake_shadow_macro_v14 import (
     compute_shadow_ab_leaderboard,
 )
 from src_python.macro_regime_ensemble import evaluate_macro_regime_gate, run_macro_gated_5d_ensemble
+from src_python.market_discovery import discover_dynamic_market_breakouts_and_upgrades
 from src_python.microstructure_v9 import (
     compute_avellaneda_stoikov_and_propagator,
     compute_live_l2_ofi_and_microprice,
@@ -99,6 +100,7 @@ from src_python.sector_and_book_risk import compute_live_book_risk, get_sector_r
 from src_python.signal_vault import (
     SIGNAL_VAULT,
     compute_top5_best_of_best_signals,
+    dispatch_morning_top5_options_alert,
     log_alpha_scan_signals_to_vault,
     log_earnings_t1_to_vault,
     log_intraday_0dte_to_vault,
@@ -162,6 +164,9 @@ async def _app_lifespan(app: FastAPI):
                         _SCHEDULER_FIRED_SLOTS.add(day_key)
                         await asyncio.to_thread(CLOSED_LOOP_GRADER_V19.run_t_plus_1_auto_grader, True)
                         await asyncio.to_thread(OPTIONS_OMS_V17.close_due_and_t1_positions, False, 45.0, -45.0, True, False)
+                    elif hhmm == "09:50":
+                        _SCHEDULER_FIRED_SLOTS.add(day_key)
+                        await asyncio.to_thread(dispatch_morning_top5_options_alert, "", 100_000.0, 1.0, True)
                     elif hhmm == "15:30":
                         _SCHEDULER_FIRED_SLOTS.add(day_key)
                         await asyncio.to_thread(dispatch_t1_earnings_alert, "", True, 3)
@@ -178,13 +183,13 @@ async def _app_lifespan(app: FastAPI):
 
 app = FastAPI(
     title="ArbitrageFree — Quantitative Research & Execution Terminal API",
-    version="21.0.0",
+    version="22.0.0",
     lifespan=_app_lifespan,
     description=(
         "Production-Ready Institutional Quant Platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
-        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, Top-5 Best-of-Best OTM Options Signal Selector, Persistent Dual-Backend "
-        "Signal Vault, 40-Stock High-Potential Growth & Core Universe, 15-Pillar Earnings ML with T+1 Auto-Grader & Auto-Exit Manager, "
-        "Live SEC 8-K Item 2.02 Catalyst Streamer, Intraday 0DTE Dealer Flow Desk, and Multi-Leg Atomic Options OMS."
+        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, Top-5 Best-of-Best OTM Options Signal Selector, Dynamic Market-Wide "
+        "Breakout & Analyst Upgrade Discovery, Signal Vault Attribution & Adaptive Bayesian Weights, Live Options Book Greeks & Auto-Roll "
+        "Advisor, 09:50 ET Post-ORB Mobile Alert Push, 15-Pillar Earnings ML, Intraday 0DTE Dealer Flow Desk, and Multi-Leg Atomic Options OMS."
     ),
 )
 
@@ -313,8 +318,8 @@ def serve_frontend():
 def health_check():
     return {
         "status": "healthy",
-        "version": "21.0.0",
-        "cpp_engine": "quant_math v21.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
+        "version": "22.0.0",
+        "cpp_engine": "quant_math v22.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
         "torch_version": torch.__version__,
         "signal_vault_backend": SIGNAL_VAULT.backend,
         "admin_auth_configured": bool(_configured_admin_token()),
@@ -1449,6 +1454,105 @@ def post_run_options_auto_exit(req: OptionsAutoExitRequest):
 @app.get("/api/options/closed-ledger")
 def get_options_closed_ledger(limit: int = 30):
     return OPTIONS_OMS_V17.get_closed_positions_ledger(limit=limit)
+
+
+@app.get("/api/discovery/breakouts")
+def get_dynamic_market_breakouts(
+    limit: int = 10,
+    capital: float = 100_000.0,
+    risk_pct: float = 1.0,
+    prefer_live: bool = True,
+):
+    return discover_dynamic_market_breakouts_and_upgrades(
+        limit=min(30, max(1, limit)),
+        capital=capital,
+        risk_pct=risk_pct,
+        prefer_live=prefer_live,
+        log_to_vault=prefer_live,
+    )
+
+
+@app.get("/api/signals/vault/attribution")
+def get_signal_vault_attribution(
+    starting_capital: float = 100_000.0,
+    risk_pct_per_signal: float = 1.0,
+    prefer_live: bool = True,
+):
+    return SIGNAL_VAULT.compute_performance_attribution(
+        starting_capital=starting_capital,
+        risk_pct_per_signal=risk_pct_per_signal,
+        prefer_live=prefer_live,
+    )
+
+
+@app.get("/api/signals/vault/export.csv")
+def export_signal_vault_csv(
+    source_desk: str = "ALL",
+    status: str = "ALL",
+    tier: str = "ALL",
+    limit: int = 250,
+    prefer_live: bool = True,
+):
+    csv_body = SIGNAL_VAULT.export_signals_csv(
+        source_desk=source_desk,
+        status=status,
+        tier=tier,
+        limit=min(500, max(1, limit)),
+        prefer_live=prefer_live,
+    )
+    return PlainTextResponse(
+        content=csv_body,
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="arbitragefree_signal_vault.csv"'},
+    )
+
+
+class Top5AlertDispatchRequest(BaseModel):
+    webhook_url: str = ""
+    capital: float = 100_000.0
+    risk_pct: float = 1.0
+    prefer_live: bool = True
+
+
+@app.post("/api/signals/top5/dispatch-alert", dependencies=[Depends(require_admin_token)])
+def post_dispatch_morning_top5_alert(req: Top5AlertDispatchRequest):
+    return dispatch_morning_top5_options_alert(
+        webhook_url=req.webhook_url,
+        capital=req.capital,
+        risk_pct=req.risk_pct,
+        prefer_live=req.prefer_live,
+    )
+
+
+@app.get("/api/options/book-greeks")
+def get_options_book_greeks_and_rolls(
+    nav: float = 100_000.0,
+    include_equity_oms: bool = True,
+    prefer_live: bool = True,
+):
+    return OPTIONS_OMS_V17.compute_book_greeks_and_roll_advisor(
+        nav=nav,
+        include_equity_oms=include_equity_oms,
+        prefer_live=prefer_live,
+    )
+
+
+class OptionRollRequest(BaseModel):
+    order_id: int = Field(..., ge=1)
+    route_to_alpaca: bool = False
+    prefer_live: bool = True
+
+
+@app.post("/api/options/roll", dependencies=[Depends(require_admin_token)])
+def post_execute_option_roll(req: OptionRollRequest):
+    try:
+        return OPTIONS_OMS_V17.execute_option_roll(
+            order_id=req.order_id,
+            route_to_alpaca=req.route_to_alpaca,
+            prefer_live=req.prefer_live,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 # ── CLEAN VERSION-FREE SEMANTIC DOMAIN ROUTE ALIASES ─────────────────────────

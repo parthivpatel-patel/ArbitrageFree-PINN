@@ -848,7 +848,7 @@ class InstitutionalFeedsManager:
             self._cache[f"hist_earn_ev:{sym}"] = (time.time(), events)
         return events[:limit]
 
-    # ── 4. Polygon.io: Market Status & Previous Bar ──────────────────────────
+    # ── 4. Polygon.io & Alpaca Screener: Market Status & Live Market-Wide Movers ──
     def get_polygon_market_status(self) -> dict:
         def _load():
             key = get_env("POLYGON_API_KEY")
@@ -865,6 +865,111 @@ class InstitutionalFeedsManager:
                 }
             return {"source": "POLYGON_UNAVAILABLE", "market": "unknown"}
         return self._cached("polygon_status", _load)
+
+    def get_live_market_movers(self, top: int = 20) -> list[dict]:
+        """
+        Discovers live market-wide top gainers, losers, and unusual-volume stocks beyond static watchlists:
+          1. Alpaca Screener `/v1beta1/screener/stocks/movers` & `most-actives`
+          2. Polygon Snapshot `/v2/snapshot/locale/us/markets/stocks/gainers` & `losers`
+          3. Yahoo Finance Screener `day_gainers` & `most_actives`
+        Filters strictly to clean, optionable US common equities (`price >= $5`, alphabetic 1-5 char ticker).
+        """
+        def _load():
+            discovered: dict[str, dict] = {}
+
+            def _add(sym_raw: str, name: str, price: float, chg_pct: float, vol: float, src: str):
+                s = (sym_raw or "").strip().upper()
+                if not s or not s.isalpha() or len(s) > 5 or price < 5.0:
+                    return
+                if s not in discovered or abs(chg_pct) > abs(discovered[s]["change_pct"]):
+                    discovered[s] = {
+                        "symbol": s,
+                        "name": (name or s).strip(),
+                        "price": round(float(price), 2),
+                        "change_pct": round(float(chg_pct), 2),
+                        "volume": float(vol or 0.0),
+                        "discovery_source": src,
+                    }
+
+            # 1. Alpaca Screener Movers & Most Actives
+            if get_env("APCA_API_KEY_ID") and get_env("APCA_API_SECRET_KEY"):
+                mv = _http_get_json(
+                    f"https://data.alpaca.markets/v1beta1/screener/stocks/movers?top={min(25, max(5, int(top)))}",
+                    headers=self._alpaca_headers(),
+                    timeout=3.5,
+                )
+                if isinstance(mv, dict):
+                    for bucket in ("gainers", "losers"):
+                        for row in mv.get(bucket) or []:
+                            _add(
+                                row.get("symbol", ""),
+                                row.get("symbol", ""),
+                                float(row.get("price") or 0.0),
+                                float(row.get("percent_change") or 0.0),
+                                float(row.get("volume") or 0.0),
+                                "LIVE_ALPACA_MOVERS",
+                            )
+                act = _http_get_json(
+                    f"https://data.alpaca.markets/v1beta1/screener/stocks/most-actives?top={min(20, max(5, int(top)))}",
+                    headers=self._alpaca_headers(),
+                    timeout=3.5,
+                )
+                if isinstance(act, dict):
+                    for row in act.get("most_actives") or []:
+                        _add(
+                            row.get("symbol", ""),
+                            row.get("symbol", ""),
+                            float(row.get("price") or 10.0),
+                            0.0,
+                            float(row.get("volume") or 0.0),
+                            "LIVE_ALPACA_MOST_ACTIVES",
+                        )
+
+            # 2. Polygon Snapshot Gainers/Losers
+            poly_key = get_env("POLYGON_API_KEY")
+            if poly_key and len(discovered) < top:
+                for dir_tag in ("gainers", "losers"):
+                    pdata = _http_get_json(
+                        f"https://api.polygon.io/v2/snapshot/locale/us/markets/stocks/{dir_tag}?apiKey={poly_key}",
+                        timeout=3.5,
+                    )
+                    if isinstance(pdata, dict):
+                        for row in (pdata.get("tickers") or [])[:15]:
+                            day = row.get("day") or {}
+                            prev = row.get("prevDay") or {}
+                            px = float(day.get("c") or prev.get("c") or 0.0)
+                            _add(
+                                row.get("ticker", ""),
+                                row.get("ticker", ""),
+                                px,
+                                float(row.get("todaysChangePerc") or 0.0),
+                                float(day.get("v") or 0.0),
+                                "LIVE_POLYGON_SNAPSHOT",
+                            )
+
+            # 3. Yahoo Finance Predefined Day Gainers & Most Actives
+            if len(discovered) < top:
+                for scr in ("day_gainers", "most_actives"):
+                    ydata = _http_get_json(
+                        f"https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved?scrIds={scr}&count=18",
+                        timeout=3.5,
+                    )
+                    quotes = (((((ydata or {}).get("finance") or {}).get("result") or [{}])[0]).get("quotes") or []) if isinstance(ydata, dict) else []
+                    for q in quotes:
+                        _add(
+                            q.get("symbol", ""),
+                            q.get("shortName") or q.get("longName") or q.get("symbol", ""),
+                            float(q.get("regularMarketPrice") or 0.0),
+                            float(q.get("regularMarketChangePercent") or 0.0),
+                            float(q.get("regularMarketVolume") or 0.0),
+                            f"LIVE_YAHOO_{scr.upper()}",
+                        )
+
+            out = list(discovered.values())
+            out.sort(key=lambda x: (abs(x["change_pct"]), x["volume"]), reverse=True)
+            return out[: max(10, int(top) * 2)]
+
+        return self._cached(f"live_mkt_movers:{top}", _load)
 
     # ── 5. Kraken & Coinbase: 24/7 Live Crypto L2 Orderbook & Imbalance ──────
     def get_crypto_l2_orderbooks(self) -> dict:

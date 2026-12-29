@@ -202,7 +202,7 @@
       <section id="panel-top5" class="hidden space-y-6">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
           <div>
-            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">4-Gate Cross-Validated Option Play-Caller &amp; Permanent Signal Ledger</div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">4-Gate + Adaptive Bayesian Option Play-Caller, Dynamic Discovery &amp; Book Greeks</div>
             <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Top 5 Best-of-Best Signals, Exact OTM Options &amp; Signal Vault</h2>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -215,14 +215,25 @@
               <input id="top5-risk" type="number" value="1.0" step="0.25" class="w-12 bg-transparent mono text-white outline-none text-xs" />
             </div>
             <select id="top5-universe" onchange="loadTop5AndVault(true)" class="panel-inset px-2.5 py-1.5 text-xs text-[#F2F1EC] outline-none">
-              <option value="all_potential">All High-Potential + Core (40 Stocks)</option>
+              <option value="all_potential">All High-Potential + Core + Dynamic Breakouts</option>
               <option value="high_potential_only">High-Potential Growth &amp; Mid-Caps Only (28)</option>
+              <option value="dynamic_discovery">Dynamic Market-Wide Breakouts &amp; Emerging Mid-Caps (32+)</option>
               <option value="ai_semis_power">AI, Semis, Quantum &amp; Nuclear Power</option>
               <option value="fintech_cyber_cloud">Fintech, Cybersecurity &amp; Cloud</option>
               <option value="biotech_space_consumer">Space, Defense, Biotech &amp; Growth</option>
             </select>
             <button id="top5-scan-btn" onclick="loadTop5AndVault(true)" class="px-4 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-semibold text-xs tracking-wide transition">SCAN TOP 5 BEST SIGNALS</button>
+            <button id="top5-alert-btn" onclick="dispatchTop5MorningAlert()" title="Preview or push the 09:50 ET Post-ORB Top-5 Option &amp; Analyst Upgrade briefing to Discord/Slack" class="px-3 py-1.5 bg-[#11141B] hover:border-[#D4AF37] border border-[#2A303E] text-[#D4AF37] mono text-xs transition">09:50 ET Alert Push</button>
           </div>
+        </div>
+
+        <!-- 09:50 ET ALERT PREVIEW DRAWER (HIDDEN UNTIL CLICKED) -->
+        <div id="top5-alert-preview" class="hidden panel p-4 border border-[#D4AF37]/40 space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="top5-alert-status" class="mono text-xs text-[#D4AF37]">09:50 ET BRIEFING</span>
+            <button onclick="document.getElementById('top5-alert-preview').classList.add('hidden')" class="mono text-xs text-[#7E8594] hover:text-white">✕</button>
+          </div>
+          <pre id="top5-alert-text" class="panel-inset p-3 mono text-[11px] text-[#D1D5DB] whitespace-pre-wrap overflow-x-auto"></pre>
         </div>
 
         <!-- TOP 5 & VAULT KPI STRIP -->
@@ -230,17 +241,17 @@
           <div class="panel p-4 border-l-2 border-l-[#D4AF37]">
             <div class="text-[10px] uppercase tracking-wider text-[#D4AF37]">#1 Best-of-Best Option Play</div>
             <div id="top5-kpi-1" class="text-lg font-semibold text-white mt-1">--</div>
-            <div id="top5-kpi-1-sub" class="text-[11px] text-[#16C784] mt-0.5">Scanning 40 high-potential equities...</div>
+            <div id="top5-kpi-1-sub" class="text-[11px] text-[#16C784] mt-0.5">Scanning high-potential + dynamic movers...</div>
           </div>
           <div class="panel p-4">
-            <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Universe Coverage</div>
-            <div id="top5-kpi-univ" class="text-lg font-semibold text-white mt-1">40 Equities</div>
-            <div id="top5-kpi-univ-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">28 High-Potential + 10 Core</div>
+            <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Universe + Dynamic Movers</div>
+            <div id="top5-kpi-univ" class="text-lg font-semibold text-white mt-1">72+ Equities</div>
+            <div id="top5-kpi-univ-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">40 Core/Growth + Dynamic Breakouts</div>
           </div>
           <div class="panel p-4">
             <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Permanent Signal Vault</div>
             <div id="top5-kpi-vault" class="text-lg font-semibold text-[#D4AF37] mt-1">0 Stored</div>
-            <div id="top5-kpi-vault-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">Auto-logged + Live MTM</div>
+            <div id="top5-kpi-vault-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">Auto-logged + Adaptive Weights</div>
           </div>
           <div class="panel p-4">
             <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">T+1 Auto-Exit Realized P&amp;L</div>
@@ -251,7 +262,113 @@
 
         <!-- TOP 5 BEST-OF-BEST CARDS -->
         <div id="top5-cards" class="space-y-4">
-          <div class="panel p-6 mono text-xs text-[#9CA3AF]">Cross-validating Multi-Factor Alpha, Kalman 21D Drift, Piotroski/Altman Forensics, and Live Alpaca Options Chains across 40 High-Potential &amp; Core stocks...</div>
+          <div class="panel p-6 mono text-xs text-[#9CA3AF]">Cross-validating Multi-Factor Alpha, Dynamic Market-Wide Breakouts, Kalman Drift, Piotroski/Altman Forensics, and Live Alpaca Options Chains...</div>
+        </div>
+
+        <!-- DYNAMIC MARKET-WIDE BREAKOUT, UNUSUAL-RVOL, PRE-MARKET GAP & ANALYST UPGRADE RADAR -->
+        <div class="panel p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2029] pb-3">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-wider text-[#D4AF37]">Beyond Static Watchlists · Live Alpaca / Polygon / Yahoo Movers + Finnhub Analyst Ratings</div>
+              <h3 class="serif text-2xl text-white">Dynamic Market-Wide Breakouts, Pre-Market Gaps &amp; Analyst Upgrades</h3>
+            </div>
+            <button onclick="loadDynamicDiscovery()" class="px-3 py-1.5 bg-[#11141B] hover:border-[#D4AF37] border border-[#2A303E] mono text-xs text-[#D4AF37]">Rescan Dynamic Breakouts</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs mono">
+              <thead class="bg-[#090B0F] text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                <tr>
+                  <th class="px-3 py-2.5">Symbol</th>
+                  <th class="px-3 py-2.5">Catalyst / Breakout</th>
+                  <th class="px-3 py-2.5 text-right">Spot / Gap</th>
+                  <th class="px-3 py-2.5 text-right">RVOL</th>
+                  <th class="px-3 py-2.5">Analyst Ratings &amp; Target</th>
+                  <th class="px-3 py-2.5">Suggested OTM Option</th>
+                  <th class="px-3 py-2.5 text-right">Score</th>
+                  <th class="px-3 py-2.5 text-right">Route</th>
+                </tr>
+              </thead>
+              <tbody id="dynamic-discovery-body" class="divide-y divide-[#1C2029]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- LIVE PORTFOLIO OPTIONS BOOK GREEKS AGGREGATOR, AUTO-ROLL & SPY DELTA-HEDGE ADVISOR -->
+        <div class="panel p-5 space-y-4 border border-[#1C2029]">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2029] pb-3">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-wider text-[#60A5FA]">C++17 Portfolio Derivatives Risk &amp; Position Lifecycle Engine</div>
+              <h3 class="serif text-2xl text-white">Live Options Book Greeks, Auto-Roll Advisor &amp; SPY/QQQ Delta-Hedge</h3>
+            </div>
+            <button onclick="loadBookGreeksAndRolls()" class="px-3 py-1.5 bg-[#11141B] hover:border-[#60A5FA] border border-[#2A303E] mono text-xs text-[#60A5FA]">Refresh Book Greeks</button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mono text-xs">
+            <div class="panel-inset p-3"><div class="text-[9px] text-[#7E8594]">OPTIONS NET Δ (SH)</div><div id="bg-opt-delta" class="text-base font-semibold text-white mt-0.5">0.0</div></div>
+            <div class="panel-inset p-3"><div class="text-[9px] text-[#D4AF37]">SPY BETA-WTD Δ</div><div id="bg-spy-bwd" class="text-base font-semibold text-[#D4AF37] mt-0.5">0.0 sh</div></div>
+            <div class="panel-inset p-3"><div class="text-[9px] text-[#16C784]">1% DOLLAR GAMMA</div><div id="bg-gamma" class="text-base font-semibold text-[#16C784] mt-0.5">$0.00</div></div>
+            <div class="panel-inset p-3"><div class="text-[9px] text-[#60A5FA]">1-PT DOLLAR VEGA</div><div id="bg-vega" class="text-base font-semibold text-[#60A5FA] mt-0.5">$0.00</div></div>
+            <div class="panel-inset p-3"><div class="text-[9px] text-[#EA3943]">DAILY THETA ($/D)</div><div id="bg-theta" class="text-base font-semibold text-[#EA3943] mt-0.5">$0.00</div></div>
+            <div class="panel-inset p-3"><div class="text-[9px] text-[#9CA3AF]">OVERNIGHT CHARM</div><div id="bg-charm" class="text-base font-semibold text-white mt-0.5">0.0 sh/d</div></div>
+          </div>
+
+          <div id="bg-hedge-banner" class="panel-inset px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 mono text-xs border-l-2 border-l-[#60A5FA]">
+            <span id="bg-hedge-summary" class="text-[#D1D5DB]">Evaluating portfolio SPY/QQQ beta-weighted delta hedge...</span>
+            <button id="bg-hedge-btn" class="hidden px-3 py-1 bg-[#60A5FA] text-[#07080A] font-bold text-[11px]">1-Click Route SPY Option Hedge</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs mono">
+              <thead class="text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                <tr>
+                  <th class="py-2">Open Ticket</th>
+                  <th class="py-2 text-right">DTE</th>
+                  <th class="py-2 text-right">Unit Δ</th>
+                  <th class="py-2 text-right">Entry→Mark</th>
+                  <th class="py-2 text-right">P&amp;L / ROI</th>
+                  <th class="py-2">Lifecycle / Auto-Roll Advisory</th>
+                  <th class="py-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="book-greeks-advisory-body" class="divide-y divide-[#1C2029]"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SIGNAL VAULT PERFORMANCE ATTRIBUTION CURVE + ADAPTIVE BAYESIAN DESK MULTIPLIERS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 panel p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="mono text-[10px] uppercase tracking-wider text-[#D4AF37]">Closed-Loop Signal Vault Portfolio Attribution (1% Risk / Signal)</div>
+                <div class="text-sm font-semibold text-white">Cumulative Signal Vault Option Equity Curve</div>
+              </div>
+              <div id="vault-attrib-kpis" class="mono text-xs text-[#16C784]">Loading Vault attribution...</div>
+            </div>
+            <div id="vault-attribution-chart" class="h-64 w-full"></div>
+          </div>
+
+          <div class="lg:col-span-5 panel p-4 space-y-2.5">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-wider text-[#D4AF37]">Empirical Bayes Strategy Feedback Loop</div>
+              <div class="text-sm font-semibold text-white">Desk Hit-Rate, ROI &amp; Adaptive Weight Multipliers</div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-[11px] mono">
+                <thead class="text-[#7E8594] text-[10px] uppercase border-b border-[#1C2029]">
+                  <tr>
+                    <th class="py-1.5">Desk</th>
+                    <th class="py-1.5 text-right">Sigs</th>
+                    <th class="py-1.5 text-right">Win%</th>
+                    <th class="py-1.5 text-right">Avg ROI</th>
+                    <th class="py-1.5 text-right">Net P&amp;L</th>
+                    <th class="py-1.5 text-right">Bayes Wt</th>
+                  </tr>
+                </thead>
+                <tbody id="vault-desk-attrib-body" class="divide-y divide-[#1C2029]"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- LIVE SEC 8-K ITEM 2.02 CATALYST STREAMER + T+1 09:40 ET AUTO-EXIT MANAGER -->
@@ -322,6 +439,7 @@
               <select id="vault-desk-filter" onchange="loadVaultOnly()" class="panel-inset px-2.5 py-1.5 text-xs text-white outline-none">
                 <option value="ALL">All Desks</option>
                 <option value="TOP_5_BEST">Top 5 Best-of-Best</option>
+                <option value="DYNAMIC_DISCOVERY">Dynamic Market Breakouts</option>
                 <option value="EQUITY_ALPHA">Desk 01 Equity Alpha</option>
                 <option value="EARNINGS_T1">Desk 17 Pre-Earnings T-1</option>
                 <option value="INTRADAY_0DTE">Desk 19 Intraday 0DTE</option>
@@ -340,6 +458,7 @@
                 <option value="STOPPED_OUT">Stopped Out</option>
               </select>
               <button onclick="loadVaultOnly()" class="px-3 py-1.5 bg-[#11141B] border border-[#D4AF37]/40 text-[#D4AF37] hover:bg-[#D4AF37] hover:text-black transition">Refresh Vault MTM</button>
+              <button onclick="exportVaultCsv()" class="px-3 py-1.5 bg-[#11141B] border border-[#16C784]/45 text-[#16C784] hover:bg-[#16C784] hover:text-black transition">Export CSV ⬇</button>
             </div>
           </div>
 
@@ -376,6 +495,7 @@
             <select id="alpha-universe" onchange="loadAlpha()" class="panel-inset px-2.5 py-1.5 text-xs text-[#D4AF37] font-semibold outline-none border-[#D4AF37]/40">
               <option value="all_potential">All High-Potential + Core (40 Stocks)</option>
               <option value="high_potential_only">High-Potential Growth &amp; Mid-Caps Only (28)</option>
+              <option value="dynamic_discovery">Dynamic Emerging Breakouts &amp; Mid-Caps (32)</option>
               <option value="ai_semis_power">AI, Semis, Quantum &amp; Nuclear Power</option>
               <option value="fintech_cyber_cloud">Fintech, Cybersecurity &amp; Cloud</option>
               <option value="biotech_space_consumer">Space, Defense, Biotech &amp; Growth</option>
@@ -1983,7 +2103,7 @@
       });
       if (name === 'top5') {
         if (!window._top5Loaded) { window._top5Loaded = true; loadTop5AndVault(false); }
-        else { loadVaultOnly(); loadClosedExitLedger(); }
+        else { loadVaultOnly(); loadVaultAttribution(); loadBookGreeksAndRolls(); loadClosedExitLedger(); }
       }
       if (name === 'cio' && !window._cioLoaded) { window._cioLoaded = true; loadCIO(); }
       if (name === 'gex' && !window._gexLoaded) { window._gexLoaded = true; loadGEX(); }
@@ -2040,13 +2160,14 @@
         return;
       }
       alert(`OPTIONS OMS #${d.id} [${d.status}]\nContract: ${d.occ_symbol} (${d.contracts}x @ $${d.limit_price})\nMax Risk: $${d.max_loss_usd}\n${d.risk_note}`);
+      loadBookGreeksAndRolls();
       loadClosedExitLedger();
     }
 
-    // ── ★ TOP 5 BEST-OF-BEST SIGNALS, SEC 8-K STREAMER, T+1 AUTO-EXIT & SIGNAL VAULT ──
+    // ── ★ TOP 5 BEST-OF-BEST SIGNALS, DYNAMIC DISCOVERY, BOOK GREEKS, SEC 8-K, T+1 AUTO-EXIT & VAULT ──
     async function loadTop5AndVault(forceBtn) {
       const btn = document.getElementById('top5-scan-btn');
-      if (btn && forceBtn) { btn.textContent = 'SCANNING 40 EQUITIES...'; btn.disabled = true; }
+      if (btn && forceBtn) { btn.textContent = 'SCANNING 72+ EQUITIES & MOVERS...'; btn.disabled = true; }
       try {
         const cap = parseFloat(document.getElementById('top5-capital').value) || 100000;
         const risk = parseFloat(document.getElementById('top5-risk').value) || 1.0;
@@ -2055,8 +2176,9 @@
         const d = await res.json();
         const picks = d.top5_signals || [];
 
-        document.getElementById('top5-kpi-univ').textContent = `${d.total_universe_scanned} Scanned`;
-        document.getElementById('top5-kpi-univ-sub').textContent = `${d.high_potential_scanned} High-Potential Growth Stocks`;
+        const dynCnt = Number(d.dynamic_breakouts_merged || 0);
+        document.getElementById('top5-kpi-univ').textContent = `${d.total_universe_scanned}${dynCnt > 0 ? ' + ' + dynCnt + ' Dynamic' : ''} Scanned`;
+        document.getElementById('top5-kpi-univ-sub').textContent = `${d.high_potential_scanned} High-Potential + Live Movers`;
 
         if (picks[0]) {
           const p0 = picks[0];
@@ -2073,6 +2195,10 @@
           const dirBadge = isCall
             ? 'bg-[#16C784]/15 text-[#16C784] border border-[#16C784]/45'
             : 'bg-[#EA3943]/15 text-[#EA3943] border border-[#EA3943]/45';
+          const dynTag = (p.discovery_origin && p.discovery_origin !== 'CORE_GROWTH_UNIVERSE')
+            ? `<span class="mono text-[9px] px-1.5 py-0.5 bg-[#60A5FA]/15 text-[#60A5FA] border border-[#60A5FA]/35">${p.discovery_origin}</span>`
+            : '';
+          const bayesMult = p.adaptive_theme_multiplier ? `<span class="mono text-[9px] px-1.5 py-0.5 bg-[#11141B] text-[#D4AF37] border border-[#2A303E]">Bayes ${Number(p.adaptive_theme_multiplier).toFixed(2)}x</span>` : '';
           return `
             <div class="panel p-5 border-l-4 ${isCall ? 'border-l-[#16C784]' : 'border-l-[#EA3943]'} space-y-3.5">
               <div class="flex flex-wrap items-start justify-between gap-3">
@@ -2082,6 +2208,8 @@
                     <span class="mono text-xl font-bold text-white">${p.symbol}</span>
                     <span class="text-sm text-[#9CA3AF]">${p.name}</span>
                     ${tierBadgeHtml(p.tier)}
+                    ${dynTag}
+                    ${bayesMult}
                     <span class="mono text-[10px] text-[#7E8594]">${p.sector}</span>
                     <span class="mono text-[11px] font-bold px-2.5 py-0.5 ${dirBadge}">BUY ${op.option_type}</span>
                   </div>
@@ -2135,7 +2263,7 @@
 
               <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1C2029] text-xs">
                 <div class="space-y-1">
-                  <div class="text-[#9CA3AF]"><strong class="mono text-[#D4AF37]">4-GATE THESIS:</strong> ${p.rationale}</div>
+                  <div class="text-[#9CA3AF]"><strong class="mono text-[#D4AF37]">4-GATE + BAYES THESIS:</strong> ${p.rationale}</div>
                   <div class="mono text-[11px] text-[#7E8594]">
                     Equity Levels: Entry $${eq.entry} · SL $${eq.stop_loss} · PT1 $${eq.pt1} · PT2 $${eq.pt2}
                     <span class="mx-2 text-[#2A303E]">|</span>
@@ -2150,9 +2278,234 @@
             </div>`;
         }).join('');
 
-        await Promise.all([loadVaultOnly(), loadSec8kStream(), loadClosedExitLedger()]);
+        await Promise.all([
+          loadDynamicDiscovery(),
+          loadBookGreeksAndRolls(),
+          loadVaultOnly(),
+          loadVaultAttribution(),
+          loadSec8kStream(),
+          loadClosedExitLedger()
+        ]);
       } finally {
         if (btn) { btn.textContent = 'SCAN TOP 5 BEST SIGNALS'; btn.disabled = false; }
+      }
+    }
+
+    async function loadDynamicDiscovery() {
+      const tbody = document.getElementById('dynamic-discovery-body');
+      if (!tbody) return;
+      const cap = parseFloat((document.getElementById('top5-capital') || {}).value) || 100000;
+      const risk = parseFloat((document.getElementById('top5-risk') || {}).value) || 1.0;
+      const res = await fetch(`/api/discovery/breakouts?limit=10&capital=${cap}&risk_pct=${risk}`);
+      const d = await res.json();
+      const rows = d.discoveries || [];
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="8" class="px-3 py-3 text-[#7E8594]">No dynamic market-wide breakouts returned.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = rows.map(r => {
+        const op = r.suggested_option || {};
+        const an = r.analyst_ratings || {};
+        const isBull = r.side === 'LONG';
+        const gapCls = r.premarket_gap_pct >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]';
+        const upCls = an.target_upside_pct >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]';
+        const safeName = String(r.name || r.symbol).replace(/'/g, '');
+        return `
+          <tr class="hover:bg-[#11141B]">
+            <td class="px-3 py-2.5">
+              <strong class="text-white text-sm">${r.symbol}</strong>
+              <span class="text-[9px] ml-1 px-1.5 py-0.5 bg-[#60A5FA]/15 text-[#60A5FA] border border-[#60A5FA]/30">${r.discovery_origin}</span>
+              <div class="text-[10px] text-[#7E8594] truncate max-w-[180px]">${r.name} · ${r.sector}</div>
+            </td>
+            <td class="px-3 py-2.5">
+              <span class="text-[10px] font-semibold px-2 py-0.5 ${isBull ? 'bg-[#16C784]/15 text-[#16C784] border border-[#16C784]/35' : 'bg-[#EA3943]/15 text-[#EA3943] border border-[#EA3943]/35'}">${r.catalyst_tag}</span>
+              <div class="text-[10px] text-[#7E8594] mt-0.5">5D ${r.ret_5d_pct>=0?'+':''}${r.ret_5d_pct}% · 52W ${r.pct_from_52w_high}%</div>
+            </td>
+            <td class="px-3 py-2.5 text-right">
+              <div class="text-white font-semibold">$${Number(r.spot).toFixed(2)}</div>
+              <div class="text-[10px] ${gapCls}">Gap ${r.premarket_gap_pct>=0?'+':''}${r.premarket_gap_pct}%</div>
+            </td>
+            <td class="px-3 py-2.5 text-right font-semibold ${r.rvol >= 1.35 ? 'text-[#D4AF37]' : 'text-[#D1D5DB]'}">${Number(r.rvol).toFixed(2)}x</td>
+            <td class="px-3 py-2.5">
+              <div class="text-white">${an.verdict || 'CONSENSUS'} <span class="text-[#D4AF37]">(${an.buy_consensus_pct || 0}% Buy)</span></div>
+              <div class="text-[10px] text-[#7E8594]">Target $${an.target_mean_price || '--'} (<span class="${upCls}">${an.target_upside_pct>=0?'+':''}${an.target_upside_pct || 0}%</span>) · 3M Δ ${an.revision_velocity_3m_pts>=0?'+':''}${an.revision_velocity_3m_pts || 0}</div>
+            </td>
+            <td class="px-3 py-2.5">
+              <div class="text-white font-semibold">BUY $${op.strike} ${op.option_type} · <span class="text-[#D4AF37]">${op.expiry_date}</span></div>
+              <div class="text-[10px] text-[#7E8594]">$${Number(op.entry_premium || 0).toFixed(2)} · Δ ${op.delta} · BE $${op.breakeven}</div>
+            </td>
+            <td class="px-3 py-2.5 text-right font-bold text-[#D4AF37]">${r.discovery_score}</td>
+            <td class="px-3 py-2.5 text-right space-x-1 whitespace-nowrap">
+              <button onclick="jumpAlpha('${r.symbol}','${safeName}')" class="px-2 py-1 bg-[#11141B] hover:border-[#D4AF37] border border-[#2A303E] text-[#D1D5DB] text-[10px]">Chart</button>
+              <button onclick="routeSingleOptionTicket('${r.symbol}','${op.option_type}',${op.strike},'${op.expiry_date}',${op.recommended_contracts || 1},${op.entry_premium},'DYNAMIC_BREAKOUT_OTM')" class="px-2 py-1 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-bold text-[10px]">Route</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function loadBookGreeksAndRolls() {
+      const cap = parseFloat((document.getElementById('top5-capital') || {}).value) || 100000;
+      const res = await fetch(`/api/options/book-greeks?nav=${cap}`);
+      const d = await res.json();
+      const bg = d.book_greeks || {};
+      const hr = d.hedge_recommendation || {};
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('bg-opt-delta', `${bg.options_delta_shares >= 0 ? '+' : ''}${Number(bg.options_delta_shares || 0).toFixed(1)} sh`);
+      setTxt('bg-spy-bwd', `${bg.spy_beta_weighted_delta_shares >= 0 ? '+' : ''}${Number(bg.spy_beta_weighted_delta_shares || 0).toFixed(1)} sh`);
+      setTxt('bg-gamma', `${bg.net_gamma_1pct_usd >= 0 ? '+' : ''}$${Number(bg.net_gamma_1pct_usd || 0).toFixed(2)}`);
+      setTxt('bg-vega', `${bg.net_vega_1pt_usd >= 0 ? '+' : ''}$${Number(bg.net_vega_1pt_usd || 0).toFixed(2)}`);
+      setTxt('bg-theta', `${bg.net_theta_daily_usd >= 0 ? '+' : ''}$${Number(bg.net_theta_daily_usd || 0).toFixed(2)}/d`);
+      setTxt('bg-charm', `${bg.net_charm_daily_shares >= 0 ? '+' : ''}${Number(bg.net_charm_daily_shares || 0).toFixed(2)} sh/d`);
+
+      const hSum = document.getElementById('bg-hedge-summary');
+      if (hSum) hSum.textContent = hr.summary || 'Book near delta-neutral.';
+      const hBtn = document.getElementById('bg-hedge-btn');
+      if (hBtn) {
+        const oh = hr.option_hedge || {};
+        if (hr.status === 'HEDGE_RECOMMENDED' && oh.contracts > 0) {
+          hBtn.classList.remove('hidden');
+          hBtn.textContent = `1-Click Hedge: BUY ${oh.contracts}x SPY $${oh.strike} ${oh.option_type} (${oh.expiry_date})`;
+          hBtn.onclick = () => routeSingleOptionTicket('SPY', oh.option_type, oh.strike, oh.expiry_date, oh.contracts, oh.entry_premium, 'PORTFOLIO_DELTA_HEDGE');
+        } else {
+          hBtn.classList.add('hidden');
+        }
+      }
+
+      const tbody = document.getElementById('book-greeks-advisory-body');
+      if (!tbody) return;
+      const advs = d.position_advisories || [];
+      if (!advs.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="py-3 text-[#7E8594]">No open option tickets in blotter yet. Click any "1-Click Route" button above to populate live Book Greeks &amp; Auto-Roll advisories.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = advs.map(a => {
+        const pnl = Number(a.unrealized_pnl_usd || 0);
+        const pnlCls = pnl >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]';
+        const act = String(a.advisory_action || 'HOLD_OPTIMAL_ZONE');
+        const badgeCls = act.includes('ROLL')
+          ? 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/40'
+          : (act.includes('CUT') ? 'bg-[#EA3943]/15 text-[#EA3943] border-[#EA3943]/40' : 'bg-[#16C784]/15 text-[#16C784] border-[#16C784]/35');
+        const rp = a.roll_plan;
+        return `
+          <tr class="hover:bg-[#11141B]">
+            <td class="py-2">
+              <strong class="text-white">#${a.order_id} ${a.underlying}</strong> <span class="text-[#9CA3AF]">(${a.contracts}x)</span>
+              <div class="text-[10px] text-[#7E8594]">${a.occ_symbol} · ${a.structure}</div>
+            </td>
+            <td class="py-2 text-right ${a.rem_dte_days <= 5 ? 'text-[#EA3943] font-bold' : 'text-white'}">${a.rem_dte_days}D</td>
+            <td class="py-2 text-right text-white">${Number(a.unit_delta).toFixed(2)} <span class="text-[#7E8594]">(${a.net_delta_shares>=0?'+':''}${a.net_delta_shares} sh)</span></td>
+            <td class="py-2 text-right">$${Number(a.entry_unit_price).toFixed(2)} → <strong class="text-white">$${Number(a.mtm_unit_price).toFixed(2)}</strong></td>
+            <td class="py-2 text-right font-semibold ${pnlCls}">${pnl>=0?'+':''}$${pnl.toFixed(2)} (${a.roi_pct>=0?'+':''}${a.roi_pct}%)</td>
+            <td class="py-2">
+              <span class="text-[10px] px-1.5 py-0.5 border ${badgeCls}">${act}</span>
+              <div class="text-[10px] text-[#9CA3AF] mt-0.5">${rp ? rp.summary : a.guidance}</div>
+            </td>
+            <td class="py-2 text-right">
+              <button onclick="executeOptionRollTicket(${a.order_id})" class="px-2.5 py-1 bg-[#D4AF37]/15 hover:bg-[#D4AF37] text-[#D4AF37] hover:text-black border border-[#D4AF37]/40 text-[10px] font-semibold">1-Click Roll (+21D)</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function executeOptionRollTicket(orderId) {
+      const res = await fetch('/api/options/roll', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_id: Number(orderId), route_to_alpaca: true, prefer_live: true })
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        alert(`Roll Error (${res.status}): ${d.detail || JSON.stringify(d)}`);
+        return;
+      }
+      const nw = d.new_rolled_order || {};
+      alert(`ROLLED TICKET #${d.closed_order_id} → NEW #${nw.id}\nRealized P&L Locked: $${d.realized_pnl_usd} (${d.realized_roi_pct}%)\nNew Rolled Contract: ${nw.occ_symbol} (${nw.contracts}x @ $${nw.limit_price})`);
+      await Promise.all([loadBookGreeksAndRolls(), loadClosedExitLedger()]);
+    }
+
+    async function loadVaultAttribution() {
+      const cap = parseFloat((document.getElementById('top5-capital') || {}).value) || 100000;
+      const risk = parseFloat((document.getElementById('top5-risk') || {}).value) || 1.0;
+      const res = await fetch(`/api/signals/vault/attribution?starting_capital=${cap}&risk_pct_per_signal=${risk}`);
+      const d = await res.json();
+      const ps = d.portfolio_summary || {};
+      const kpiEl = document.getElementById('vault-attrib-kpis');
+      if (kpiEl) {
+        const ret = Number(ps.total_return_pct || 0);
+        kpiEl.className = `mono text-xs ${ret >= 0 ? 'text-[#16C784]' : 'text-[#EA3943]'}`;
+        kpiEl.textContent = `NAV $${Number(ps.ending_capital_usd || cap).toLocaleString()} (${ret>=0?'+':''}${ret}%) · Win ${ps.overall_win_rate_pct || 0}% · PF ${ps.profit_factor || 1}x · MaxDD -${ps.max_drawdown_pct || 0}%`;
+      }
+      const eq = d.equity_curve || [];
+      const chartEl = document.getElementById('vault-attribution-chart');
+      if (chartEl && window.Plotly && eq.length) {
+        Plotly.newPlot('vault-attribution-chart', [{
+          x: eq.map((p, idx) => `${p.date} (${p.symbol}#${idx})`),
+          y: eq.map(p => p.nav_usd),
+          type: 'scatter',
+          mode: 'lines+markers',
+          marker: { size: 4, color: '#D4AF37' },
+          line: { color: '#D4AF37', width: 2.2 },
+          fill: 'tozeroy',
+          fillcolor: 'rgba(212, 175, 55, 0.08)',
+          name: 'Vault Option Equity ($)'
+        }], {
+          paper_bgcolor: 'rgba(0,0,0,0)',
+          plot_bgcolor: 'rgba(0,0,0,0)',
+          font: { color: '#9CA3AF', family: 'IBM Plex Mono', size: 10 },
+          margin: { t: 10, b: 28, l: 58, r: 12 },
+          xaxis: { showticklabels: false, gridcolor: '#1C2029', title: 'Chronological Vault Signals' },
+          yaxis: { gridcolor: '#1C2029', title: 'Attributed NAV ($)' }
+        }, { displayModeBar: false, responsive: true });
+      }
+      const tbody = document.getElementById('vault-desk-attrib-body');
+      if (tbody) {
+        tbody.innerHTML = (d.desk_attribution || []).map(r => {
+          const pnl = Number(r.net_pnl_usd || 0);
+          return `
+            <tr>
+              <td class="py-1.5 text-white font-semibold">${r.source_desk}</td>
+              <td class="py-1.5 text-right text-[#9CA3AF]">${r.signals_count}</td>
+              <td class="py-1.5 text-right text-[#D4AF37]">${r.win_rate_pct}%</td>
+              <td class="py-1.5 text-right ${r.avg_option_roi_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">${r.avg_option_roi_pct>=0?'+':''}${r.avg_option_roi_pct}%</td>
+              <td class="py-1.5 text-right font-semibold ${pnl>=0?'text-[#16C784]':'text-[#EA3943]'}">${pnl>=0?'+':''}$${pnl.toLocaleString()}</td>
+              <td class="py-1.5 text-right text-[#60A5FA] font-semibold">${Number(r.adaptive_multiplier || 1).toFixed(2)}x</td>
+            </tr>`;
+        }).join('');
+      }
+    }
+
+    function exportVaultCsv() {
+      const desk = (document.getElementById('vault-desk-filter') && document.getElementById('vault-desk-filter').value) || 'ALL';
+      const tier = (document.getElementById('vault-tier-filter') && document.getElementById('vault-tier-filter').value) || 'ALL';
+      const st = (document.getElementById('vault-status-filter') && document.getElementById('vault-status-filter').value) || 'ALL';
+      window.open(`/api/signals/vault/export.csv?source_desk=${encodeURIComponent(desk)}&tier=${encodeURIComponent(tier)}&status=${encodeURIComponent(st)}&limit=250`, '_blank');
+    }
+
+    async function dispatchTop5MorningAlert() {
+      const btn = document.getElementById('top5-alert-btn');
+      if (btn) { btn.textContent = 'Pushing 09:50 ET Briefing...'; btn.disabled = true; }
+      try {
+        const cap = parseFloat((document.getElementById('top5-capital') || {}).value) || 100000;
+        const risk = parseFloat((document.getElementById('top5-risk') || {}).value) || 1.0;
+        const res = await fetch('/api/signals/top5/dispatch-alert', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ webhook_url: '', capital: cap, risk_pct: risk, prefer_live: true })
+        });
+        const d = await res.json();
+        if (!res.ok) {
+          alert(`Alert Push Error (${res.status}): ${d.detail || JSON.stringify(d)}`);
+          return;
+        }
+        const drawer = document.getElementById('top5-alert-preview');
+        if (drawer) {
+          drawer.classList.remove('hidden');
+          document.getElementById('top5-alert-status').textContent = `${d.schedule_slot_et || '09:50 ET'} · ${d.status}`;
+          document.getElementById('top5-alert-text').textContent = d.briefing_text || '';
+        }
+      } finally {
+        if (btn) { btn.textContent = '09:50 ET Alert Push'; btn.disabled = false; }
       }
     }
 
@@ -2273,6 +2626,7 @@
       if (b) {
         b.textContent = `Auto-Exit executed: closed ${d.closed_this_cycle_count} ticket(s) · Cumulative Realized P&L: $${d.cumulative_summary.total_realized_pnl_usd} (Win Rate ${d.cumulative_summary.win_rate_pct}%).`;
       }
+      loadBookGreeksAndRolls();
       loadClosedExitLedger();
     }
 

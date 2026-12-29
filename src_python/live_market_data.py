@@ -70,9 +70,53 @@ HIGH_POTENTIAL_GROWTH_UNIVERSE = [
     {"symbol": "LLY", "name": "Eli Lilly & Co.", "sector": "Biopharma / GLP-1", "tier": "HIGH_POTENTIAL", "theme": "biotech_space_consumer", "base_price": 798.40, "base_vol": 0.32, "drift": 0.21},
 ]
 
+EMERGING_DISCOVERY_POOL = [
+    # Next-Gen Nuclear, SMR & Data-Center Thermal/Power Infrastructure
+    {"symbol": "OKLO", "name": "Oklo Inc.", "sector": "Advanced Nuclear SMR", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 24.80, "base_vol": 0.92, "drift": 0.34},
+    {"symbol": "SMR", "name": "NuScale Power Corp.", "sector": "Modular Nuclear Power", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 21.40, "base_vol": 0.88, "drift": 0.30},
+    {"symbol": "VRT", "name": "Vertiv Holdings", "sector": "AI Liquid Cooling & Power", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 124.60, "base_vol": 0.52, "drift": 0.27},
+    {"symbol": "POWL", "name": "Powell Industries", "sector": "Grid Switchgear & Power", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 248.00, "base_vol": 0.58, "drift": 0.26},
+    {"symbol": "MOD", "name": "Modine Manufacturing", "sector": "Data-Center Thermal", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 128.40, "base_vol": 0.49, "drift": 0.23},
+    # High-Speed AI Interconnects & GPU Cloud Infrastructure
+    {"symbol": "ALAB", "name": "Astera Labs", "sector": "AI Connectivity Silicon", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 118.50, "base_vol": 0.76, "drift": 0.33},
+    {"symbol": "CRDO", "name": "Credo Technology", "sector": "High-Speed AI AEC Interconnect", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 68.20, "base_vol": 0.74, "drift": 0.32},
+    {"symbol": "NBIS", "name": "Nebius Group", "sector": "AI GPU Cloud Cluster", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 34.90, "base_vol": 0.79, "drift": 0.29},
+    {"symbol": "CORZ", "name": "Core Scientific", "sector": "HPC & AI Data Centers", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 15.80, "base_vol": 0.72, "drift": 0.27},
+    {"symbol": "IREN", "name": "IREN Limited", "sector": "Renewable AI Compute", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 13.60, "base_vol": 0.82, "drift": 0.26},
+    # Space, Autonomous Defense, Drones & Aviation
+    {"symbol": "LUNR", "name": "Intuitive Machines", "sector": "Lunar & Space Systems", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 16.90, "base_vol": 0.94, "drift": 0.31},
+    {"symbol": "JOBY", "name": "Joby Aviation", "sector": "Autonomous eVTOL", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 8.90, "base_vol": 0.76, "drift": 0.24},
+    {"symbol": "ACHR", "name": "Archer Aviation", "sector": "Defense & Commercial eVTOL", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 9.80, "base_vol": 0.84, "drift": 0.26},
+    {"symbol": "KTOS", "name": "Kratos Defense & Security", "sector": "Tactical Drones & Hypersonics", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 29.40, "base_vol": 0.44, "drift": 0.22},
+    {"symbol": "AVAV", "name": "AeroVironment Inc.", "sector": "Autonomous Loitering Munitions", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 196.50, "base_vol": 0.46, "drift": 0.21},
+    {"symbol": "FTAI", "name": "FTAI Aviation", "sector": "Aerospace Engine Modules", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 148.20, "base_vol": 0.51, "drift": 0.28},
+    # Next-Gen AI Apps, Consumer & Fintech Disruptors
+    {"symbol": "RDDT", "name": "Reddit Inc.", "sector": "Social AI Data & Ads", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 164.50, "base_vol": 0.69, "drift": 0.33},
+    {"symbol": "HIMS", "name": "Hims & Hers Health", "sector": "Digital Precision Health", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 31.40, "base_vol": 0.75, "drift": 0.30},
+    {"symbol": "DUOL", "name": "Duolingo Inc.", "sector": "AI Consumer EdTech", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 336.00, "base_vol": 0.48, "drift": 0.25},
+    {"symbol": "CAVA", "name": "CAVA Group", "sector": "High-Growth Consumer", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 124.80, "base_vol": 0.54, "drift": 0.24},
+    {"symbol": "TOST", "name": "Toast Inc.", "sector": "Vertical Cloud & Fintech", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 38.60, "base_vol": 0.49, "drift": 0.23},
+    {"symbol": "UPST", "name": "Upstart Holdings", "sector": "AI Credit Underwriting", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 72.50, "base_vol": 0.85, "drift": 0.26},
+    {"symbol": "TEM", "name": "Tempus AI", "sector": "AI Genomics & Oncology", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 54.20, "base_vol": 0.81, "drift": 0.28},
+    {"symbol": "SOUN", "name": "SoundHound AI", "sector": "Conversational Voice AI", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 14.20, "base_vol": 0.96, "drift": 0.29},
+    # Cloud, Zero-Trust Cyber & Enterprise AI
+    {"symbol": "ZS", "name": "Zscaler Inc.", "sector": "Zero-Trust Cloud Security", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 204.50, "base_vol": 0.43, "drift": 0.20},
+    {"symbol": "S", "name": "SentinelOne Inc.", "sector": "Autonomous AI Security", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 24.80, "base_vol": 0.49, "drift": 0.19},
+    {"symbol": "MDB", "name": "MongoDB Inc.", "sector": "Developer Data Platform", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 286.00, "base_vol": 0.52, "drift": 0.18},
+    {"symbol": "IOT", "name": "Samsara Inc.", "sector": "Connected Operations AI", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 51.40, "base_vol": 0.47, "drift": 0.24},
+    {"symbol": "GTLB", "name": "GitLab Inc.", "sector": "AI DevSecOps Platform", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 63.20, "base_vol": 0.51, "drift": 0.21},
+    {"symbol": "BILL", "name": "BILL Holdings", "sector": "SMB Financial Automation", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 88.40, "base_vol": 0.53, "drift": 0.19},
+    # Gene Editing & AI Drug Discovery
+    {"symbol": "CRSP", "name": "CRISPR Therapeutics", "sector": "Gene Editing Biotech", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 49.60, "base_vol": 0.58, "drift": 0.18},
+    {"symbol": "RXRX", "name": "Recursion Pharmaceuticals", "sector": "AI Drug Discovery", "tier": "HIGH_POTENTIAL", "theme": "dynamic_breakout", "base_price": 7.90, "base_vol": 0.86, "drift": 0.22},
+]
+
 EXPANDED_ALPHA_UNIVERSE = HIGH_POTENTIAL_GROWTH_UNIVERSE + INSTITUTIONAL_UNIVERSE
 
-UNIVERSE_BY_SYMBOL = {item["symbol"]: item for item in EXPANDED_ALPHA_UNIVERSE}
+UNIVERSE_BY_SYMBOL = {
+    item["symbol"]: item
+    for item in (EMERGING_DISCOVERY_POOL + EXPANDED_ALPHA_UNIVERSE)
+}
 
 
 def get_alpha_universe_specs(universe_mode: str = "core") -> list[dict]:
@@ -82,6 +126,8 @@ def get_alpha_universe_specs(universe_mode: str = "core") -> list[dict]:
         return list(EXPANDED_ALPHA_UNIVERSE)
     if mode in ("high_potential_only", "high_potential", "growth"):
         return list(HIGH_POTENTIAL_GROWTH_UNIVERSE)
+    if mode in ("dynamic_discovery", "emerging_breakouts", "market_movers"):
+        return list(EMERGING_DISCOVERY_POOL)
     if mode == "ai_semis_power":
         return [s for s in EXPANDED_ALPHA_UNIVERSE if s.get("theme") == "ai_semis_power"]
     if mode == "fintech_cyber_cloud":

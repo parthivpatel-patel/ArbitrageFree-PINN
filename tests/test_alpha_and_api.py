@@ -540,10 +540,11 @@ def test_v18_kalman_stacking_forensics_kelly_and_routes():
     assert kc["gross_exposure_pct"] > 0.0
 
     aud = audit_platform_live_provenance(prefer_live=False)
-    assert aud["platform_version"] == "v21.0.0"
+    assert aud["platform_version"] == "v22.0.0"
     assert aud["cpp17_kernel_online"] is True
     assert aud["total_execution_desks"] == 21
     assert aud["expanded_universe_size"] == 40
+    assert aud["emerging_discovery_pool_size"] == 32
     assert "charm" in aud["cpp17_higher_order_greeks"]
 
     paths = {r.path for r in srv.app.routes}
@@ -841,3 +842,166 @@ def test_high_potential_universe_top5_signal_vault_8k_and_auto_exit(tmp_path):
         assert req_path in paths, f"Missing new route: {req_path}"
 
 
+def test_dynamic_discovery_vault_attribution_csv_book_greeks_roll_and_0950_alert(tmp_path):
+    import csv
+    import io
+    import src_python.api_server as srv
+    from src_python import domains
+    from src_python.market_discovery import discover_dynamic_market_breakouts_and_upgrades
+    from src_python.options_oms_and_alerts_v17 import OptionsPaperOMS
+    from src_python.production_firewall_v12 import FIREWALL_V12
+    from src_python.signal_vault import (
+        SignalVaultStore,
+        dispatch_morning_top5_options_alert,
+    )
+
+    FIREWALL_V12.kill_switch_tripped = False
+
+    # 1. Dynamic Market-Wide Breakout & Analyst Upgrade Discovery + 32-Stock Emerging Pool
+    disc = discover_dynamic_market_breakouts_and_upgrades(
+        limit=8,
+        capital=100_000.0,
+        risk_pct=1.0,
+        prefer_live=False,
+        log_to_vault=False,
+    )
+    assert disc["candidates_inspected"] >= 32
+    assert disc["discoveries_returned"] == 8
+    for item in disc["discoveries"]:
+        assert item["tier"] == "HIGH_POTENTIAL"
+        assert 48.0 <= item["discovery_score"] <= 97.0
+        assert "verdict" in item["analyst_ratings"]
+        op = item["suggested_option"]
+        assert op["option_type"] in ("CALL", "PUT")
+        assert len(op["expiry_date"]) == 10
+        assert op["entry_premium"] > 0.0
+
+    engine = InstitutionalAlphaEngine(prefer_live=False)
+    dyn_scan = engine.scan_universe(include_news=False, universe_mode="dynamic_discovery")
+    assert dyn_scan["summary"]["total_scanned"] == 32
+
+    # 2. Signal Vault Performance Attribution, Adaptive Empirical Bayes Multipliers & CSV Export
+    vault = SignalVaultStore(db_path=str(tmp_path / "vault_attrib.db"))
+    vault.record_batch([
+        {
+            "signal_date": "2026-12-10",
+            "symbol": "PLTR",
+            "theme": "ai_software",
+            "tier": "HIGH_POTENTIAL",
+            "source_desk": "TOP_5_BEST",
+            "option_type": "CALL",
+            "otm_strike": 78.0,
+            "expiry_date": "2027-01-15",
+            "dte_days": 28,
+            "option_entry_premium": 2.00,
+            "spot_at_signal": 74.50,
+            "equity_stop": 71.00,
+            "equity_pt1": 79.00,
+            "equity_pt2": 83.00,
+            "option_stop_price": 1.10,
+            "option_pt1_price": 3.20,
+            "status": "HIT_PT1",
+            "latest_option_mark": 3.30,
+            "est_option_roi_pct": 65.0,
+        },
+        {
+            "signal_date": "2026-12-15",
+            "symbol": "VRT",
+            "theme": "power_grid",
+            "tier": "HIGH_POTENTIAL",
+            "source_desk": "DYNAMIC_DISCOVERY",
+            "option_type": "CALL",
+            "otm_strike": 130.0,
+            "expiry_date": "2027-01-22",
+            "dte_days": 28,
+            "option_entry_premium": 3.10,
+            "spot_at_signal": 124.00,
+            "equity_stop": 118.00,
+            "equity_pt1": 132.00,
+            "equity_pt2": 138.00,
+            "option_stop_price": 1.70,
+            "option_pt1_price": 4.90,
+            "status": "STOPPED_OUT",
+            "latest_option_mark": 1.70,
+            "est_option_roi_pct": -45.16,
+        },
+    ])
+    mults = vault.get_adaptive_multipliers()
+    assert 0.82 <= mults["by_theme"]["ai_software"]["posterior_multiplier"] <= 1.24
+    assert mults["by_theme"]["ai_software"]["posterior_multiplier"] >= mults["by_theme"]["power_grid"]["posterior_multiplier"]
+
+    attrib = vault.compute_performance_attribution(
+        starting_capital=100_000.0,
+        risk_pct_per_signal=1.0,
+        prefer_live=False,
+    )
+    assert attrib["portfolio_summary"]["total_stored_signals"] == 2
+    assert len(attrib["equity_curve"]) == 3
+    assert len(attrib["desk_attribution"]) == 2
+
+    csv_text = vault.export_signals_csv(prefer_live=False)
+    rows = list(csv.DictReader(io.StringIO(csv_text)))
+    assert len(rows) == 2
+    assert {r["symbol"] for r in rows} == {"PLTR", "VRT"}
+
+    csv_resp = srv.export_signal_vault_csv(prefer_live=False)
+    assert csv_resp.media_type == "text/csv"
+    assert "arbitragefree_signal_vault.csv" in csv_resp.headers.get("content-disposition", "")
+
+    # 3. Live Portfolio Options Book Greeks Aggregator, SPY Delta-Hedge & Atomic Auto-Roll
+    oms = OptionsPaperOMS(db_path=str(tmp_path / "book_greeks_opt.db"))
+    ord1 = oms.submit_options_order(
+        underlying="NVDA",
+        option_type="CALL",
+        strike=145.0,
+        contracts=4,
+        limit_price=3.20,
+        structure="TOP5_BEST_OTM",
+        expiry_date="2027-01-15",
+        route_to_alpaca=False,
+    )
+    assert ord1["status"] == "PAPER_FILLED"
+
+    book = oms.compute_book_greeks_and_roll_advisor(
+        nav=100_000.0,
+        include_equity_oms=False,
+        prefer_live=False,
+    )
+    assert book["open_option_tickets"] == 1
+    assert book["book_greeks"]["options_delta_shares"] > 0.0
+    assert book["book_greeks"]["net_gamma_1pct_usd"] > 0.0
+    assert book["book_greeks"]["net_vega_1pt_usd"] > 0.0
+    assert book["book_greeks"]["net_theta_daily_usd"] < 0.0
+    assert book["hedge_recommendation"]["option_hedge"]["underlying"] == "SPY"
+
+    rolled = oms.execute_option_roll(order_id=ord1["id"], route_to_alpaca=False, prefer_live=False)
+    assert rolled["closed_order_id"] == ord1["id"]
+    assert rolled["new_rolled_order"]["structure"] == "ROLLED_OTM_SWING"
+    assert rolled["new_rolled_order"]["status"] == "PAPER_FILLED"
+
+    closed_after_roll = oms.get_closed_positions_ledger()
+    assert closed_after_roll["summary"]["total_closed_tickets"] == 1
+    assert closed_after_roll["closed_orders"][0]["status"] == "CLOSED_ROLLED"
+
+    # 4. 09:50 ET Post-ORB Morning Top-5 Option Alert Push & All 6 New API Routes
+    alert_res = dispatch_morning_top5_options_alert(
+        webhook_url="",
+        capital=100_000.0,
+        risk_pct=1.0,
+        prefer_live=False,
+    )
+    assert alert_res["schedule_slot_et"] == "09:50 ET"
+    assert len(alert_res["picks"]) == 5
+    assert "09:50 ET Post-ORB Top 5" in alert_res["briefing_text"]
+
+    assert hasattr(domains.market_discovery, "discover_dynamic_market_breakouts_and_upgrades")
+    paths = {r.path for r in srv.app.routes}
+    for req_path in (
+        "/api/discovery/breakouts",
+        "/api/signals/vault/attribution",
+        "/api/signals/vault/export.csv",
+        "/api/signals/top5/dispatch-alert",
+        "/api/options/book-greeks",
+        "/api/options/roll",
+    ):
+        assert req_path in paths, f"Missing v22.0.0 route: {req_path}"

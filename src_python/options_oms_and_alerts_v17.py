@@ -707,6 +707,435 @@ class OptionsPaperOMS:
                 out.append(d)
             return out
 
+    def compute_book_greeks_and_roll_advisor(
+        self,
+        nav: float = 100_000.0,
+        include_equity_oms: bool = True,
+        prefer_live: bool = True,
+    ) -> dict:
+        """
+        Live Portfolio-Level Options & Equity Book Greeks Aggregator + Auto-Roll & Delta-Hedge Advisor:
+          - Aggregates Net Delta (shares & $), SPY Beta-Weighted Delta, 1% Dollar Gamma, 1-pt Dollar Vega,
+            Daily Dollar Theta, and Overnight Charm Shares across all open option & multi-leg tickets.
+          - Evaluates every open ticket for Roll-Up-and-Out / Roll-Down-and-Out (|Delta| >= 0.62 or ROI >= +55%),
+            Theta-Shield Roll (DTE <= 5), or Stop-Loss Exit, with exact new strike, expiry, OCC, and cash harvested.
+          - Computes exact SPY share & 21-DTE SPY OTM option hedge tickets to neutralize directional beta risk.
+        """
+        from src_python.alpha_engine import _next_friday_expiry, _snap_option_strike
+        from src_python.live_market_data import UNIVERSE_BY_SYMBOL
+
+        mtm = self.mark_blotter_to_market(limit=50, prefer_live=prefer_live)
+        MARKET_DATA_HUB.prefer_live = prefer_live
+        cpp = quant_math.AnalyticalPricingEngine()
+        today = datetime.now(timezone.utc).date()
+        rate = 0.043
+
+        try:
+            spy_spot = float(MARKET_DATA_HUB.get_ohlcv("SPY", n_days=25)["close"][-1])
+        except Exception:
+            spy_spot = 598.40
+        try:
+            qqq_spot = float(MARKET_DATA_HUB.get_ohlcv("QQQ", n_days=25)["close"][-1])
+        except Exception:
+            qqq_spot = 514.20
+
+        tot_opt_delta_sh = 0.0
+        tot_opt_delta_usd = 0.0
+        tot_spy_bwd_sh = 0.0
+        tot_gamma_1pct_usd = 0.0
+        tot_vega_1pt_usd = 0.0
+        tot_theta_daily_usd = 0.0
+        tot_charm_daily_sh = 0.0
+
+        advisories = []
+
+        for r in mtm.get("orders", []):
+            st = str(r.get("status", ""))
+            if st == "REJECTED" or st.startswith("CLOSED"):
+                continue
+
+            sym = str(r["underlying"]).upper()
+            spot = float(r.get("spot_now") or 100.0)
+            meta = UNIVERSE_BY_SYMBOL.get(sym, {})
+            base_iv = float(meta.get("base_vol", 0.40))
+            beta_est = 1.0 if sym == "SPY" else float(min(2.1, max(0.55, base_iv / 0.24)))
+
+            qty = max(1, int(r.get("contracts", 1)))
+            legs = r.get("legs") or []
+            entry_net = float(r.get("limit_price", 0.0))
+            mtm_unit = float(r.get("mtm_unit_price", entry_net))
+            unreal_pnl = float(r.get("unrealized_pnl_usd", 0.0))
+            risk_basis = max(1.0, float(r.get("max_loss_usd") or r.get("notional_usd") or (entry_net * 100.0 * qty)))
+            roi_pct = round(unreal_pnl / risk_basis * 100.0, 2)
+
+            pos_delta_sh = 0.0
+            pos_delta_usd = 0.0
+            pos_gamma_1pct = 0.0
+            pos_vega_1pt = 0.0
+            pos_theta_day = 0.0
+            pos_charm_sh = 0.0
+            primary_unit_delta = 0.0
+            primary_iv = base_iv
+            min_rem_dte = 21
+
+            for idx_lg, lg in enumerate(legs):
+                occ = str(lg.get("occ_symbol", ""))
+                parsed = _parse_occ_symbol(occ)
+                exp_iso = parsed["expiry"] if parsed else ""
+                if exp_iso:
+                    try:
+                        rem_dte = max(0, (datetime.strptime(exp_iso, "%Y-%m-%d").date() - today).days)
+                    except Exception:
+                        rem_dte = 7
+                else:
+                    rem_dte = 7
+                min_rem_dte = min(min_rem_dte, rem_dte)
+                T = max(0.5 / 365.0, rem_dte / 365.0)
+                strike = float(lg.get("strike") or (parsed["strike"] if parsed else spot))
+                is_call = str(lg.get("option_type", "CALL")).upper().startswith("C")
+                leg_px = float(lg.get("mtm_price") or entry_net)
+
+                iv_leg = base_iv
+                if 0.03 < leg_px < spot * 0.65 and rem_dte >= 1:
+                    try:
+                        solved = float(cpp.implied_volatility(leg_px, spot, strike, T, rate, is_call))
+                        if 0.06 <= solved <= 2.20:
+                            iv_leg = solved
+                    except Exception:
+                        pass
+
+                g = cpp.black_scholes_greeks(spot, strike, T, rate, iv_leg, is_call)
+                sign = 1.0 if str(lg.get("side", "BUY")).upper() == "BUY" else -1.0
+                mult = sign * max(1, int(lg.get("ratio", 1))) * qty
+
+                if idx_lg == 0:
+                    primary_unit_delta = float(g.delta) * sign
+                    primary_iv = iv_leg
+
+                d_sh = float(g.delta) * 100.0 * mult
+                pos_delta_sh += d_sh
+                pos_delta_usd += d_sh * spot
+                # Dollar delta change for +1% underlying move
+                pos_gamma_1pct += float(g.gamma) * (0.01 * spot) * spot * 100.0 * mult
+                pos_vega_1pt += (float(g.vega) * 0.01) * 100.0 * mult
+                pos_theta_day += (float(g.theta) / 365.0) * 100.0 * mult
+                pos_charm_sh += (float(g.charm) / 365.0) * 100.0 * mult
+
+            tot_opt_delta_sh += pos_delta_sh
+            tot_opt_delta_usd += pos_delta_usd
+            tot_spy_bwd_sh += (pos_delta_usd * beta_est) / max(1.0, spy_spot)
+            tot_gamma_1pct_usd += pos_gamma_1pct
+            tot_vega_1pt_usd += pos_vega_1pt
+            tot_theta_daily_usd += pos_theta_day
+            tot_charm_daily_sh += pos_charm_sh
+
+            # Auto-Roll & Lifecycle Decision Logic
+            roll_plan = None
+            is_single_long = len(legs) == 1 and str(legs[0].get("side", "BUY")).upper() == "BUY"
+            first_type = str(legs[0].get("option_type", "CALL")).upper() if legs else "CALL"
+            is_call_first = first_type.startswith("C")
+
+            if is_single_long and (abs(primary_unit_delta) >= 0.62 or roi_pct >= 55.0):
+                action_code = "ROLL_UP_AND_OUT" if is_call_first else "ROLL_DOWN_AND_OUT"
+                new_exp, new_dte = _next_friday_expiry(max(21, min_rem_dte + 14))
+                T_new = new_dte / 365.0
+                otm_dist = min(0.085, max(0.02, 0.40 * primary_iv * (T_new ** 0.5)))
+                raw_k = spot * (1.0 + otm_dist if is_call_first else 1.0 - otm_dist)
+                new_k = _snap_option_strike(raw_k, spot)
+                if is_call_first and new_k <= spot:
+                    new_k = _snap_option_strike(spot * 1.022, spot)
+                elif (not is_call_first) and new_k >= spot:
+                    new_k = _snap_option_strike(spot * 0.978, spot)
+                new_px = max(
+                    0.12,
+                    round(
+                        float(
+                            cpp.black_scholes_call(spot, new_k, T_new, rate, primary_iv)
+                            if is_call_first
+                            else cpp.black_scholes_put(spot, new_k, T_new, rate, primary_iv)
+                        ),
+                        2,
+                    ),
+                )
+                new_occ = build_occ_symbol(sym, first_type, new_k, expiry_date=new_exp)
+                cash_harvested = round((mtm_unit * 0.985 - new_px) * 100.0 * qty, 2)
+                roll_plan = {
+                    "new_strike": new_k,
+                    "new_expiry_date": new_exp,
+                    "new_dte_days": new_dte,
+                    "new_occ_symbol": new_occ,
+                    "new_entry_premium": new_px,
+                    "cash_harvested_usd": cash_harvested,
+                    "summary": f"Roll to ${new_k:g} {first_type} ({new_exp}) @ ${new_px:.2f} · Lock ${cash_harvested:+,.2f} cash",
+                }
+                guidance = f"|Δ|={abs(primary_unit_delta):.2f} / ROI {roi_pct:+.1f}%: harvest intrinsic gain & reset convex ~0.36Δ OTM exposure."
+            elif is_single_long and min_rem_dte <= 5 and roi_pct > -45.0:
+                action_code = "ROLL_OUT_THETA_SHIELD"
+                new_exp, new_dte = _next_friday_expiry(22)
+                T_new = new_dte / 365.0
+                otm_dist = min(0.075, max(0.018, 0.38 * primary_iv * (T_new ** 0.5)))
+                new_k = _snap_option_strike(spot * (1.0 + otm_dist if is_call_first else 1.0 - otm_dist), spot)
+                new_px = max(
+                    0.12,
+                    round(
+                        float(
+                            cpp.black_scholes_call(spot, new_k, T_new, rate, primary_iv)
+                            if is_call_first
+                            else cpp.black_scholes_put(spot, new_k, T_new, rate, primary_iv)
+                        ),
+                        2,
+                    ),
+                )
+                new_occ = build_occ_symbol(sym, first_type, new_k, expiry_date=new_exp)
+                roll_debit = round((new_px - mtm_unit * 0.985) * 100.0 * qty, 2)
+                roll_plan = {
+                    "new_strike": new_k,
+                    "new_expiry_date": new_exp,
+                    "new_dte_days": new_dte,
+                    "new_occ_symbol": new_occ,
+                    "new_entry_premium": new_px,
+                    "cash_harvested_usd": -roll_debit,
+                    "summary": f"Extend +21D to ${new_k:g} {first_type} ({new_exp}) @ ${new_px:.2f}",
+                }
+                guidance = f"Only {min_rem_dte} DTE left (Theta ${pos_theta_day:,.2f}/day): roll out +21D to escape terminal decay."
+            elif len(legs) >= 2 and roi_pct >= 50.0:
+                action_code = "TAKE_SPREAD_PROFIT"
+                guidance = f"Multi-leg structure at {roi_pct:+.1f}% ROI — lock spread gains before pin/gamma reversal."
+            elif roi_pct <= -45.0:
+                action_code = "CUT_STOP_LOSS"
+                guidance = f"Position breached -45% stop threshold ({roi_pct:+.1f}%) — close to preserve risk budget."
+            else:
+                action_code = "HOLD_OPTIMAL_ZONE"
+                guidance = f"Healthy convexity (|Δ|={abs(primary_unit_delta):.2f}, {min_rem_dte} DTE, ROI {roi_pct:+.1f}%)."
+
+            advisories.append({
+                "order_id": r["id"],
+                "underlying": sym,
+                "occ_symbol": r["occ_symbol"],
+                "structure": r["structure"],
+                "contracts": qty,
+                "spot_now": round(spot, 2),
+                "rem_dte_days": min_rem_dte,
+                "entry_unit_price": entry_net,
+                "mtm_unit_price": mtm_unit,
+                "unrealized_pnl_usd": unreal_pnl,
+                "roi_pct": roi_pct,
+                "unit_delta": round(primary_unit_delta, 3),
+                "net_delta_shares": round(pos_delta_sh, 1),
+                "net_gamma_1pct_usd": round(pos_gamma_1pct, 2),
+                "net_vega_1pt_usd": round(pos_vega_1pt, 2),
+                "net_theta_daily_usd": round(pos_theta_day, 2),
+                "advisory_action": action_code,
+                "guidance": guidance,
+                "roll_plan": roll_plan,
+            })
+
+        # Optional Equity OMS Delta aggregation
+        eq_delta_sh = 0.0
+        eq_delta_usd = 0.0
+        eq_spy_bwd_sh = 0.0
+        if include_equity_oms:
+            try:
+                from src_python.oms_engine import OMS_ENGINE
+                eq_blot = OMS_ENGINE.get_blotter(limit=25)
+                net_by_sym: dict[str, int] = {}
+                px_by_sym: dict[str, float] = {}
+                for eo in eq_blot.get("orders", []):
+                    if eo.get("status") not in ("FILLED", "ALPACA_ACCEPTED"):
+                        continue
+                    esym = str(eo["symbol"]).upper()
+                    signed_q = int(eo["quantity"]) * (1 if str(eo["side"]).upper() == "BUY" else -1)
+                    net_by_sym[esym] = net_by_sym.get(esym, 0) + signed_q
+                    px_by_sym[esym] = float(eo.get("fill_price") or eo.get("spot_price") or 100.0)
+                for esym, net_q in net_by_sym.items():
+                    if net_q == 0:
+                        continue
+                    epx = px_by_sym[esym]
+                    ebeta = 1.0 if esym == "SPY" else float(min(2.0, max(0.6, float(UNIVERSE_BY_SYMBOL.get(esym, {}).get("base_vol", 0.32)) / 0.24)))
+                    eq_delta_sh += net_q
+                    eq_delta_usd += net_q * epx
+                    eq_spy_bwd_sh += (net_q * epx * ebeta) / max(1.0, spy_spot)
+            except Exception:
+                pass
+
+        total_bwd_spy_sh = round(tot_spy_bwd_sh + eq_spy_bwd_sh, 1)
+        total_delta_usd = round(tot_opt_delta_usd + eq_delta_usd, 2)
+        qqq_equiv_sh = round(total_bwd_spy_sh * (spy_spot / max(1.0, qqq_spot)) * 0.88, 1)
+
+        # Portfolio SPY / QQQ Delta & Tail-Vega Hedge Recommendation
+        hedge_spy_shares = -int(round(total_bwd_spy_sh))
+        spy_exp, spy_dte = _next_friday_expiry(21)
+        T_spy = spy_dte / 365.0
+        hedge_is_put = total_bwd_spy_sh > 0
+        spy_opt_type = "PUT" if hedge_is_put else "CALL"
+        spy_k = _snap_option_strike(spy_spot * (0.98 if hedge_is_put else 1.02), spy_spot)
+        g_spy = cpp.black_scholes_greeks(spy_spot, spy_k, T_spy, rate, 0.16, not hedge_is_put)
+        spy_opt_px = max(0.25, round(float(g_spy.price), 2))
+        spy_opt_delta = max(0.15, abs(float(g_spy.delta)))
+        spy_opt_contracts = max(1, int(round(abs(total_bwd_spy_sh) / (spy_opt_delta * 100.0))))
+
+        if abs(hedge_spy_shares) >= 15:
+            eq_side = "SELL" if hedge_spy_shares < 0 else "BUY"
+            hedge_status = "HEDGE_RECOMMENDED"
+            hedge_summary = (
+                f"{eq_side} {abs(hedge_spy_shares)} sh SPY @ ${spy_spot:.2f} "
+                f"(or BUY {spy_opt_contracts}x SPY ${spy_k:g} {spy_opt_type} {spy_exp} @ ${spy_opt_px:.2f}) "
+                f"to neutralize {total_bwd_spy_sh:+.1f} SPY-equiv beta-weighted delta."
+            )
+        else:
+            eq_side = "NONE"
+            hedge_status = "DELTA_BALANCED"
+            hedge_summary = f"Book near delta-neutral ({total_bwd_spy_sh:+.1f} SPY-equiv sh within ±15 sh tolerance)."
+
+        return {
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "nav_usd": nav,
+            "spy_spot": round(spy_spot, 2),
+            "qqq_spot": round(qqq_spot, 2),
+            "open_option_tickets": len(advisories),
+            "book_greeks": {
+                "options_delta_shares": round(tot_opt_delta_sh, 1),
+                "equity_oms_delta_shares": round(eq_delta_sh, 1),
+                "net_delta_dollars": total_delta_usd,
+                "spy_beta_weighted_delta_shares": total_bwd_spy_sh,
+                "qqq_equiv_delta_shares": qqq_equiv_sh,
+                "net_gamma_1pct_usd": round(tot_gamma_1pct_usd, 2),
+                "net_vega_1pt_usd": round(tot_vega_1pt_usd, 2),
+                "net_theta_daily_usd": round(tot_theta_daily_usd, 2),
+                "net_charm_daily_shares": round(tot_charm_daily_sh, 2),
+            },
+            "hedge_recommendation": {
+                "status": hedge_status,
+                "equity_hedge_side": eq_side,
+                "spy_shares_to_trade": abs(hedge_spy_shares),
+                "option_hedge": {
+                    "underlying": "SPY",
+                    "option_type": spy_opt_type,
+                    "strike": spy_k,
+                    "expiry_date": spy_exp,
+                    "dte_days": spy_dte,
+                    "occ_symbol": build_occ_symbol("SPY", spy_opt_type, spy_k, expiry_date=spy_exp),
+                    "contracts": spy_opt_contracts if abs(hedge_spy_shares) >= 15 else 0,
+                    "entry_premium": spy_opt_px,
+                },
+                "summary": hedge_summary,
+            },
+            "position_advisories": advisories,
+        }
+
+    def execute_option_roll(
+        self,
+        order_id: int,
+        route_to_alpaca: bool = False,
+        prefer_live: bool = True,
+    ) -> dict:
+        """
+        Atomically closes an existing open single-leg option ticket (locking realized P&L into
+        the closed ledger) and opens the recommended rolled OTM +21 DTE replacement contract.
+        """
+        from src_python.alpha_engine import _next_friday_expiry, _snap_option_strike
+        from src_python.live_market_data import UNIVERSE_BY_SYMBOL
+
+        book = self.compute_book_greeks_and_roll_advisor(include_equity_oms=False, prefer_live=prefer_live)
+        adv = next((a for a in book["position_advisories"] if int(a["order_id"]) == int(order_id)), None)
+        if adv is None:
+            raise ValueError(f"Open option ticket #{order_id} not found.")
+
+        sym = adv["underlying"]
+        spot = float(adv["spot_now"])
+        qty = max(1, int(adv["contracts"]))
+        entry_net = float(adv["entry_unit_price"])
+        mtm_unit = float(adv["mtm_unit_price"])
+        exit_unit = round(max(0.01, mtm_unit * 0.985), 2)
+        realized_pnl = round((exit_unit - entry_net) * 100.0 * qty, 2)
+        realized_roi = round(realized_pnl / max(1.0, entry_net * 100.0 * qty) * 100.0, 2)
+
+        rp = adv.get("roll_plan")
+        if rp is None:
+            # Construct a clean +21 DTE ~0.35 |delta| OTM roll even if manually triggered early
+            parsed = _parse_occ_symbol(adv["occ_symbol"])
+            opt_type = parsed["option_type"] if parsed else "CALL"
+            is_call = opt_type == "CALL"
+            iv = float(UNIVERSE_BY_SYMBOL.get(sym, {}).get("base_vol", 0.40))
+            new_exp, new_dte = _next_friday_expiry(22)
+            T_new = new_dte / 365.0
+            otm_dist = min(0.08, max(0.02, 0.40 * iv * (T_new ** 0.5)))
+            new_k = _snap_option_strike(spot * (1.0 + otm_dist if is_call else 1.0 - otm_dist), spot)
+            if is_call and new_k <= spot:
+                new_k = _snap_option_strike(spot * 1.02, spot)
+            elif (not is_call) and new_k >= spot:
+                new_k = _snap_option_strike(spot * 0.98, spot)
+            cpp = quant_math.AnalyticalPricingEngine()
+            new_px = max(
+                0.12,
+                round(
+                    float(
+                        cpp.black_scholes_call(spot, new_k, T_new, 0.043, iv)
+                        if is_call
+                        else cpp.black_scholes_put(spot, new_k, T_new, 0.043, iv)
+                    ),
+                    2,
+                ),
+            )
+            rp = {
+                "new_strike": new_k,
+                "new_expiry_date": new_exp,
+                "new_dte_days": new_dte,
+                "new_occ_symbol": build_occ_symbol(sym, opt_type, new_k, expiry_date=new_exp),
+                "new_entry_premium": new_px,
+                "cash_harvested_usd": round((exit_unit - new_px) * 100.0 * qty, 2),
+            }
+        else:
+            parsed = _parse_occ_symbol(rp["new_occ_symbol"])
+            opt_type = parsed["option_type"] if parsed else "CALL"
+
+        closed_ts = datetime.now(timezone.utc).isoformat()
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                """
+                UPDATE option_orders
+                SET status = 'CLOSED_ROLLED',
+                    closed_at_utc = ?,
+                    exit_unit_price = ?,
+                    realized_pnl_usd = ?,
+                    realized_roi_pct = ?,
+                    exit_reason = ?,
+                    mtm_unit_price = ?,
+                    unrealized_pnl_usd = 0.0
+                WHERE id = ?
+                """,
+                (
+                    closed_ts,
+                    exit_unit,
+                    realized_pnl,
+                    realized_roi,
+                    f"ROLLED_TO_{rp['new_occ_symbol']}",
+                    exit_unit,
+                    int(order_id),
+                ),
+            )
+
+        new_ticket = self.submit_options_order(
+            underlying=sym,
+            option_type=opt_type,
+            strike=float(rp["new_strike"]),
+            contracts=qty,
+            limit_price=float(rp["new_entry_premium"]),
+            structure="ROLLED_OTM_SWING",
+            side="BUY",
+            route_to_alpaca=route_to_alpaca,
+            expiry_date=str(rp["new_expiry_date"]),
+        )
+
+        return {
+            "closed_order_id": int(order_id),
+            "exit_unit_price": exit_unit,
+            "realized_pnl_usd": realized_pnl,
+            "realized_roi_pct": realized_roi,
+            "cash_harvested_usd": rp["cash_harvested_usd"],
+            "new_rolled_order": new_ticket,
+        }
+
 
 OPTIONS_OMS_V17 = OptionsPaperOMS()
 

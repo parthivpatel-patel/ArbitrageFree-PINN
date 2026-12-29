@@ -1,11 +1,11 @@
 # ArbitrageFree Quantitative Terminal — Institutional Research, Derivatives & Execution Workstation
 
-[![Tests](https://img.shields.io/badge/pytest-42%20passing-16C784?style=flat-square)](#quick-start-local-or-docker--render)
+[![Tests](https://img.shields.io/badge/pytest-43%20passing-16C784?style=flat-square)](#quick-start-local-or-docker--render)
 [![C++17](https://img.shields.io/badge/C%2B%2B17-pybind11%20quant__math-D4AF37?style=flat-square)](#c17-quantitative-engine-src_cpppricing_enginecpp--quant_math)
 [![Desks](https://img.shields.io/badge/Workstation-21%20Live%20Desks-60A5FA?style=flat-square)](#architecture--21-institutional-desks--00--19)
 [![Playbook](https://img.shields.io/badge/Manual-Operator%20Playbook-D4AF37?style=flat-square)](OPERATOR_PLAYBOOK.md)
 
-**ArbitrageFree** is a ship-ready, full-stack institutional quantitative pricing, volatility surface, alpha generation, market microstructure, closed-loop earnings intelligence, intraday 0DTE dealer-flow, forensic accounting, and multi-leg execution workstation built with a compiled **C++17 (`pybind11`)** quantitative kernel, **PyTorch Fourier-Feature PINN & Deep Hedging**, live multi-provider market feeds (**Alpaca IEX & Call+Put Options, FRED, Finnhub 133-Metric/Peers/News/Insider MSPR, Polygon, Alpha Vantage Earnings/Fundamentals, SEC EDGAR 10,354 US Symbols + Form 8-K Item 2.02 + US-GAAP XBRL CompanyFacts, 24/7 Kraken/Coinbase L2**), and a bespoke matte-obsidian & champagne-gold **FastAPI + Plotly + TradingView** terminal.
+**ArbitrageFree** is a ship-ready, full-stack institutional quantitative pricing, volatility surface, alpha generation, dynamic market-wide breakout discovery, market microstructure, closed-loop earnings intelligence, intraday 0DTE dealer-flow, forensic accounting, and multi-leg execution workstation built with a compiled **C++17 (`pybind11`)** quantitative kernel, **PyTorch Fourier-Feature PINN & Deep Hedging**, live multi-provider market feeds (**Alpaca IEX, Screener Movers & Call+Put Options, FRED, Finnhub 133-Metric/Peers/Analyst Ratings/News/Insider MSPR, Polygon Gainers/Losers, Alpha Vantage Earnings/Fundamentals, SEC EDGAR 10,354 US Symbols + Form 8-K Item 2.02 + US-GAAP XBRL CompanyFacts, 24/7 Kraken/Coinbase L2**), and a bespoke matte-obsidian & champagne-gold **FastAPI + Plotly + TradingView** terminal.
 
 > **Complete Operator Manual & Entry Timing Guide:** See [**`OPERATOR_PLAYBOOK.md`**](OPERATOR_PLAYBOOK.md) (or click **`? PLAYBOOK`** in the top bar of the web app) for step-by-step instructions on every metric, exact Eastern Time entry/exit windows, and pre-trade checklists.
 
@@ -15,9 +15,9 @@
 
 | Desk | Unified Desk Name | Domain Module (`src_python.domains`) | Institutional Capability |
 | :--- | :--- | :--- | :--- |
-| **★** | **Top 5 Best Signals & Vault** | `signal_vault` | **4-Gate Cross-Validated Top 5 Best-of-Best Play-Caller** across 40 High-Potential & Core stocks with exact **OTM `CALL`/`PUT` Strike, Expiry (`YYYY-MM-DD`), OCC Symbol, Breakeven, Quantile EV ROI % & 1-Click Routing**, **Live SEC 8-K Item 2.02 PEAD Streamer**, **09:40 ET Automated T+1 Exit Manager**, and **Permanent Signal Vault Ledger** |
+| **★** | **Top 5 Best Signals & Vault** | `signal_vault` / `market_discovery` | **4-Gate + Empirical Bayes Top 5 Best-of-Best Play-Caller** (40 Core/Growth + **Live Market-Wide Alpaca/Polygon/Yahoo Breakouts & Finnhub Analyst Upgrades**), exact **OTM `CALL`/`PUT` Strike, Expiry, OCC Symbol, Breakeven, Quantile EV ROI % & 1-Click Routing**, **Live Options Book Greeks (`Delta`, `SPY` BWD, `Gamma`, `Vega`, `Theta`, `Charm`) + 1-Click Auto-Roll & `SPY` Delta-Hedge**, **Signal Vault Cumulative Equity Attribution + CSV Export**, **Live SEC 8-K Item 2.02 PEAD Streamer**, **09:40 ET Auto-Exit**, and **09:50 ET Morning Alert Push** |
 | **00** | **Executive Signal Command** | `executive_command` | Unified 21-Desk Conviction Synthesizer + **6-Gate Safety Veto** + Friction-Realistic Event Backtester + 1-Click Firewall OMS Routing |
-| **01** | **Equity Alpha & Charting** | `equity_alpha` | **40-Stock High-Potential Growth & Core Universe** (`28 High-Potential Mid/Growth Disruptors + 10 Core + 2 ETFs`) with Theme Selector, Multi-Factor Alpha, Inline **OTM Call/Put Strike & Expiry Ticket**, Ridge ML, 5m VWAP/ORB, TradingView Candlesticks & `Ctrl+K` across **10,354 US Stocks/ETFs** |
+| **01** | **Equity Alpha & Charting** | `equity_alpha` | **72-Stock High-Potential Growth, Dynamic Emerging & Core Universe** (`28 High-Potential Growth + 32 Emerging Mid/Small-Cap Disruptors + 10 Core + 2 ETFs`) with Theme & Dynamic Discovery Selector, Multi-Factor Alpha, Inline **OTM Call/Put Strike & Expiry Ticket**, Ridge ML, 5m VWAP/ORB, TradingView Candlesticks & `Ctrl+K` across **10,354 US Stocks/ETFs** |
 | **02** | **Options Gamma & Payoff** | `dealer_gamma` | Dealer Gamma Exposure (GEX), Call/Put Walls, Zero-Gamma Flip Level & 2D Options Payoff Matrix |
 | **03** | **Neural Vol & Chain Scanner** | `neural_vol_scanner` | Fourier-Feature Arbitrage-Free PINN + Dupire Local Volatility + Live Options Mispricing Scanner |
 | **04** | **Pairs Stat-Arb Scanner** | `pairs_stat_arb` | Engle-Granger Cointegration, Ornstein-Uhlenbeck Half-Life & Hurst Exponent Pairs Scanner |
@@ -48,11 +48,12 @@
 ---
 
 ## Production Security, Persistence & Autonomous Schedule
-- **Optional `ADMIN_API_TOKEN` Execution Security:** Setting `ADMIN_API_TOKEN` enforces constant-time `hmac.compare_digest` verification (`X-Admin-Token` or `Authorization: Bearer <token>`) across all OMS order, multi-leg option, auto-exit, kill-switch, autopilot, scheduler, webhook-alert, and database write endpoints (with a 1-click `AUTH` key prompt in the top bar). Leaving it unset preserves frictionless local research mode.
-- **Dual SQLite / Cloud PostgreSQL Persistence:** `SIGNAL_VAULT`, `SIGNAL_LAKE_V14`, and `CLOSED_LOOP_GRADER_V19` automatically bind to PostgreSQL when `DATABASE_URL` is configured, or local SQLite (`data/`) otherwise — permanently storing every generated signal across scans with live MTM option tracking.
+- **Optional `ADMIN_API_TOKEN` Execution Security:** Setting `ADMIN_API_TOKEN` enforces constant-time `hmac.compare_digest` verification (`X-Admin-Token` or `Authorization: Bearer <token>`) across all OMS order, multi-leg option, option auto-roll, auto-exit, kill-switch, autopilot, scheduler, webhook-alert, and database write endpoints (with a 1-click `AUTH` key prompt in the top bar). Leaving it unset preserves frictionless local research mode.
+- **Dual SQLite / Cloud PostgreSQL Persistence:** `SIGNAL_VAULT`, `SIGNAL_LAKE_V14`, and `CLOSED_LOOP_GRADER_V19` automatically bind to PostgreSQL when `DATABASE_URL` is configured, or local SQLite (`data/`) otherwise — permanently storing every generated signal across scans with live MTM option tracking, cumulative equity attribution, Empirical Bayes strategy multipliers, and 1-click RFC-4180 CSV export.
 - **Market-Hours Autonomous ET Lifespan Scheduler:**
   - `09:35 ET`, `12:00 ET`, `15:45 ET`: Executive conviction scan & forward-IC snapshot grading
   - `09:40 ET`: **Closed-Loop T+1 Earnings Auto-Grader & Automated Options Exit Manager** (fetches post-print open, computes Brier score & realized structure ROI, updates Shrinkage-Bayesian 15-pillar weights, and closes due T-1/0DTE/target option tickets with 1.5% slippage)
+  - `09:50 ET`: **Post-Opening-Range Top-5 Best-of-Best OTM Option & Dynamic Breakout Alert Push** (dispatches the Top 5 cross-validated OTM Call/Put plays + live Pre-Market Gap & Analyst Upgrade radar to Discord/Slack once the 15m ORB settles)
   - `15:30 ET`: **T-1 Earnings Mobile/Discord/Slack Play-Callout Dispatcher**
 
 ---
@@ -66,7 +67,7 @@ cp .env.example .env
 # 2. Build the C++17 quant_math extension
 python3 setup.py build_ext --inplace
 
-# 3. Run the full verification suite (42 tests across all 21 desks, 0 warnings)
+# 3. Run the full verification suite (43 tests across all 21 desks, 0 warnings)
 PYTHONPATH=. pytest -q tests/
 
 # 4. Launch the 21-desk institutional workstation
