@@ -503,7 +503,7 @@ def audit_platform_live_provenance(prefer_live: bool = True) -> dict:
         vault_backend = "SQLITE_LOCAL"
 
     return {
-        "platform_version": "v22.0.0",
+        "platform_version": "v23.0.0",
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "providers_configured": n_configured,
         "providers_total": len(keys),

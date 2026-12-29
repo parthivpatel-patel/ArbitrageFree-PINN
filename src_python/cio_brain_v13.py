@@ -23,6 +23,7 @@ from src_python.institutional_peak_v18 import (
 )
 from src_python.live_market_data import MARKET_DATA_HUB
 from src_python.macro_regime_ensemble import evaluate_macro_regime_gate
+from src_python.self_improving_engine import SELF_IMPROVER
 from src_python.microstructure_v9 import compute_vpin_kyle_and_hawkes
 from src_python.production_firewall_v12 import compute_model_drift_monitor
 
@@ -81,6 +82,11 @@ def compute_cio_unified_conviction(
     hmm_bias = 9.0 if hmm["current_regime"] == "CALM_EXPANSION" else (
         -10.0 if hmm["current_regime"] == "VOLATILITY_CRISIS" else 0.0
     )
+
+    # Self-Learning edge scales (1.0 = factory prior; bounded [0.8, 1.25] by the Safety Constitution)
+    edge_scales = SELF_IMPROVER.get_cio_edge_scales()
+    stacking_edge = float(np.clip(stacking_edge * edge_scales["trend"], -26.0, 26.0))
+    hmm_bias = hmm_bias * edge_scales["volatility"]
 
     raw_score = side_sign * max(5.0, abs(meta_edge)) + stacking_edge + forensic_edge + lm_score + uoa_score + hmm_bias
     conviction_score = max(-100.0, min(100.0, raw_score))

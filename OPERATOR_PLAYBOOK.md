@@ -26,6 +26,7 @@ When the web application boots, the sticky top bar continuously streams macro an
 | **09:50 – 11:30 ET** | **Primary Top-5 Best-of-Best Option & Dynamic Breakout Entry Window.** At **09:50 ET** (right after the 15m ORB settles), the **Morning Top-5 OTM Option & Analyst Upgrade Alert** automatically dispatches. Open **`★ Top 5 Best Signals & Vault`** to review the Top 5 cross-validated OTM `CALL`/`PUT` plays, the **Dynamic Market-Wide Breakouts & Analyst Upgrades Radar**, **Live Options Book Greeks & Auto-Roll Advisor**, and live SEC Form 8-K (`Item 2.02`) PEAD catalysts. | **★ Top 5 & Vault**, **Desk 00**, **Desk 01**, **Desk 18** |
 | **12:00 – 14:30 ET** | **Intraday 0DTE Pin & Credit/Debit Spread Window.** Midday noon CIO scan runs at **12:00 ET**. Evaluate front-expiry Dealer Gamma, Charm shares into 4:00 PM close, and the ATM Straddle Expected-Move Cone for defined-risk 0DTE spreads or Iron Condors. | **Desk 19**, **Desk 02**, **Desk 12** |
 | **15:30 – 15:55 ET** | **Pre-Earnings T-1 Entry Window.** At **15:30 ET** the T-1 Earnings Alerter scans tomorrow's releases (AMC today / BMO tomorrow). Enter approved **1DTE Debit Spreads** between **15:35 and 15:55 ET** right before the closing bell so you carry zero daytime theta decay before the print. | **Desk 17** |
+| **16:20 ET** | **Self-Learning Evolution Cycle (automatic).** After the close the system re-learns factor weights, option \|Δ\|/DTE per regime, stop-band width and research factors. Nothing to do — check the **`∞ Self-Learning AI Lab`** tab the next morning to see whether a new model generation was promoted or the champion was retained. | **∞ Self-Learning AI Lab** |
 
 ---
 
@@ -112,6 +113,19 @@ When the web application boots, the sticky top bar continuously streams macro an
 | **17** | **Pre-Earnings T-1 Playbook** | **Flagship Pre-Earnings Engine.** 15-Pillar scorecard, ML Forward-Guidance Projector, SEC XBRL quarterly supply-chain inventory/backlog forensics, Peer Read-Through, 6D Priced-In Saturation detector, Leave-One-Print-Out ticker backtest ledger, live Upcoming Earnings Calendar, **Atomic Multi-Leg Spread OMS**, **Live MTM Options Blotter**, **Closed-Loop T+1 (09:40 ET) Auto-Grader + Empirical Bayes Pillar Multipliers**, and 3:30 PM ET Phone/Webhook Alerter. |
 | **18** | **Horizon Forecast & Forensics** | 2D Kinematic Kalman Filter fair-value & drift velocity (`bps/day` & `SNR`), Purged Out-of-Fold Stacking Ensemble (`Ridge + Random Forest + Gradient Boosting`) projecting **1D, 5D, 21D, and 63D Conformal Price Fans (`Q10..Q90`)**, SEC XBRL Forensic Accounting (`Piotroski F-Score 0–9`, `Altman Z-Score`, `ROIC vs. WACC EVA`, `Novy-Marx GP/A`, `Sloan Accruals`), **Dynamic Fractional-Kelly + 95%-CVaR Multi-Pod Allocator**, and Live Feed Provenance Audit (`10/10` APIs). |
 | **19** | **Intraday 0DTE & Season Proof** | **Top Half:** Live Alpaca 0DTE/1DTE C++17 **Charm, Vanna, Vomma, Speed & Color** strike-by-strike dealer re-hedging flow into the 4:00 PM ET close, ATM Straddle Expected-Move Cone, Pin Magnet, and 1-Click Atomic 0DTE Spread/Condor Router. **Bottom Half:** **25-Ticker Purged Season-Wide Earnings Portfolio Backtester** proving Disciplined 15-Pillar Spreads + Priced-In Veto vs. Unfiltered Blind 1DTE OTM across ~164 real quarterly events with 3% slippage and C++17 IV crush. |
+
+---
+
+## 4b. How to Read the Self-Learning AI Lab (`∞` tab)
+
+1. **Champion Generation (`v1`, `v2`, …):** the model version currently driving signals. `v1` is the factory prior (the original hand-tuned weights).
+2. **Champion vs. Best Challenger (Sharpe / Brier):** out-of-sample results on held-out sessions. A challenger is only promoted if it passes *every* gate shown in the Last Cycle box (enough sessions, higher Sharpe by the margin, Brier not worse, Deflated Sharpe ≥ 0.5). "Champion retained" is the normal, healthy outcome most days.
+3. **Learned Factor Weights:** green Δ = the learner trusts that factor more in that regime; red = less. Weights can never move outside 0.5×–1.6× of the prior.
+4. **Regime Option Policy:** the `|Δ|`, DTE and structure the Top 5 tab will target in today's market regime (`● now`). `LEARNED` means the data justified moving off the 0.36 |Δ| / 21 DTE default.
+5. **Stop-Band Coverage:** should hover near 90%. Below 90% → stops automatically widen (multiplier > 1); above → they tighten.
+6. **Execution Cost Penalties:** tickers with wide option spreads or bad fills lose points in the Top 5 ranking — prefer names with no penalty.
+7. **Research Factor Library:** new ideas start as `CANDIDATE`, become `SHADOW` after forward validation, and only go `LIVE` (small weight, ≤ 15% total) after three consecutive forward passes. Empty is normal — most ideas fail, which protects you from curve-fitting.
+8. **Rollback:** if a promoted generation degrades, the system auto-reverts; you can also click **Reinstate** on any earlier generation (admin token required).
 
 ---
 

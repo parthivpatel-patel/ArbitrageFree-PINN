@@ -540,7 +540,7 @@ def test_v18_kalman_stacking_forensics_kelly_and_routes():
     assert kc["gross_exposure_pct"] > 0.0
 
     aud = audit_platform_live_provenance(prefer_live=False)
-    assert aud["platform_version"] == "v22.0.0"
+    assert aud["platform_version"] == "v23.0.0"
     assert aud["cpp17_kernel_online"] is True
     assert aud["total_execution_desks"] == 21
     assert aud["expanded_universe_size"] == 40
@@ -1005,3 +1005,100 @@ def test_dynamic_discovery_vault_attribution_csv_book_greeks_roll_and_0950_alert
         "/api/options/roll",
     ):
         assert req_path in paths, f"Missing v22.0.0 route: {req_path}"
+
+
+def test_self_improving_engine_research_agent_champion_challenger_aci_and_routes(tmp_path):
+    import numpy as np
+    from src_python import api_server as srv
+    from src_python import domains
+    from src_python.production_firewall_v12 import FIREWALL_V12
+    from src_python.self_improving_engine import (
+        FACTORS,
+        PRIOR_ALPHA_WEIGHTS,
+        SAFETY_CONSTITUTION,
+        SelfImprovingQuantEngine,
+        compute_research_primitives,
+        evaluate_expression,
+    )
+
+    FIREWALL_V12.kill_switch_tripped = False
+    fw_before = (FIREWALL_V12.max_order_notional, FIREWALL_V12.max_symbol_weight_pct,
+                 FIREWALL_V12.price_collar_pct, FIREWALL_V12.max_orders_per_min)
+
+    eng = SelfImprovingQuantEngine(db_path=tmp_path / "si.db", use_database_url=False)
+    # Factory prior is champion and reproduces the hand-tuned weights exactly
+    for rg, prior in PRIOR_ALPHA_WEIGHTS.items():
+        w = eng.get_alpha_weights(rg)
+        assert all(w[f] == prior[f] for f in FACTORS) and w["sentiment"] == 0.10
+    assert eng.get_conformal_band_multiplier() == 1.0
+    assert eng.compute_research_overlay([100.0] * 140, [101.0] * 140, [99.0] * 140, [1e6] * 140) == 0.0
+
+    res = eng.run_cycle(prefer_live=False, trigger="pytest")
+    assert res["status"] == "COMPLETED", res
+    assert res["generation_version"] == 2
+    assert res["constitution_intact"] is True
+    assert res["oos_sessions"] >= SAFETY_CONSTITUTION["min_oos_days_for_promotion"]
+    assert set(res["promotion_gate"]) == {"min_oos_days", "sharpe_beats_champion", "brier_not_worse", "deflated_sharpe_floor"}
+    assert res["promoted"] == all(res["promotion_gate"].values())
+
+    lo, hi = SAFETY_CONSTITUTION["weight_bounds_vs_prior"]
+    for rg, diag in res["factor_learning"].items():
+        learned = diag["learned"]
+        assert abs(sum(learned.values()) - sum(PRIOR_ALPHA_WEIGHTS[rg].values())) < 1e-3
+        for f in FACTORS:
+            assert lo * PRIOR_ALPHA_WEIGHTS[rg][f] - 1e-3 <= learned[f] <= hi * PRIOR_ALPHA_WEIGHTS[rg][f] + 1e-3
+
+    m_lo, m_hi = SAFETY_CONSTITUTION["conformal_multiplier_bounds"]
+    assert m_lo <= eng.get_conformal_band_multiplier() <= m_hi
+    assert 0.01 <= res["conformal"]["alpha_t"] <= 0.40
+
+    for rg in ("CALM_EXPANSION", "TRANSITION", "VOLATILITY_CRISIS"):
+        pol = eng.get_option_policy(rg)
+        assert 0.25 <= pol["target_abs_delta"] <= 0.45 and 10 <= pol["target_dte"] <= 42
+        assert pol["structure"] in ("SINGLE_LEG", "DEBIT_SPREAD")
+
+    rs = res["research"]
+    assert rs["expressions_evaluated"] >= 30
+    assert rs["live_research_weight_total"] <= SAFETY_CONSTITUTION["max_research_live_weight_total"] + 1e-9
+    lib = eng.get_research_library()
+    for f in lib["factors"]:
+        assert f["train_t"] > SAFETY_CONSTITUTION["research_min_train_tstat"]
+        assert f["max_abs_corr"] < SAFETY_CONSTITUTION["research_max_abs_corr"]
+
+    # Safe interpreter rejects anything outside the whitelist
+    prims = compute_research_primitives(*(np.abs(np.random.default_rng(0).normal(100, 5, (4, 120))) for _ in range(4)))
+    for bad in ({"p": "__import__"}, {"op": "eval", "a": {"p": "ret5"}}):
+        try:
+            evaluate_expression(bad, prims)
+            assert False, "unsafe expression accepted"
+        except ValueError:
+            pass
+
+    # Versioning + rollback
+    res2 = eng.run_cycle(prefer_live=False, trigger="pytest-2")
+    assert res2["status"] == "COMPLETED" and res2["generation_version"] == 3
+    hist = eng.get_history()
+    assert [g["version"] for g in hist][:3] == [3, 2, 1]
+    assert eng.rollback_to_generation(1)["champion_version"] == 1
+    assert eng.get_status()["champion_version"] == 1
+    assert eng.rollback_to_generation(999)["status"] == "NOT_FOUND"
+
+    st = eng.get_status()
+    assert st["schedule"].startswith("Weekdays 16:20 ET")
+    assert len(st["alpha_weights_table"]) == 12
+
+    assert (FIREWALL_V12.max_order_notional, FIREWALL_V12.max_symbol_weight_pct,
+            FIREWALL_V12.price_collar_pct, FIREWALL_V12.max_orders_per_min) == fw_before
+
+    assert hasattr(domains.self_learning_lab, "run_self_improvement_cycle")
+    paths = {r.path for r in srv.app.routes}
+    for req_path in (
+        "/api/self-improve/status",
+        "/api/self-improve/run",
+        "/api/self-improve/rollback",
+        "/api/self-improve/research",
+        "/api/self-improve/history",
+    ):
+        assert req_path in paths, f"Missing self-learning route: {req_path}"
+    assert srv.health_check()["version"] == "23.0.0"
+    assert "champion_version" in srv.get_self_improve_status()

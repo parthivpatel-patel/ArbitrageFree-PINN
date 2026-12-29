@@ -14,6 +14,7 @@ from src_python.live_market_data import (
     get_alpha_universe_specs,
 )
 from src_python.nlp_extractor import FinBERTAlphaExtractor
+from src_python.self_improving_engine import SELF_IMPROVER
 
 
 def _snap_option_strike(raw_strike: float, spot: float) -> float:
@@ -230,15 +231,22 @@ class InstitutionalAlphaEngine:
         flow_score = float(np.clip(np.sign(closes[-1] - closes[-5]) * min(2.0, max(0.0, vol_z + 0.5)), -2.0, 2.0))
 
         # Regime classification + Live News Sentiment blend
+        # Regime weights come from the Self-Learning champion generation (factory prior =
+        # HIGH_VOL 0.27/0.33/0.18/0.12, TRENDING 0.44/0.16/0.14/0.16, MEAN_REVERTING 0.23/0.41/0.14/0.12, sentiment 0.10).
         if vol_ratio > 1.25:
             regime = "HIGH_VOL_STRESS"
-            composite = 0.27 * mom_score + 0.33 * mr_score + 0.18 * vol_score + 0.12 * flow_score + 0.10 * (sentiment_score * 2.0)
         elif abs(mom_score) > 0.85:
             regime = "TRENDING"
-            composite = 0.44 * mom_score + 0.16 * mr_score + 0.14 * vol_score + 0.16 * flow_score + 0.10 * (sentiment_score * 2.0)
         else:
             regime = "MEAN_REVERTING"
-            composite = 0.23 * mom_score + 0.41 * mr_score + 0.14 * vol_score + 0.12 * flow_score + 0.10 * (sentiment_score * 2.0)
+        lw = SELF_IMPROVER.get_alpha_weights(regime)
+        composite = (
+            lw["momentum"] * mom_score + lw["mean_reversion"] * mr_score + lw["volatility"] * vol_score
+            + lw["flow"] * flow_score + lw["sentiment"] * (sentiment_score * 2.0)
+        )
+        research_overlay = SELF_IMPROVER.compute_research_overlay(closes, highs, lows, volumes)
+        if research_overlay != 0.0:
+            composite += research_overlay
 
         composite = float(np.clip(composite, -2.5, 2.5))
         conviction = float(np.clip(round(50.0 + abs(composite) * 18.5, 1) if abs(composite) >= 0.28 else round(38.0 + abs(composite) * 25.0, 1), 5.0, 96.0))
@@ -258,6 +266,8 @@ class InstitutionalAlphaEngine:
         resist_20 = float(np.max(highs[-20:]))
         # Widen stops slightly if inside earnings blackout window
         event_sl_mult = 1.25 if news_info["earnings_blackout"] else 1.0
+        # Adaptive Conformal Inference band multiplier (1.0 until the self-learning loop has calibrated it)
+        aci_band = SELF_IMPROVER.get_conformal_band_multiplier()
 
         if side == "LONG":
             if spot > ema9[-1] + 0.5 * atr14:
@@ -267,7 +277,7 @@ class InstitutionalAlphaEngine:
                 entry_price = round(spot, 2)
                 entry_timing = f"Immediate Market / Limit at ${entry_price:.2f} (Breakout/Support)"
 
-            sl_dist = max(1.4 * atr14 * event_sl_mult, 0.015 * entry_price)
+            sl_dist = max(1.4 * atr14 * event_sl_mult * aci_band, 0.015 * entry_price)
             stop_loss = round(max(support_20 - 0.25 * atr14, entry_price - sl_dist), 2)
             if stop_loss >= entry_price - 0.5 * atr14:
                 stop_loss = round(entry_price - 1.5 * atr14 * event_sl_mult, 2)
@@ -288,7 +298,7 @@ class InstitutionalAlphaEngine:
                 entry_price = round(spot, 2)
                 entry_timing = f"Immediate Short / Limit at ${entry_price:.2f} (Momentum breakdown)"
 
-            sl_dist = max(1.4 * atr14 * event_sl_mult, 0.015 * entry_price)
+            sl_dist = max(1.4 * atr14 * event_sl_mult * aci_band, 0.015 * entry_price)
             stop_loss = round(min(resist_20 + 0.25 * atr14, entry_price + sl_dist), 2)
             if stop_loss <= entry_price + 0.5 * atr14:
                 stop_loss = round(entry_price + 1.5 * atr14 * event_sl_mult, 2)

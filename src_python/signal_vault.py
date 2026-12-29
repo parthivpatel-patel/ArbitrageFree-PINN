@@ -38,6 +38,7 @@ from src_python.alpha_engine import (
     _snap_option_strike,
 )
 from src_python.institutional_feeds import INSTITUTIONAL_FEEDS
+from src_python.self_improving_engine import SELF_IMPROVER
 from src_python.institutional_peak_v18 import (
     compute_forensic_accounting_and_quality,
     compute_kalman_stacking_forecast,
@@ -826,6 +827,8 @@ def _select_optimal_otm_contract(
     q_prices_21d: dict,
     risk_budget_usd: float,
     prefer_live: bool = True,
+    target_abs_delta: float = 0.36,
+    target_dte: int = 22,
 ) -> tuple[dict, dict]:
     """
     Selects the exact optimal OTM CALL or PUT option contract (~14-35 DTE, ~0.34-0.40 |delta|)
@@ -867,8 +870,8 @@ def _select_optimal_otm_contract(
             if c_delta < 0.05:
                 iv_tmp = float(c.get("implied_vol") or implied_vol_dec)
                 c_delta = abs(float(cpp.black_scholes_greeks(spot, k, max(1.0 / 365.0, dte / 365.0), rate, iv_tmp, is_call).delta))
-            # Score closeness to ideal ~0.36 |delta| & ~21 DTE sweet spot
-            dist = abs(c_delta - 0.36) * 3.0 + abs(dte - 22.0) / 30.0
+            # Score closeness to the regime-learned |delta| & DTE sweet spot (default ~0.36 |delta|, ~22 DTE)
+            dist = abs(c_delta - float(target_abs_delta)) * 3.0 + abs(dte - float(target_dte)) / 30.0
             candidates.append((dist, c))
         if candidates:
             candidates.sort(key=lambda x: x[0])
@@ -885,10 +888,13 @@ def _select_optimal_otm_contract(
         bid_px = round(float(chosen_live.get("bid", entry_prem * 0.97)), 2)
         ask_px = round(float(chosen_live.get("ask", entry_prem * 1.03)), 2)
     else:
-        exp_iso, dte_days = _next_friday_expiry(21)
+        fallback_dte = 21 if int(target_dte) == 22 else int(target_dte)
+        exp_iso, dte_days = _next_friday_expiry(fallback_dte)
         T_init = dte_days / 365.0
         iv_dec = float(np.clip(implied_vol_dec, 0.14, 1.35))
-        otm_pct = float(np.clip(0.40 * iv_dec * math.sqrt(T_init), 0.018, 0.085))
+        # OTM distance scaled to the learned |delta| target (0.40 sigma-sqrt(T) at the default 0.36 |delta|)
+        otm_sigma = 0.40 + (0.36 - float(target_abs_delta)) * 2.5
+        otm_pct = float(np.clip(otm_sigma * iv_dec * math.sqrt(T_init), 0.018, 0.085))
         raw_k = spot * (1.0 + otm_pct) if is_call else spot * (1.0 - otm_pct)
         strike = _snap_option_strike(raw_k, spot)
         if is_call and strike <= spot:
@@ -1073,6 +1079,10 @@ def compute_top5_best_of_best_signals(
             pass
 
     adaptive_maps = SIGNAL_VAULT.get_adaptive_multipliers()
+    learned_policy = SELF_IMPROVER.get_option_policy()
+    policy_delta = float(learned_policy["target_abs_delta"])
+    policy_dte = int(learned_policy["target_dte"])
+    live_dte_target = 22 if (policy_dte == 21 and abs(policy_delta - 0.36) < 1e-9) else policy_dte
     by_theme = adaptive_maps.get("by_theme", {})
     by_tier = adaptive_maps.get("by_tier", {})
 
@@ -1135,12 +1145,13 @@ def compute_top5_best_of_best_signals(
         tier_mult = float((by_tier.get(tier_key) or {}).get("posterior_multiplier", 1.0))
         adaptive_mult = round(0.65 * theme_mult + 0.35 * tier_mult, 3)
         adaptive_pts = (adaptive_mult - 1.0) * 22.0
+        tca_penalty = SELF_IMPROVER.get_tca_penalty_points(sym)
 
         base_conv = float(sig["conviction"])
         composite_best_score = float(np.clip(
             round(
                 base_conv + alignment_bonus + forensic_bonus + high_pot_bonus + blackout_penalty
-                + abs(kal_drift_21d) * 0.65 + adaptive_pts,
+                + abs(kal_drift_21d) * 0.65 + adaptive_pts - tca_penalty,
                 1,
             ),
             35.0,
@@ -1175,7 +1186,11 @@ def compute_top5_best_of_best_signals(
             q_prices_21d=h5 or h21,
             risk_budget_usd=risk_budget_usd,
             prefer_live=prefer_live,
+            target_abs_delta=policy_delta,
+            target_dte=live_dte_target,
         )
+        if prefer_live and opt_ticket.get("chain_source") == "LIVE_ALPACA_OPTIONS_SNAPSHOT":
+            SELF_IMPROVER.record_option_quote(sym, opt_ticket.get("bid", 0.0), opt_ticket.get("ask", 0.0))
 
         dir_word = "BULLISH" if is_call else "BEARISH"
         catalyst_prefix = f"[{sig['catalyst_tag']}] " if sig.get("catalyst_tag") else ""
@@ -1216,6 +1231,14 @@ def compute_top5_best_of_best_signals(
             },
             "option_play": opt_ticket,
             "spread_alternative": spread_alt,
+            "self_learning": {
+                "market_regime": learned_policy["regime"],
+                "target_abs_delta": policy_delta,
+                "target_dte": policy_dte,
+                "preferred_structure": learned_policy["structure"],
+                "tca_penalty_pts": round(tca_penalty, 2),
+                "champion_generation": SELF_IMPROVER.get_status_light()["champion_version"],
+            },
             "factors": sig["factors"],
             "rationale": rationale,
         }

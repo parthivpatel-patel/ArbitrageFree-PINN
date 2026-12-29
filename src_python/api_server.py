@@ -106,6 +106,12 @@ from src_python.signal_vault import (
     log_intraday_0dte_to_vault,
     scan_live_sec_8k_and_pead_catalysts,
 )
+from src_python.self_improving_engine import (
+    SELF_IMPROVER,
+    get_self_improvement_status,
+    rollback_to_generation,
+    run_self_improvement_cycle,
+)
 from src_python.stat_arb import analyze_cointegrated_pair, scan_stat_arb_pairs
 from src_python.stochastic_vol import StochasticVolatilityEngine
 from src_python.trade_journal_and_autopilot import AUTOPILOT_ENGINE, get_realized_trade_journal
@@ -170,6 +176,9 @@ async def _app_lifespan(app: FastAPI):
                     elif hhmm == "15:30":
                         _SCHEDULER_FIRED_SLOTS.add(day_key)
                         await asyncio.to_thread(dispatch_t1_earnings_alert, "", True, 3)
+                    elif hhmm == "16:20":
+                        _SCHEDULER_FIRED_SLOTS.add(day_key)
+                        await asyncio.to_thread(run_self_improvement_cycle, True, "scheduled_16:20_ET")
             except Exception:
                 pass
             await asyncio.sleep(45.0)
@@ -183,13 +192,13 @@ async def _app_lifespan(app: FastAPI):
 
 app = FastAPI(
     title="ArbitrageFree — Quantitative Research & Execution Terminal API",
-    version="22.0.0",
+    version="23.0.0",
     lifespan=_app_lifespan,
     description=(
         "Production-Ready Institutional Quant Platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
         "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, Top-5 Best-of-Best OTM Options Signal Selector, Dynamic Market-Wide "
         "Breakout & Analyst Upgrade Discovery, Signal Vault Attribution & Adaptive Bayesian Weights, Live Options Book Greeks & Auto-Roll "
-        "Advisor, 09:50 ET Post-ORB Mobile Alert Push, 15-Pillar Earnings ML, Intraday 0DTE Dealer Flow Desk, and Multi-Leg Atomic Options OMS."
+        "Advisor, Autonomous Self-Learning AI Lab (16:20 ET Evolution Cycle, Champion/Challenger, Alpha Research Agent), 09:50 ET Post-ORB Mobile Alert Push, 15-Pillar Earnings ML, Intraday 0DTE Dealer Flow Desk, and Multi-Leg Atomic Options OMS."
     ),
 )
 
@@ -318,11 +327,12 @@ def serve_frontend():
 def health_check():
     return {
         "status": "healthy",
-        "version": "22.0.0",
+        "version": "23.0.0",
         "cpp_engine": "quant_math v22.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
         "torch_version": torch.__version__,
         "signal_vault_backend": SIGNAL_VAULT.backend,
         "admin_auth_configured": bool(_configured_admin_token()),
+        "self_learning": SELF_IMPROVER.get_status_light(),
     }
 
 
@@ -1622,3 +1632,42 @@ def calibrate_sabr_demo():
     market_vols = 0.22 - 0.18 * np.log(strikes / 100.0) + 0.35 * (np.log(strikes / 100.0) ** 2)
     sv = StochasticVolatilityEngine(model_type="SABR")
     return sv.calibrate(strikes, maturities, market_vols, spot=100.0, rate=0.05)
+
+
+# ── Self-Learning AI Lab ───────────────────────────────────────────────────────
+
+class SelfImproveRunRequest(BaseModel):
+    prefer_live: bool = True
+
+
+class SelfImproveRollbackRequest(BaseModel):
+    version: int = Field(..., ge=1)
+
+
+@app.get("/api/self-improve/status")
+def get_self_improve_status():
+    return get_self_improvement_status()
+
+
+@app.post("/api/self-improve/run", dependencies=[Depends(require_admin_token)])
+async def post_self_improve_run(req: SelfImproveRunRequest | None = None):
+    prefer_live = True if req is None else bool(req.prefer_live)
+    return await asyncio.to_thread(run_self_improvement_cycle, prefer_live, "manual")
+
+
+@app.post("/api/self-improve/rollback", dependencies=[Depends(require_admin_token)])
+def post_self_improve_rollback(req: SelfImproveRollbackRequest):
+    out = rollback_to_generation(req.version)
+    if out.get("status") == "NOT_FOUND":
+        raise HTTPException(status_code=404, detail=out["message"])
+    return out
+
+
+@app.get("/api/self-improve/research")
+def get_self_improve_research(limit: int = 60):
+    return SELF_IMPROVER.get_research_library(limit=min(200, max(1, limit)))
+
+
+@app.get("/api/self-improve/history")
+def get_self_improve_history(limit: int = 30):
+    return {"generations": SELF_IMPROVER.get_history(limit=min(200, max(1, limit)))}

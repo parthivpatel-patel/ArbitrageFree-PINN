@@ -189,6 +189,11 @@
         <span class="mono text-[10px] text-[#D4AF37]">19</span><span>Intraday 0DTE &amp; Season Proof</span>
       </button>
 
+      <div class="hidden md:block px-4 pt-3 pb-1.5 border-t border-[#14171F] text-[9px] mono uppercase tracking-[0.2em] text-[#5B6270]">Autonomous Learning</div>
+      <button onclick="switchTab('evolve')" id="nav-evolve" class="nav-item px-4 py-2 text-left text-xs font-medium whitespace-nowrap flex items-center gap-2.5">
+        <span class="mono text-[11px] text-[#D4AF37]">∞</span><span>Self-Learning AI Lab</span>
+      </button>
+
       <div class="hidden md:block mt-auto p-4 border-t border-[#1C2029] text-[10px] text-[#5B6270] leading-relaxed">
         <div class="mono text-[#9CA3AF] mb-1">LIVE FEEDS · 21 EXECUTION DESKS</div>
         <div>FRED · Alpaca IEX &amp; Options · Finnhub · Polygon · Alpha Vantage · SEC EDGAR · Kraken L2</div>
@@ -197,6 +202,75 @@
 
     <!-- MAIN CONTENT WORKSPACE -->
     <main class="flex-1 p-5 lg:p-7 overflow-y-auto space-y-6 max-w-[1600px]">
+
+      <!-- ==================== ∞ SELF-LEARNING AI LAB ==================== -->
+      <section id="panel-evolve" class="hidden space-y-6">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#1C2029] pb-4">
+          <div>
+            <div class="mono text-[10px] uppercase tracking-[0.2em] text-[#D4AF37]">Online Learning · Champion vs Challenger · Autonomous Alpha Research · Adaptive Conformal Bands</div>
+            <h2 class="serif text-3xl text-[#F2F1EC] mt-0.5">Self-Learning AI Lab</h2>
+            <div class="text-[11px] text-[#7E8594] mt-1">Every weekday at 16:20 ET the system re-learns factor weights, option structure, stop bands and research factors from fresh data — and only promotes changes that beat the current champion out-of-sample.</div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span id="si-running" class="mono text-[10px] text-[#7E8594]"></span>
+            <button id="si-run-btn" onclick="runSelfImproveCycle()" class="px-4 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-semibold text-xs tracking-wide transition">RUN SELF-IMPROVEMENT CYCLE</button>
+            <button onclick="loadSelfImproveLab()" class="px-3 py-1.5 bg-[#11141B] border border-[#2A303E] hover:border-[#D4AF37] text-[#D4AF37] mono text-xs transition">Refresh</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          <div class="panel p-3"><div class="mono text-[9px] uppercase tracking-widest text-[#7E8594]">Champion Generation</div><div id="si-kpi-gen" class="mono text-xl text-[#D4AF37] mt-1">—</div><div id="si-kpi-learner" class="text-[10px] text-[#7E8594] mt-0.5">—</div></div>
+          <div class="panel p-3"><div class="mono text-[9px] uppercase tracking-widest text-[#7E8594]">Champion OOS Sharpe / Brier</div><div id="si-kpi-champ" class="mono text-xl text-[#F2F1EC] mt-1">—</div><div class="text-[10px] text-[#7E8594] mt-0.5">held-out sessions</div></div>
+          <div class="panel p-3"><div class="mono text-[9px] uppercase tracking-widest text-[#7E8594]">Best Challenger Sharpe / Brier</div><div id="si-kpi-chall" class="mono text-xl text-[#F2F1EC] mt-1">—</div><div id="si-kpi-chall-name" class="text-[10px] text-[#7E8594] mt-0.5">—</div></div>
+          <div class="panel p-3"><div class="mono text-[9px] uppercase tracking-widest text-[#7E8594]">Stop-Band Coverage (target 90%)</div><div id="si-kpi-aci" class="mono text-xl text-[#F2F1EC] mt-1">—</div><div id="si-kpi-aci-mult" class="text-[10px] text-[#7E8594] mt-0.5">—</div></div>
+          <div class="panel p-3"><div class="mono text-[9px] uppercase tracking-widest text-[#7E8594]">Market Regime → Option Plan</div><div id="si-kpi-regime" class="mono text-sm text-[#F2F1EC] mt-1">—</div><div id="si-kpi-policy" class="text-[10px] text-[#D4AF37] mt-0.5">—</div></div>
+          <div class="panel p-3"><div class="mono text-[9px] uppercase tracking-widest text-[#7E8594]">Research Factors (Live / Shadow / Cand.)</div><div id="si-kpi-research" class="mono text-xl text-[#F2F1EC] mt-1">—</div><div id="si-kpi-next" class="text-[10px] text-[#7E8594] mt-0.5">—</div></div>
+        </div>
+
+        <div id="si-last-cycle" class="panel p-4 border-l-2 border-l-[#D4AF37] text-xs text-[#D1D5DB] leading-relaxed">No cycle has run yet. Click “Run Self-Improvement Cycle” or wait for the 16:20 ET schedule.</div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <div class="panel p-4">
+            <div class="flex items-center justify-between mb-2"><h3 class="serif text-lg text-[#F2F1EC]">Learned Factor Weights vs Prior</h3><span class="mono text-[10px] text-[#7E8594]">bounded 0.5×–1.6× prior</span></div>
+            <div class="overflow-x-auto"><table class="w-full text-[11px] mono"><thead><tr class="text-[#7E8594] text-left border-b border-[#1C2029]"><th class="py-1.5 pr-2">Regime</th><th class="pr-2">Factor</th><th class="pr-2 text-right">Prior</th><th class="pr-2 text-right">Active</th><th class="text-right">Δ</th></tr></thead><tbody id="si-weights-body"></tbody></table></div>
+            <div id="si-cio-scales" class="text-[10px] text-[#7E8594] mt-2"></div>
+          </div>
+          <div class="panel p-4">
+            <div class="flex items-center justify-between mb-2"><h3 class="serif text-lg text-[#F2F1EC]">Regime Option Structure Policy</h3><span class="mono text-[10px] text-[#7E8594]">used by Top 5 Best Signals</span></div>
+            <div class="overflow-x-auto"><table class="w-full text-[11px] mono"><thead><tr class="text-[#7E8594] text-left border-b border-[#1C2029]"><th class="py-1.5 pr-2">Market Regime</th><th class="pr-2 text-right">|Δ| Target</th><th class="pr-2 text-right">DTE</th><th class="pr-2">Structure</th><th class="pr-2 text-right">Sim EV</th><th class="text-right">Status</th></tr></thead><tbody id="si-policy-body"></tbody></table></div>
+            <div class="text-[10px] text-[#7E8594] mt-2">The default (0.36 |Δ|, 21 DTE, single leg) is kept unless an alternative shows a paired t-stat &gt; 2 with positive simulated EV over ≥40 samples.</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <div class="panel p-4">
+            <div class="flex items-center justify-between mb-2"><h3 class="serif text-lg text-[#F2F1EC]">Adaptive Conformal Coverage</h3><span id="si-aci-meta" class="mono text-[10px] text-[#7E8594]"></span></div>
+            <div id="si-aci-spark" class="flex items-end gap-[2px] h-20 panel-inset p-2"></div>
+            <div class="text-[10px] text-[#7E8594] mt-2">Each bar is one session's share of names whose 5-day move stayed inside the predicted band. When coverage falls under 90% the stop multiplier widens; when it runs above, stops tighten.</div>
+          </div>
+          <div class="panel p-4">
+            <div class="flex items-center justify-between mb-2"><h3 class="serif text-lg text-[#F2F1EC]">Execution Cost Penalties (TCA)</h3><span class="mono text-[10px] text-[#7E8594]">lowers Top 5 score</span></div>
+            <div class="overflow-x-auto"><table class="w-full text-[11px] mono"><thead><tr class="text-[#7E8594] text-left border-b border-[#1C2029]"><th class="py-1.5 pr-2">Symbol</th><th class="pr-2 text-right">Avg Option Spread</th><th class="pr-2 text-right">Fill Slippage</th><th class="pr-2 text-right">Obs</th><th class="text-right">Penalty</th></tr></thead><tbody id="si-tca-body"></tbody></table></div>
+          </div>
+        </div>
+
+        <div class="panel p-4">
+          <div class="flex items-center justify-between mb-2"><h3 class="serif text-lg text-[#F2F1EC]">Autonomous Alpha Research Agent — Factor Library</h3><span id="si-research-meta" class="mono text-[10px] text-[#7E8594]"></span></div>
+          <div class="overflow-x-auto"><table class="w-full text-[11px] mono"><thead><tr class="text-[#7E8594] text-left border-b border-[#1C2029]"><th class="py-1.5 pr-2">Expression</th><th class="pr-2">Status</th><th class="pr-2 text-right">Train IC (t)</th><th class="pr-2 text-right">OOS IC (t)</th><th class="pr-2 text-right">Forward IC</th><th class="pr-2 text-right">Max |ρ|</th><th class="text-right">Weight</th></tr></thead><tbody id="si-research-body"></tbody></table></div>
+          <div id="si-research-ideas" class="text-[10px] text-[#7E8594] mt-2"></div>
+        </div>
+
+        <div class="panel p-4">
+          <div class="flex items-center justify-between mb-2"><h3 class="serif text-lg text-[#F2F1EC]">Model Generations &amp; Rollback</h3><span class="mono text-[10px] text-[#7E8594]">every candidate is versioned</span></div>
+          <div class="overflow-x-auto"><table class="w-full text-[11px] mono"><thead><tr class="text-[#7E8594] text-left border-b border-[#1C2029]"><th class="py-1.5 pr-2">Ver</th><th class="pr-2">Status</th><th class="pr-2">Learner</th><th class="pr-2 text-right">Challenger SR / Brier</th><th class="pr-2 text-right">Champion SR / Brier</th><th class="pr-2 text-right">Deflated SR</th><th class="pr-2">Note</th><th class="text-right">Action</th></tr></thead><tbody id="si-history-body"></tbody></table></div>
+        </div>
+
+        <div class="panel p-4 border border-[#2A303E]">
+          <h3 class="serif text-lg text-[#F2F1EC] mb-2">Safety Constitution (cannot be changed by the learner)</h3>
+          <ul id="si-constitution" class="text-[11px] text-[#D1D5DB] space-y-1 list-disc pl-5"></ul>
+          <div id="si-disclaimer" class="text-[10px] text-[#7E8594] mt-2"></div>
+        </div>
+      </section>
 
       <!-- ==================== ★ TOP 5 BEST-OF-BEST SIGNALS, OTM OPTIONS & SIGNAL VAULT ==================== -->
       <section id="panel-top5" class="hidden space-y-6">
@@ -2097,7 +2171,7 @@
 
     // ── NAVIGATION ───────────────────────────────────────────────────────────
     function switchTab(name) {
-      ['top5','cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16','v18','v19'].forEach(t => {
+      ['top5','cio','alpha','gex','scanner','statarb','sectors','walkforward','portfolio','pricer','oms','frontier','mlv8','micro','deriv10','alt11','v12','v15','v16','v18','v19','evolve'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== name);
         document.getElementById(`nav-${t}`).classList.toggle('nav-active', t === name);
       });
@@ -2123,7 +2197,163 @@
       if (name === 'v15' && !window._v15Loaded) { window._v15Loaded = true; loadDeskV15(); }
       if (name === 'v16' && !window._v16Loaded) { window._v16Loaded = true; loadDeskV16(); }
       if (name === 'v18' && !window._v18Loaded) { window._v18Loaded = true; loadDeskV18(); }
-      if (name === 'v19' && !window._v19Loaded) { window._v19Loaded = true; loadDeskV19(); runSeasonBacktestV20(); }
+      if (name === 'evolve') { loadSelfImproveLab(); }
+    }
+
+    // ── SELF-LEARNING AI LAB ──────────────────────────────────────────────
+    function _siEsc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+    function _siNum(v, d = 2) { const n = Number(v); return Number.isFinite(n) ? n.toFixed(d) : '—'; }
+    const _SI_LABELS = {
+      HIGH_VOL_STRESS: 'High-Vol Stress', TRENDING: 'Trending', MEAN_REVERTING: 'Mean-Reverting',
+      CALM_EXPANSION: 'Calm Expansion', TRANSITION: 'Transition', VOLATILITY_CRISIS: 'Volatility Crisis',
+      momentum: 'Momentum', mean_reversion: 'Mean-Reversion', volatility: 'Volatility', flow: 'Order Flow',
+      online_hedge_ridge: 'Online Hedge + Ridge', momentum_tilt: 'Momentum Tilt', reversion_tilt: 'Reversion Tilt',
+      volatility_tilt: 'Volatility Tilt', FACTORY_PRIOR: 'Factory Prior', SINGLE_LEG: 'Single Leg', DEBIT_SPREAD: 'Debit Spread',
+    };
+    const _siL = k => _SI_LABELS[k] || String(k || '').replace(/_/g, ' ');
+    const _SI_STATUS_COLOR = { CHAMPION: '#D4AF37', LIVE: '#34D399', SHADOW: '#60A5FA', CANDIDATE: '#9CA3AF', RETIRED: '#6B7280', REJECTED: '#F87171', ROLLED_BACK: '#F59E0B', RETIRED_CHAMPION: '#9CA3AF' };
+
+    async function loadSelfImproveLab() {
+      let d;
+      try {
+        const res = await fetch('/api/self-improve/status');
+        d = await res.json();
+      } catch (e) {
+        const el = document.getElementById('si-last-cycle');
+        if (el) el.textContent = 'Could not load the Self-Learning AI Lab status. Please retry.';
+        return;
+      }
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      const last = d.last_cycle || null;
+      set('si-running', d.is_running ? 'CYCLE RUNNING…' : `${d.cycles_total} cycles · ${d.generations_total} generations · ${d.backend}`);
+      set('si-kpi-gen', `v${d.champion_version}`);
+      set('si-kpi-learner', _siL(d.champion_learner));
+      if (last) {
+        const c = last.champion_oos || {}, h = last.challenger_oos || {};
+        set('si-kpi-champ', `${_siNum(c.sharpe)} / ${_siNum(c.brier, 3)}`);
+        set('si-kpi-chall', `${_siNum(h.sharpe)} / ${_siNum(h.brier, 3)}`);
+        set('si-kpi-chall-name', `${_siL(last.challenger_name)} · DSR ${_siNum(h.deflated_sharpe)}`);
+      }
+      const cs = d.conformal_state || {};
+      set('si-kpi-aci', cs.realized_coverage_60d == null ? '—' : `${(Number(cs.realized_coverage_60d) * 100).toFixed(1)}%`);
+      set('si-kpi-aci-mult', `Stop width ×${_siNum(d.conformal_band_multiplier, 3)} · α=${_siNum(cs.alpha_t, 3)}`);
+      const ap = d.active_option_policy || {};
+      set('si-kpi-regime', _siL(d.market_regime));
+      set('si-kpi-policy', `${_siNum(ap.target_abs_delta, 2)} |Δ| · ${ap.target_dte} DTE · ${_siL(ap.structure)}`);
+      const rc = d.research_counts || {};
+      set('si-kpi-research', `${rc.LIVE || 0} / ${rc.SHADOW || 0} / ${rc.CANDIDATE || 0}`);
+      set('si-kpi-next', `Next run: ${d.next_scheduled_run}`);
+
+      const lc = document.getElementById('si-last-cycle');
+      if (lc && last) {
+        const gate = last.promotion_gate || {};
+        const gateTxt = Object.entries(gate).map(([k, v]) => `${v ? '✔' : '✖'} ${k.replace(/_/g, ' ')}`).join(' · ');
+        const rs = last.research || {};
+        const rb = last.auto_rollback ? ` <span class="text-[#F59E0B]">Auto-rollback v${last.auto_rollback.from_version} → v${last.auto_rollback.to_version}.</span>` : '';
+        lc.innerHTML = `<div class="mono text-[10px] text-[#D4AF37] mb-1">LAST CYCLE · ${_siEsc(last.trigger)} · ${_siEsc(last.data_mode)} · ${last.symbols_in_panel} stocks × ${last.sessions_in_panel} sessions · ${_siNum(last.duration_s, 1)}s</div>`
+          + `<div><b class="text-[#F2F1EC]">${last.promoted ? 'Challenger PROMOTED to champion.' : 'Champion retained.'}</b> Best challenger: ${_siEsc(_siL(last.challenger_name))}. Gate: ${_siEsc(gateTxt)}.${rb}</div>`
+          + `<div class="mt-1">Drift monitor: ${_siEsc((last.drift_monitor || {}).canary_gate || 'n/a')} (PSI ${_siNum((last.drift_monitor || {}).max_psi, 3)})${last.drift_triggered ? ' — re-calibration margin relaxed' : ''}. Research agent tested ${rs.expressions_evaluated || 0} ideas; ${rs.passed_train_t_hurdle || 0} passed the t&gt;3 hurdle; new: ${_siEsc((rs.new_candidates || []).join(', ') || 'none')}; promotions: ${_siEsc((rs.promotions || []).join(', ') || 'none')}.</div>`
+          + `<div class="mt-1 ${last.constitution_intact ? 'text-[#34D399]' : 'text-[#F87171]'}">Safety constitution ${last.constitution_intact ? 'intact — firewall limits unchanged' : 'CHECK REQUIRED'}.</div>`;
+      }
+
+      const wb = document.getElementById('si-weights-body');
+      if (wb) wb.innerHTML = (d.alpha_weights_table || []).map(r => {
+        const col = r.delta_pct > 0.05 ? '#34D399' : (r.delta_pct < -0.05 ? '#F87171' : '#7E8594');
+        return `<tr class="border-b border-[#14171F]"><td class="py-1 pr-2 text-[#9CA3AF]">${_siEsc(_siL(r.regime))}</td><td class="pr-2 text-[#F2F1EC]">${_siEsc(_siL(r.factor))}</td><td class="pr-2 text-right">${_siNum(r.prior, 3)}</td><td class="pr-2 text-right text-[#D4AF37]">${_siNum(r.active, 3)}</td><td class="text-right" style="color:${col}">${r.delta_pct > 0 ? '+' : ''}${_siNum(r.delta_pct, 1)}%</td></tr>`;
+      }).join('');
+      const cio = d.cio_edge_scales || {};
+      set('si-cio-scales', `Executive Signal Command edge scales — trend ×${_siNum(cio.trend, 3)}, volatility-regime ×${_siNum(cio.volatility, 3)} (bounded 0.8–1.25).`);
+
+      const pb = document.getElementById('si-policy-body');
+      const lastPol = (last && last.option_policy) || {};
+      if (pb) pb.innerHTML = Object.entries(d.option_policy_by_regime || {}).map(([rg, p]) => {
+        const lp = lastPol[rg] || {};
+        const active = rg === d.market_regime ? ' <span class="text-[#D4AF37]">● now</span>' : '';
+        const st = lp.adopted ? '<span class="text-[#34D399]">LEARNED</span>' : '<span class="text-[#7E8594]">DEFAULT</span>';
+        return `<tr class="border-b border-[#14171F]"><td class="py-1 pr-2 text-[#F2F1EC]">${_siEsc(_siL(rg))}${active}</td><td class="pr-2 text-right">${_siNum(p.target_abs_delta, 2)}</td><td class="pr-2 text-right">${p.target_dte}</td><td class="pr-2">${_siEsc(_siL(p.structure))}</td><td class="pr-2 text-right">${lp.best_ev_roi_pct == null ? '—' : _siNum(lp.best_ev_roi_pct, 1) + '%'}</td><td class="text-right">${st}</td></tr>`;
+      }).join('');
+
+      const sp = document.getElementById('si-aci-spark');
+      const hist = cs.history || [];
+      if (sp) sp.innerHTML = hist.length ? hist.map(v => {
+        const h = Math.max(4, Math.min(100, (Number(v) - 0.5) / 0.5 * 100));
+        const col = Number(v) >= 0.9 ? '#34D399' : (Number(v) >= 0.8 ? '#D4AF37' : '#F87171');
+        return `<div title="${(Number(v) * 100).toFixed(1)}%" style="height:${h}%;background:${col};flex:1;min-width:2px;opacity:.85"></div>`;
+      }).join('') : '<div class="text-[10px] text-[#7E8594] self-center">Coverage history appears after the first cycle.</div>';
+      set('si-aci-meta', `target 90% · ${hist.length} sessions`);
+
+      const tb = document.getElementById('si-tca-body');
+      const tca = d.tca_penalties || [];
+      if (tb) tb.innerHTML = tca.length ? tca.map(r => `<tr class="border-b border-[#14171F]"><td class="py-1 pr-2 text-[#F2F1EC]">${_siEsc(r.symbol)}</td><td class="pr-2 text-right">${_siNum(r.avg_option_spread_pct, 1)}%</td><td class="pr-2 text-right">${_siNum(r.avg_fill_slippage_bps, 1)} bps</td><td class="pr-2 text-right">${r.observations}</td><td class="text-right ${r.penalty_pts > 0 ? 'text-[#F87171]' : 'text-[#7E8594]'}">−${_siNum(r.penalty_pts, 2)} pts</td></tr>`).join('')
+        : '<tr><td colspan="5" class="py-2 text-[#7E8594]">No execution-cost observations yet. They accumulate from live option quotes on Top 5 scans and paper OMS fills.</td></tr>';
+
+      loadSelfImproveResearch(last);
+      loadSelfImproveHistory();
+
+      const cl = document.getElementById('si-constitution');
+      const sc = d.safety_constitution || {};
+      if (cl) cl.innerHTML = (sc.immutable_controls || []).map(x => `<li>${_siEsc(x)}</li>`).join('')
+        + `<li>Learned factor weights stay within ${_siNum((sc.weight_bounds_vs_prior || [])[0], 1)}×–${_siNum((sc.weight_bounds_vs_prior || [])[1], 1)}× of the prior; research factors capped at ${_siNum((sc.max_research_live_weight_total || 0) * 100, 0)}% total weight.</li>`
+        + `<li>${_siEsc(sc.code_self_modification || '')}</li>`;
+      set('si-disclaimer', d.disclaimer || '');
+    }
+
+    async function loadSelfImproveResearch(last) {
+      const res = await fetch('/api/self-improve/research?limit=40');
+      const d = await res.json();
+      const body = document.getElementById('si-research-body');
+      const items = d.factors || [];
+      if (body) body.innerHTML = items.length ? items.map(f => {
+        const col = _SI_STATUS_COLOR[f.status] || '#9CA3AF';
+        return `<tr class="border-b border-[#14171F]"><td class="py-1 pr-2 text-[#F2F1EC]">${_siEsc(f.expression)}</td><td class="pr-2" style="color:${col}">${_siEsc(f.status)}</td><td class="pr-2 text-right">${_siNum(f.train_ic, 3)} (${_siNum(f.train_t, 1)})</td><td class="pr-2 text-right">${_siNum(f.oos_ic, 3)} (${_siNum(f.oos_t, 1)})</td><td class="pr-2 text-right">${_siNum(f.forward_ic, 3)}</td><td class="pr-2 text-right">${_siNum(f.max_abs_corr, 2)}</td><td class="text-right">${_siNum(f.weight, 3)}</td></tr>`;
+      }).join('') : '<tr><td colspan="7" class="py-2 text-[#7E8594]">No factor has cleared every gate yet. That is expected — most ideas fail the t&gt;3 and out-of-sample tests, which is what protects you from overfitting.</td></tr>';
+      const g = (d.grammar || {}).gates || {};
+      const meta = document.getElementById('si-research-meta');
+      if (meta) meta.textContent = `gates: train t ${g.train_t_stat || ''} · OOS t ${g.oos_t_stat || ''} · |ρ| ${g.max_abs_corr_vs_existing || ''}`;
+      const ideas = document.getElementById('si-research-ideas');
+      const top = ((last || {}).research || {}).top_train_ideas || [];
+      if (ideas) ideas.textContent = top.length ? `Strongest ideas tested last cycle (in-sample, not yet validated): ${top.map(t => `${t.expression} [t=${_siNum(t.train_t, 1)}]`).join(' · ')}` : '';
+    }
+
+    async function loadSelfImproveHistory() {
+      const res = await fetch('/api/self-improve/history?limit=20');
+      const d = await res.json();
+      const body = document.getElementById('si-history-body');
+      if (!body) return;
+      body.innerHTML = (d.generations || []).map(g => {
+        const col = _SI_STATUS_COLOR[g.status] || '#9CA3AF';
+        const btn = g.is_champion ? '<span class="text-[#D4AF37]">ACTIVE</span>'
+          : (g.status === 'REJECTED' ? '<span class="text-[#5B6270]">—</span>'
+          : `<button onclick="rollbackGeneration(${Number(g.version)})" class="px-2 py-0.5 border border-[#2A303E] hover:border-[#D4AF37] text-[#D4AF37]">Reinstate</button>`);
+        return `<tr class="border-b border-[#14171F]"><td class="py-1 pr-2 text-[#F2F1EC]">v${g.version}</td><td class="pr-2" style="color:${col}">${_siEsc(g.status.replace(/_/g, ' '))}</td><td class="pr-2">${_siEsc(_siL(g.learner))}</td><td class="pr-2 text-right">${_siNum(g.challenger_sharpe)} / ${_siNum(g.challenger_brier, 3)}</td><td class="pr-2 text-right">${_siNum(g.champion_sharpe)} / ${_siNum(g.champion_brier, 3)}</td><td class="pr-2 text-right">${_siNum(g.deflated_sharpe)}</td><td class="pr-2 text-[#9CA3AF] max-w-[360px] truncate" title="${_siEsc(g.note)}">${_siEsc(g.note)}</td><td class="text-right">${btn}</td></tr>`;
+      }).join('');
+    }
+
+    async function runSelfImproveCycle() {
+      const btn = document.getElementById('si-run-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'LEARNING… (≈20–90s)'; }
+      try {
+        const res = await fetch('/api/self-improve/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefer_live: true }) });
+        const d = await res.json();
+        if (res.status === 401) alert('Admin token required to run a cycle. Set it with the admin key button in the header.');
+        else if (d.status === 'FAILED') alert(`Cycle failed: ${d.error}`);
+        else if (d.status === 'ALREADY_RUNNING') alert('A cycle is already running. Refresh in a minute.');
+      } catch (e) {
+        alert('Cycle request failed. Please retry.');
+      }
+      if (btn) { btn.disabled = false; btn.textContent = 'RUN SELF-IMPROVEMENT CYCLE'; }
+      loadSelfImproveLab();
+    }
+
+    async function rollbackGeneration(version) {
+      if (!confirm(`Reinstate model generation v${version} as the champion?`)) return;
+      const res = await fetch('/api/self-improve/rollback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ version }) });
+      if (res.status === 401) { alert('Admin token required to roll back.'); return; }
+      const d = await res.json();
+      if (d.status !== 'ROLLED_BACK') alert(d.detail || 'Rollback failed.');
+      loadSelfImproveLab();
     }
 
     function actionStyle(a) {

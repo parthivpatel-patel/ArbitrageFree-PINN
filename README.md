@@ -1,6 +1,6 @@
 # ArbitrageFree Quantitative Terminal — Institutional Research, Derivatives & Execution Workstation
 
-[![Tests](https://img.shields.io/badge/pytest-43%20passing-16C784?style=flat-square)](#quick-start-local-or-docker--render)
+[![Tests](https://img.shields.io/badge/pytest-44%20passing-16C784?style=flat-square)](#quick-start-local-or-docker--render)
 [![C++17](https://img.shields.io/badge/C%2B%2B17-pybind11%20quant__math-D4AF37?style=flat-square)](#c17-quantitative-engine-src_cpppricing_enginecpp--quant_math)
 [![Desks](https://img.shields.io/badge/Workstation-21%20Live%20Desks-60A5FA?style=flat-square)](#architecture--21-institutional-desks--00--19)
 [![Playbook](https://img.shields.io/badge/Manual-Operator%20Playbook-D4AF37?style=flat-square)](OPERATOR_PLAYBOOK.md)
@@ -55,6 +55,22 @@
   - `09:40 ET`: **Closed-Loop T+1 Earnings Auto-Grader & Automated Options Exit Manager** (fetches post-print open, computes Brier score & realized structure ROI, updates Shrinkage-Bayesian 15-pillar weights, and closes due T-1/0DTE/target option tickets with 1.5% slippage)
   - `09:50 ET`: **Post-Opening-Range Top-5 Best-of-Best OTM Option & Dynamic Breakout Alert Push** (dispatches the Top 5 cross-validated OTM Call/Put plays + live Pre-Market Gap & Analyst Upgrade radar to Discord/Slack once the 15m ORB settles)
   - `15:30 ET`: **T-1 Earnings Mobile/Discord/Slack Play-Callout Dispatcher**
+  - `16:20 ET`: **Self-Learning Evolution Cycle** (re-learns factor weights, regime option structure, conformal stop bands, execution-cost penalties and research factors; promotes only gated, out-of-sample winners)
+
+---
+
+## Self-Learning AI Lab (`∞` tab · `src_python/self_improving_engine.py`)
+The platform improves itself every weekday after the close — within hard, auditable limits.
+
+| Pillar | What it learns | Where it is applied | Guard-rails |
+| :--- | :--- | :--- | :--- |
+| **1. Online factor weights** | Hedge (multiplicative-weights) + Ridge cross-sectional IC learner over Momentum / Mean-Reversion / Volatility / Order-Flow per alpha regime | Equity Alpha composite, Top 5 scores, Executive Signal Command edge scales | Shrunk toward the hand-tuned prior; each weight bounded to 0.5×–1.6× prior; sum preserved |
+| **2. Regime option policy** | Best \|Δ\| (0.28/0.36/0.42) × DTE (14/21/35) and single-leg vs. debit spread per market regime (Calm / Transition / Crisis), blended with realized Signal Vault outcomes | Top 5 Best Signals contract selection | Default kept unless paired t-stat > 2 with positive EV over ≥ 40 samples |
+| **3. Champion vs. Challenger** | Purged, embargoed walk-forward OOS long-short Sharpe, Deflated Sharpe and Brier for 4 challengers | Promotes a new model generation | Needs ≥ 40 OOS sessions, Sharpe margin (relaxed when the drift monitor flags `RETRAIN_REQUIRED`), no Brier degradation, DSR ≥ 0.5; versioned with auto- and 1-click rollback |
+| **4. TCA + Adaptive Conformal** | Realized OMS fill slippage + live option bid/ask spreads; ACI `α_t ← α_t + γ(α* − err_t)` targeting 90% coverage | Top 5 score penalty; stop-loss width multiplier | Multiplier bounded 0.8–1.4 |
+| **5. Alpha Research Agent** | Seeded evolutionary search over a whitelisted OHLCV feature grammar (JSON expressions, safe interpreter — no `eval`) | Bounded overlay on the alpha composite once a factor reaches `LIVE` | Train t > 3, OOS t ≥ 1.5, \|ρ\| < 0.6 vs existing factors, `CANDIDATE → SHADOW → LIVE → RETIRED`, ≤ 15% total weight |
+
+**Safety constitution:** the learner can never change firewall limits, the kill-switch, VPIN/Hawkes breakers or position caps, and it never rewrites or deploys code. Endpoints: `GET /api/self-improve/status|research|history`, `POST /api/self-improve/run|rollback` (admin-token protected). No model guarantees future returns.
 
 ---
 
