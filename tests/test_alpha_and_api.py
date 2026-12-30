@@ -540,7 +540,7 @@ def test_v18_kalman_stacking_forensics_kelly_and_routes():
     assert kc["gross_exposure_pct"] > 0.0
 
     aud = audit_platform_live_provenance(prefer_live=False)
-    assert aud["platform_version"] == "v24.0.0"
+    assert aud["platform_version"] == "v25.0.0"
     assert aud["cpp17_kernel_online"] is True
     assert aud["total_execution_desks"] == 21
     assert aud["expanded_universe_size"] == 40
@@ -1100,7 +1100,7 @@ def test_self_improving_engine_research_agent_champion_challenger_aci_and_routes
         "/api/self-improve/history",
     ):
         assert req_path in paths, f"Missing self-learning route: {req_path}"
-    assert srv.health_check()["version"] == "24.0.0"
+    assert srv.health_check()["version"] == "25.0.0"
     assert "champion_version" in srv.get_self_improve_status()
 
 
@@ -1313,3 +1313,104 @@ def test_v24_committee_decluster_guardian_ratchet_governor_alpaca_sync_and_snaps
         "/api/state/snapshot/restore",
     ):
         assert req_path in paths, f"Missing v24.0.0 route: {req_path}"
+
+
+def test_v25_1hz_realtime_stream_cpp17_option_repricer_and_1s_guardian_triggers(tmp_path):
+    from datetime import datetime, timedelta, timezone
+    from src_python import api_server as srv
+    from src_python import domains
+    from src_python.live_ops_v24 import IntradayPositionGuardian
+    from src_python.options_oms_and_alerts_v17 import OptionsPaperOMS
+    from src_python.production_firewall_v12 import FIREWALL_V12
+    from src_python.realtime_stream_v25 import LiveTickStreamHub
+    from src_python.signal_vault import SignalVaultStore
+
+    FIREWALL_V12.kill_switch_tripped = False
+
+    hub = LiveTickStreamHub()
+    opt_oms = OptionsPaperOMS(db_path=str(tmp_path / "opt25.db"))
+    vault = SignalVaultStore(db_path=str(tmp_path / "vault25.db"))
+    guardian = IntradayPositionGuardian(db_path=tmp_path / "guard25.db", use_database_url=False)
+
+    exp_iso = (datetime.now(timezone.utc).date() + timedelta(days=21)).isoformat()
+
+    # Submit an open NVDA $145 CALL @ $3.20 in OptionsPaperOMS
+    ticket = opt_oms.submit_options_order(
+        underlying="NVDA",
+        option_type="CALL",
+        strike=145.0,
+        contracts=2,
+        limit_price=3.20,
+        structure="TOP5_BEST_OTM",
+        side="BUY",
+        expiry_date=exp_iso,
+        route_to_alpaca=False,
+    )
+    assert ticket["status"] == "PAPER_FILLED"
+
+    # Record an ACTIVE PLTR $75 CALL in SignalVaultStore
+    vault.record_signal({
+        "signal_date": datetime.now(timezone.utc).date().isoformat(),
+        "symbol": "PLTR",
+        "company_name": "Palantir Technologies",
+        "sector": "Software",
+        "tier": "HIGH_POTENTIAL",
+        "theme": "ai_software",
+        "source_desk": "TOP_5_BEST",
+        "direction": "BULLISH",
+        "conviction_score": 84.0,
+        "win_prob_pct": 63.0,
+        "spot_at_signal": 70.0,
+        "equity_entry": 70.0,
+        "equity_stop": 66.5,
+        "equity_pt1": 74.0,
+        "equity_pt2": 79.0,
+        "option_type": "CALL",
+        "otm_strike": 75.0,
+        "expiry_date": exp_iso,
+        "dte_days": 21,
+        "occ_symbol": f"PLTR{exp_iso[2:4]}{exp_iso[5:7]}{exp_iso[8:10]}C00075000",
+        "option_entry_premium": 1.80,
+        "option_iv_pct": 48.0,
+        "option_stop_price": 0.95,
+        "option_pt1_price": 2.90,
+        "status": "ACTIVE",
+    })
+
+    tracked = hub.subscribe_symbols(["SMCI", "RKLB"])
+    assert "SMCI" in tracked and "RKLB" in tracked
+
+    hub.refresh_batch_snapshot_once(prefer_live=False)
+    hub.refresh_crypto_l2_once(prefer_live=False)
+    hub.refresh_active_contracts(signal_vault=vault, options_oms=opt_oms, force=True)
+
+    # Tick 1: Moderate underlying rally -> NVDA @ $143.20 (~+35% opt ROI -> arms PT1 breakeven), PLTR @ $74.60 (crosses PLTR PT1 $74.0!)
+    hub.ingest_equity_tick("NVDA", price=143.20, bid=143.18, ask=143.22, prev_close=138.0, provider="ALPACA_IEX_WS_TRADE")
+    hub.ingest_equity_tick("PLTR", price=74.60, bid=74.58, ask=74.62, prev_close=70.0, provider="FINNHUB_WS_TRADE")
+
+    frame1 = hub.build_1hz_frame(evaluate_guardian=True, guardian=guardian, options_oms=opt_oms, signal_vault=vault)
+    assert frame1["type"] == "live_1hz_frame" and frame1["cadence_hz"] == 1.0
+    assert frame1["stream_health"]["cpp17_reprice_latency_ms"] < 35.0
+    assert len(frame1["equity_ticks"]) >= 5
+    assert len(frame1["option_ticks"]) == 2
+    assert any(a["event_type"] == "PT1_HIT_LOCK_BE" for a in frame1["guardian_flash_alerts"])
+
+    # Verify PLTR transitioned to HIT_PT1 within 1 tick
+    v_rows = vault.list_signals(refresh_mtm=False)["signals"]
+    assert v_rows[0]["status"] == "HIT_PT1"
+
+    # Tick 2: NVDA surges to $154.00 -> option mark > $9.00 (> +65% PT2 target) -> 1-second Guardian auto-closes ticket!
+    hub.ingest_equity_tick("NVDA", price=154.00, bid=153.95, ask=154.05, prev_close=138.0, provider="ALPACA_IEX_WS_TRADE")
+    frame2 = hub.build_1hz_frame(evaluate_guardian=True, guardian=guardian, options_oms=opt_oms, signal_vault=vault)
+    assert any(a["event_type"] == "PT2_TARGET_EXIT" for a in frame2["guardian_flash_alerts"])
+    closed = opt_oms.get_closed_positions_ledger()
+    assert closed["summary"]["total_closed_tickets"] == 1
+    assert closed["closed_orders"][0]["status"] == "CLOSED_GUARDIAN_PT2"
+
+    # API routes & domain registration
+    assert hasattr(domains.realtime_stream, "LIVE_STREAM_HUB")
+    paths = {r.path for r in srv.app.routes}
+    for req_path in ("/api/stream/snapshot", "/api/stream/subscribe", "/ws/stream"):
+        assert req_path in paths, f"Missing v25.0.0 streaming route: {req_path}"
+    snap_api = srv.get_realtime_stream_snapshot(prefer_live=False)
+    assert snap_api["cadence_hz"] == 1.0

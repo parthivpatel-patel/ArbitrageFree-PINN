@@ -101,16 +101,20 @@
 
         <div id="ws-indicator" class="hidden sm:flex items-center gap-1.5 mono text-[10px] uppercase tracking-wider px-2.5 py-1 border border-[#1C2029] text-[#16C784]">
           <span class="w-1.5 h-1.5 rounded-full bg-[#16C784] animate-pulse"></span>
-          <span>L2 STREAM</span>
+          <span id="ws-indicator-label">1Hz LIVE STREAM</span>
         </div>
       </div>
     </div>
 
-    <!-- LIVE 24/7 WEBSOCKET L2 CRYPTO & MACRO SUB-TAPE -->
-    <div class="px-5 h-7 border-t border-[#1C2029]/80 bg-[#090B0F] flex items-center justify-between text-[11px] mono overflow-x-auto gap-6">
-      <div id="ws-crypto-tape" class="flex items-center gap-5 whitespace-nowrap text-[#9CA3AF]">
+    <!-- LIVE 1Hz EQUITIES + 24/7 WEBSOCKET L2 CRYPTO SUB-TAPE -->
+    <div class="px-5 h-7 border-t border-[#1C2029]/80 bg-[#090B0F] flex items-center justify-between text-[11px] mono overflow-x-auto gap-5">
+      <div id="ws-equity-tape" class="flex items-center gap-3.5 whitespace-nowrap text-[#9CA3AF]">
+        <span class="text-[#D4AF37] tracking-wider">1Hz EQUITIES</span>
+        <span>Connecting live stream...</span>
+      </div>
+      <div id="ws-crypto-tape" class="flex items-center gap-4 whitespace-nowrap text-[#9CA3AF]">
         <span class="text-[#D4AF37] tracking-wider">24/7 L2 BOOK</span>
-        <span>Connecting WebSocket...</span>
+        <span>Connecting...</span>
       </div>
       <div id="market-status-tape" class="whitespace-nowrap text-[#7E8594]">US EQUITIES: --</div>
     </div>
@@ -2529,8 +2533,8 @@
                 </div>
                 <div class="flex items-center gap-4 mono text-right">
                   <div>
-                    <div class="text-[10px] text-[#7E8594]">SPOT</div>
-                    <div class="text-base font-semibold text-white">$${p.spot.toFixed(2)} <span class="text-xs ${p.day_change_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">(${p.day_change_pct>=0?'+':''}${p.day_change_pct.toFixed(2)}%)</span></div>
+                    <div class="text-[10px] text-[#7E8594]">LIVE SPOT (1Hz)</div>
+                    <div data-live-spot="${p.symbol}" class="text-base font-semibold text-white px-1">$${p.spot.toFixed(2)} <span class="text-xs ${p.day_change_pct>=0?'text-[#16C784]':'text-[#EA3943]'}">(${p.day_change_pct>=0?'+':''}${p.day_change_pct.toFixed(2)}%)</span></div>
                   </div>
                   <div>
                     <div class="text-[10px] text-[#D4AF37]">BEST SCORE</div>
@@ -2545,8 +2549,8 @@
 
               <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 mono text-xs">
                 <div class="panel-inset p-2.5">
-                  <div class="text-[9px] text-[#7E8594]">ENTRY PREMIUM</div>
-                  <div class="text-sm font-semibold text-white mt-0.5">$${op.entry_premium.toFixed(2)} <span class="text-[10px] text-[#7E8594]">(${op.bid}/${op.ask})</span></div>
+                  <div class="text-[9px] text-[#7E8594]">ENTRY / 1Hz MARK</div>
+                  <div class="text-sm font-semibold text-white mt-0.5">$${op.entry_premium.toFixed(2)} <span data-live-occ-mark="${op.occ_symbol}" class="text-[10px] text-[#7E8594]">(${op.bid}/${op.ask})</span></div>
                 </div>
                 <div class="panel-inset p-2.5">
                   <div class="text-[9px] text-[#7E8594]">STRIKE &amp; EXPIRY</div>
@@ -2554,7 +2558,7 @@
                 </div>
                 <div class="panel-inset p-2.5">
                   <div class="text-[9px] text-[#7E8594]">DELTA / IV</div>
-                  <div class="text-sm font-semibold text-white mt-0.5">Δ ${op.delta} · ${op.iv_pct}%</div>
+                  <div class="text-sm font-semibold text-white mt-0.5"><span data-live-occ-delta="${op.occ_symbol}">Δ ${op.delta}</span> · ${op.iv_pct}%</div>
                 </div>
                 <div class="panel-inset p-2.5">
                   <div class="text-[9px] text-[#7E8594]">BREAKEVEN</div>
@@ -2952,9 +2956,9 @@
             <td class="px-3 py-2"><strong class="text-white">${r.symbol}</strong> ${tierBadgeHtml(r.tier)}</td>
             <td class="px-3 py-2"><span class="text-[10px] font-semibold px-2 py-0.5 ${isCall?'bg-[#16C784]/15 text-[#16C784]':'bg-[#EA3943]/15 text-[#EA3943]'}">${r.action_label}</span></td>
             <td class="px-3 py-2 text-white font-semibold">$${r.otm_strike} ${r.option_type} · <span class="text-[#D4AF37]">${r.expiry_date}</span> <span class="text-[#7E8594]">(${r.dte_days}D)</span></td>
-            <td class="px-3 py-2 text-right">$${Number(r.option_entry_premium).toFixed(2)} → <strong class="text-white">$${Number(r.latest_option_mark).toFixed(2)}</strong></td>
-            <td class="px-3 py-2 text-right">$${Number(r.spot_at_signal).toFixed(2)} → $${Number(r.latest_spot).toFixed(2)}</td>
-            <td class="px-3 py-2 text-right font-semibold ${roiCls}">${r.est_option_roi_pct>=0?'+':''}${Number(r.est_option_roi_pct).toFixed(1)}%</td>
+            <td class="px-3 py-2 text-right">$${Number(r.option_entry_premium).toFixed(2)} → <strong data-vault-occ-mark="${r.occ_symbol}" class="text-white">$${Number(r.latest_option_mark).toFixed(2)}</strong></td>
+            <td class="px-3 py-2 text-right">$${Number(r.spot_at_signal).toFixed(2)} → <span data-live-spot-bare="${r.symbol}">$${Number(r.latest_spot).toFixed(2)}</span></td>
+            <td data-live-occ-roi="${r.occ_symbol}" class="px-3 py-2 text-right font-semibold ${roiCls}">${r.est_option_roi_pct>=0?'+':''}${Number(r.est_option_roi_pct).toFixed(1)}%</td>
             <td class="px-3 py-2"><span class="text-[10px] px-1.5 py-0.5 border ${stCls}">${r.status}</span></td>
             <td class="px-3 py-2 text-right">
               <button onclick="routeSingleOptionTicket('${r.symbol}','${r.option_type}',${r.otm_strike},'${r.expiry_date}',${r.recommended_contracts},${r.option_entry_premium},'VAULT_${r.source_desk}')" class="px-2 py-1 bg-[#D4AF37]/15 hover:bg-[#D4AF37] text-[#D4AF37] hover:text-black border border-[#D4AF37]/35 text-[10px]">Route</button>
@@ -3208,6 +3212,14 @@
       candleSeries.createPriceLine({ price: s.pt2, color: '#16C784', lineWidth: 2, lineStyle: 0, title: 'PT2' });
       tvChart.timeScale().fitContent();
 
+      window._activeChartSym = s.symbol;
+      window._activeCandleSeries = candleSeries;
+      const lastC = (cData.candles || [])[cData.candles.length - 1];
+      window._lastCandleBar = lastC ? { time: lastC.time, open: lastC.open, high: lastC.high, low: lastC.low, close: lastC.close } : null;
+      if (window._liveWs && window._liveWs.readyState === 1) {
+        try { window._liveWs.send(JSON.stringify({ action: 'subscribe', symbols: [s.symbol] })); } catch (e) {}
+      }
+
       // Load Alpha Vantage Fundamentals + SEC EDGAR Filings
       const fEl = document.getElementById('detail-fundamentals');
       fEl.innerHTML = `<div class="text-[10px] text-[#D4AF37] uppercase tracking-wider">Alpha Vantage Fundamentals &amp; SEC EDGAR</div><div class="text-[#7E8594]">Fetching live filings...</div>`;
@@ -3447,16 +3459,115 @@
       }).join('');
     }
 
+    const _prevEqSpots = {};
+    const _prevOptMarks = {};
+
+    function _flashEl(el, cls) {
+      if (!el || !cls) return;
+      el.classList.remove('tick-up', 'tick-down');
+      void el.offsetWidth;
+      el.classList.add(cls);
+      setTimeout(() => el.classList.remove('tick-up', 'tick-down'), 650);
+    }
+
+    function apply1HzStreamFrame(msg) {
+      if (msg.orderbooks) renderL2Books(msg.orderbooks);
+      const sh = msg.stream_health || {};
+      const indLbl = document.getElementById('ws-indicator-label');
+      if (indLbl && sh.tracked_symbols_count) {
+        const upCnt = (sh.alpaca_iex_ws_connected ? 1 : 0) + (sh.finnhub_ws_connected ? 1 : 0);
+        indLbl.textContent = `1Hz · ${sh.tracked_symbols_count} SYMS · ${upCnt}/2 WS · C++ ${Number(sh.cpp17_reprice_latency_ms || 0).toFixed(2)}ms`;
+      }
+
+      const eqTicks = msg.equity_ticks || [];
+      if (eqTicks.length) {
+        const eqTape = document.getElementById('ws-equity-tape');
+        if (eqTape) {
+          eqTape.innerHTML = `<span class="text-[#D4AF37] tracking-wider">1Hz EQUITIES</span>` +
+            eqTicks.slice(0, 10).map(t => {
+              const prev = _prevEqSpots[t.symbol];
+              const cls = prev != null ? (t.spot > prev ? 'tick-up' : (t.spot < prev ? 'tick-down' : '')) : '';
+              const chg = Number(t.day_change_pct || 0);
+              return `<span class="px-1 py-0.5 ${cls}"><strong class="text-white">${_siEsc(t.symbol)}</strong> $${Number(t.spot).toFixed(2)} <span class="${chg>=0?'text-[#16C784]':'text-[#EA3943]'}">${chg>=0?'+':''}${chg.toFixed(2)}%</span></span>`;
+            }).join('');
+        }
+
+        for (const t of eqTicks) {
+          const sym = t.symbol;
+          const spot = Number(t.spot);
+          if (!(spot > 0)) continue;
+          const prev = _prevEqSpots[sym];
+          const flashCls = prev != null ? (spot > prev ? 'tick-up' : (spot < prev ? 'tick-down' : '')) : '';
+          _prevEqSpots[sym] = spot;
+          const chg = Number(t.day_change_pct || 0);
+
+          document.querySelectorAll(`[data-live-spot="${sym}"]`).forEach(el => {
+            el.innerHTML = `$${spot.toFixed(2)} <span class="text-xs ${chg>=0?'text-[#16C784]':'text-[#EA3943]'}">(${chg>=0?'+':''}${chg.toFixed(2)}%)</span>`;
+            if (flashCls) _flashEl(el, flashCls);
+          });
+          document.querySelectorAll(`[data-live-spot-bare="${sym}"]`).forEach(el => {
+            el.textContent = `$${spot.toFixed(2)}`;
+            if (flashCls) _flashEl(el, flashCls);
+          });
+
+          if (window._activeChartSym === sym && window._activeCandleSeries && window._lastCandleBar) {
+            const b = window._lastCandleBar;
+            b.close = spot;
+            if (spot > b.high) b.high = spot;
+            if (spot < b.low) b.low = spot;
+            try { window._activeCandleSeries.update(b); } catch (e) {}
+          }
+        }
+      }
+
+      const optTicks = msg.option_ticks || [];
+      for (const ot of optTicks) {
+        const occ = ot.occ_symbol;
+        const mark = Number(ot.live_mark);
+        if (!occ || !(mark > 0)) continue;
+        const prevM = _prevOptMarks[occ];
+        const fCls = prevM != null ? (mark > prevM ? 'tick-up' : (mark < prevM ? 'tick-down' : '')) : '';
+        _prevOptMarks[occ] = mark;
+        const roi = Number(ot.live_roi_pct || 0);
+
+        document.querySelectorAll(`[data-live-occ-mark="${occ}"]`).forEach(el => {
+          el.innerHTML = `· 1Hz <strong class="${roi>=0?'text-[#16C784]':'text-[#EA3943]'}">$${mark.toFixed(2)}</strong>`;
+          if (fCls) _flashEl(el, fCls);
+        });
+        document.querySelectorAll(`[data-vault-occ-mark="${occ}"]`).forEach(el => {
+          el.textContent = `$${mark.toFixed(2)}`;
+          if (fCls) _flashEl(el, fCls);
+        });
+        document.querySelectorAll(`[data-live-occ-roi="${occ}"]`).forEach(el => {
+          el.textContent = `${roi>=0?'+':''}${roi.toFixed(1)}%`;
+          el.className = `px-3 py-2 text-right font-semibold ${roi>0?'text-[#16C784]':(roi<0?'text-[#EA3943]':'text-[#9CA3AF]')}`;
+        });
+        if (ot.delta != null) {
+          document.querySelectorAll(`[data-live-occ-delta="${occ}"]`).forEach(el => {
+            el.textContent = `Δ ${Number(ot.delta).toFixed(3)}`;
+          });
+        }
+      }
+
+      const gAlerts = msg.guardian_flash_alerts || [];
+      if (gAlerts.length) {
+        loadPositionGuardian();
+        loadBookGreeksAndRolls();
+        loadClosedExitLedger();
+      }
+    }
+
     function connectWebSocket() {
       const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const ws = new WebSocket(`${proto}//${location.host}/ws/stream`);
+      window._liveWs = ws;
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(ev.data);
-          if (msg.orderbooks) renderL2Books(msg.orderbooks);
+          apply1HzStreamFrame(msg);
         } catch (e) {}
       };
-      ws.onclose = () => setTimeout(connectWebSocket, 5000);
+      ws.onclose = () => setTimeout(connectWebSocket, 3000);
     }
 
     async function loadMacroBoot() {

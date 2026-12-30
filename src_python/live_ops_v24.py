@@ -713,6 +713,201 @@ class IntradayPositionGuardian:
             "recent_alerts": self.list_alerts(limit=20),
         }
 
+    def evaluate_realtime_ticks(
+        self,
+        live_oms_contracts: list[dict],
+        live_vault_contracts: list[dict] | None = None,
+        auto_execute_oms_exits: bool = True,
+        webhook_url: str = "",
+        options_oms=None,
+        signal_vault=None,
+    ) -> dict:
+        """
+        Real-Time 1-Second (`1 Hz`) Fast-Path Trigger Evaluator:
+          - Evaluates C++17 live-repriced open `OPTIONS_OMS_V17` contracts and active `SIGNAL_VAULT`
+            contracts directly from 1-second streaming ticks (zero OHLCV HTTP latency).
+          - Only touches SQLite/Postgres when a position newly crosses a ratchet threshold
+            (`+25%` PT1 breakeven floor, `+40%` runner trail), raises its high-water mark by >= 1.5%,
+            or triggers an exit (`+65%` PT2, armed ratchet floor breach, or `-42%` hard stop).
+        """
+        if options_oms is None:
+            from src_python.options_oms_and_alerts_v17 import OPTIONS_OMS_V17
+            options_oms = OPTIONS_OMS_V17
+        if signal_vault is None:
+            from src_python.signal_vault import SIGNAL_VAULT
+            signal_vault = SIGNAL_VAULT
+
+        now = _now_iso()
+        flash_alerts: list[dict] = []
+        closed_ids: list[int] = []
+
+        for c in (live_oms_contracts or []):
+            oid = int(c["order_id"])
+            sym = str(c["underlying"]).upper()
+            occ = str(c["occ_symbol"])
+            ntype = str(c.get("net_type", "DEBIT")).upper()
+            entry_net = max(0.01, _safe_float(c.get("entry_premium"), 0.5))
+            mtm_unit = max(0.01, _safe_float(c.get("live_mark"), entry_net))
+            qty = max(1, int(_safe_float(c.get("contracts"), 1)))
+            risk_basis = max(1.0, _safe_float(c.get("risk_basis_usd"), entry_net * 100.0 * qty))
+            curr_roi = round(_safe_float(c.get("live_roi_pct"), 0.0), 2)
+
+            tkey = f"OMS:{oid}"
+            prev_rows = self._query("SELECT * FROM guardian_positions WHERE track_key = ?", (tkey,))
+            prev = prev_rows[0] if prev_rows else None
+
+            prev_hw = _safe_float(prev["high_water_roi_pct"], curr_roi) if prev else curr_roi
+            hw_roi = max(curr_roi, prev_hw)
+            hw_px = max(mtm_unit, _safe_float(prev["high_water_price"], mtm_unit) if prev else mtm_unit)
+            armed = int(prev["ratchet_armed"]) if prev else 0
+            tier = str(prev["ratchet_tier"]) if prev else "NONE"
+            floor_roi = _safe_float(prev["ratchet_floor_roi_pct"], self.HARD_STOP_ROI_PCT) if prev else self.HARD_STOP_ROI_PCT
+
+            state_dirty = prev is None or (hw_roi - prev_hw >= 1.5)
+
+            if hw_roi >= self.RUNNER_ARM_ROI_PCT:
+                new_floor = round(max(self.RUNNER_MIN_FLOOR_ROI_PCT, hw_roi - self.RUNNER_TRAIL_GAP_PCT), 2)
+                if tier != "RUNNER_TRAIL" or new_floor > floor_roi:
+                    floor_roi = max(floor_roi, new_floor)
+                    state_dirty = True
+                armed = 1
+                if tier != "RUNNER_TRAIL":
+                    tier = "RUNNER_TRAIL"
+                    state_dirty = True
+                    al = self._emit_alert(
+                        f"{tkey}:RUNNER_TRAIL", "HIGH", "RUNNER_TRAIL_ARMED", "OPTIONS_OMS",
+                        oid, sym, occ, curr_roi,
+                        f"[1Hz LIVE] {sym} ({occ}) surged to +{hw_roi:.1f}% ROI — trailing profit lock ratcheted to +{floor_roi:.1f}%.",
+                        webhook_url=webhook_url,
+                    )
+                    if al:
+                        flash_alerts.append(al)
+            elif hw_roi >= self.PT1_ARM_ROI_PCT and not armed:
+                armed = 1
+                tier = "BREAKEVEN_LOCK"
+                floor_roi = self.PT1_BREAKEVEN_FLOOR_ROI_PCT
+                state_dirty = True
+                al = self._emit_alert(
+                    f"{tkey}:PT1_BREAKEVEN_ARMED", "INFO", "PT1_HIT_LOCK_BE", "OPTIONS_OMS",
+                    oid, sym, occ, curr_roi,
+                    f"[1Hz LIVE] {sym} ({occ}) crossed +{self.PT1_ARM_ROI_PCT:.0f}% PT1 (+{curr_roi:.1f}%) — stop ratcheted to +{floor_roi:.1f}% breakeven floor.",
+                    webhook_url=webhook_url,
+                )
+                if al:
+                    flash_alerts.append(al)
+
+            if state_dirty:
+                stop_px = round(entry_net * (1.0 + floor_roi / 100.0), 2) if ntype == "DEBIT" else round(entry_net * max(0.1, 1.0 - floor_roi / 100.0), 2)
+                self._exec(
+                    "INSERT INTO guardian_positions (track_key, source_book, ref_id, symbol, occ_symbol, entry_price, "
+                    "high_water_price, high_water_roi_pct, ratchet_armed, ratchet_tier, ratchet_floor_roi_pct, "
+                    "ratchet_stop_price, last_roi_pct, updated_at_utc) VALUES (?, 'OPTIONS_OMS', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(track_key) DO UPDATE SET high_water_price=excluded.high_water_price, "
+                    "high_water_roi_pct=excluded.high_water_roi_pct, ratchet_armed=excluded.ratchet_armed, "
+                    "ratchet_tier=excluded.ratchet_tier, ratchet_floor_roi_pct=excluded.ratchet_floor_roi_pct, "
+                    "ratchet_stop_price=excluded.ratchet_stop_price, last_roi_pct=excluded.last_roi_pct, updated_at_utc=excluded.updated_at_utc",
+                    (tkey, oid, sym, occ, entry_net, hw_px, hw_roi, armed, tier, floor_roi, stop_px, curr_roi, now),
+                )
+
+            exit_status = ""
+            exit_reason = ""
+            event_code = ""
+            if curr_roi >= self.PT2_AUTO_TAKE_ROI_PCT:
+                exit_status = "CLOSED_GUARDIAN_PT2"
+                exit_reason = f"1HZ_GUARDIAN_PT2_LOCK (+{curr_roi:.1f}%)"
+                event_code = "PT2_TARGET_EXIT"
+            elif armed and curr_roi <= floor_roi:
+                exit_status = "CLOSED_GUARDIAN_RATCHET"
+                exit_reason = f"1HZ_GUARDIAN_{tier}_PROTECT (peak +{hw_roi:.1f}% -> +{curr_roi:.1f}%)"
+                event_code = "RATCHET_PROFIT_LOCK_EXIT"
+            elif (not armed) and curr_roi <= self.HARD_STOP_ROI_PCT:
+                exit_status = "CLOSED_GUARDIAN_STOP"
+                exit_reason = f"1HZ_GUARDIAN_HARD_STOP ({curr_roi:.1f}%)"
+                event_code = "STOP_TRIGGERED"
+
+            if exit_status and auto_execute_oms_exits:
+                if ntype == "DEBIT":
+                    exit_unit = round(max(0.01, mtm_unit * 0.985), 2)
+                    realized_pnl = round((exit_unit - entry_net) * 100.0 * qty, 2)
+                else:
+                    exit_unit = round(max(0.01, mtm_unit * 1.015), 2)
+                    realized_pnl = round((entry_net - exit_unit) * 100.0 * qty, 2)
+                realized_roi = round(realized_pnl / risk_basis * 100.0, 2)
+                with sqlite3.connect(options_oms.db_path) as conn:
+                    cur = conn.execute(
+                        "UPDATE option_orders SET status = ?, closed_at_utc = ?, exit_unit_price = ?, "
+                        "realized_pnl_usd = ?, realized_roi_pct = ?, exit_reason = ?, mtm_unit_price = ?, "
+                        "unrealized_pnl_usd = 0.0 WHERE id = ? AND status NOT LIKE 'CLOSED%'",
+                        (exit_status, now, exit_unit, realized_pnl, realized_roi, exit_reason, exit_unit, oid),
+                    )
+                    did_close = cur.rowcount > 0
+                if did_close:
+                    closed_ids.append(oid)
+                    al = self._emit_alert(
+                        f"{tkey}:{event_code}", "CRITICAL" if event_code == "STOP_TRIGGERED" else "HIGH",
+                        event_code, "OPTIONS_OMS", oid, sym, occ, realized_roi,
+                        f"[1Hz LIVE] Auto-closed {qty}x {sym} ({occ}) @ ${exit_unit:.2f} ({realized_roi:+.1f}%, ${realized_pnl:+.2f}) — {exit_reason}.",
+                        webhook_url=webhook_url,
+                    )
+                    if al:
+                        flash_alerts.append(al)
+
+        for v in (live_vault_contracts or []):
+            vid = int(v["vault_id"])
+            vst = str(v.get("status", "ACTIVE"))
+            sym = str(v["underlying"]).upper()
+            occ = str(v["occ_symbol"])
+            is_call = str(v.get("option_type", "CALL")).upper() == "CALL"
+            spot = _safe_float(v.get("spot"), 0.0)
+            if spot <= 0:
+                continue
+            opt_mark = _safe_float(v.get("live_mark"), 0.0)
+            opt_roi = _safe_float(v.get("live_roi_pct"), 0.0)
+            eq_stop = _safe_float(v.get("equity_stop"), 0.0)
+            eq_pt1 = _safe_float(v.get("equity_pt1"), 0.0)
+            eq_pt2 = _safe_float(v.get("equity_pt2"), 0.0)
+            opt_stop = _safe_float(v.get("option_stop_price"), 0.0)
+            opt_pt1 = _safe_float(v.get("option_pt1_price"), 0.0)
+            entry_spot = _safe_float(v.get("spot_at_signal"), spot)
+
+            new_st = vst
+            if vst == "ACTIVE":
+                if (is_call and eq_pt2 > 0 and spot >= eq_pt2) or ((not is_call) and eq_pt2 > 0 and spot <= eq_pt2):
+                    new_st = "HIT_PT2"
+                elif (is_call and eq_pt1 > 0 and spot >= eq_pt1) or ((not is_call) and eq_pt1 > 0 and spot <= eq_pt1) or (opt_pt1 > 0 and opt_mark >= opt_pt1):
+                    new_st = "HIT_PT1"
+                elif (is_call and eq_stop > 0 and spot <= eq_stop) or ((not is_call) and eq_stop > 0 and spot >= eq_stop) or (opt_stop > 0 and opt_mark <= opt_stop):
+                    new_st = "STOPPED_OUT"
+            elif vst == "HIT_PT1":
+                if (is_call and eq_pt2 > 0 and spot >= eq_pt2) or ((not is_call) and eq_pt2 > 0 and spot <= eq_pt2):
+                    new_st = "HIT_PT2"
+
+            if new_st != vst:
+                raw_move = round((spot - entry_spot) / max(0.01, entry_spot) * 100.0, 2)
+                with sqlite3.connect(signal_vault.db_path) as conn:
+                    conn.execute(
+                        "UPDATE signal_vault_ledger SET updated_at_utc = ?, status = ?, latest_spot = ?, "
+                        "underlying_move_pct = ?, latest_option_mark = ?, est_option_roi_pct = ? WHERE id = ?",
+                        (now, new_st, round(spot, 2), raw_move, round(opt_mark, 2), round(opt_roi, 2), vid),
+                    )
+                tkey = f"VAULT:{vid}"
+                ev_map = {
+                    "HIT_PT1": ("INFO", "PT1_HIT_LOCK_BE", f"[1Hz LIVE] Vault {sym} ({occ}) crossed PT1 (${spot:.2f}, {opt_roi:+.1f}%) — breakeven floor armed."),
+                    "HIT_PT2": ("HIGH", "PT2_TARGET_EXIT", f"[1Hz LIVE] Vault {sym} ({occ}) hit full PT2 (${spot:.2f}, {opt_roi:+.1f}%)."),
+                    "STOPPED_OUT": ("CRITICAL", "STOP_TRIGGERED", f"[1Hz LIVE] Vault {sym} ({occ}) breached stop (${spot:.2f}, {opt_roi:+.1f}%)."),
+                }
+                if new_st in ev_map:
+                    sev, evc, msg = ev_map[new_st]
+                    al = self._emit_alert(f"{tkey}:{new_st}", sev, evc, "SIGNAL_VAULT", vid, sym, occ, opt_roi, msg, webhook_url=webhook_url)
+                    if al:
+                        flash_alerts.append(al)
+
+        if flash_alerts or closed_ids:
+            self._last_scan_utc = now
+            self._scans_run += 1
+
+        return {"closed_order_ids": closed_ids, "flash_alerts": flash_alerts}
+
     def list_alerts(self, limit: int = 25) -> list[dict]:
         rows = self._query("SELECT * FROM guardian_alerts ORDER BY id DESC LIMIT ?", (int(limit),))
         for r in rows:
@@ -728,7 +923,7 @@ class IntradayPositionGuardian:
             "backend": self.backend,
             "last_scan_utc": self._last_scan_utc,
             "scans_run": self._scans_run,
-            "schedule": "Every 5 minutes during US market hours (09:35–16:00 ET, Mon–Fri)",
+            "schedule": "Real-time 1 Hz live tick trigger + 5-minute full ledger sweep (09:35–16:00 ET, Mon–Fri)",
             "ratchet_policy": {
                 "pt1_arm_roi_pct": self.PT1_ARM_ROI_PCT,
                 "pt1_breakeven_floor_roi_pct": self.PT1_BREAKEVEN_FLOOR_ROI_PCT,

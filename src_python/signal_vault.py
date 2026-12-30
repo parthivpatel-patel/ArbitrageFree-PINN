@@ -1313,6 +1313,11 @@ def compute_top5_best_of_best_signals(
         })
     SIGNAL_VAULT.record_batch(vault_batch)
     log_alpha_scan_signals_to_vault(scan, max_to_store=6)
+    try:
+        from src_python.realtime_stream_v25 import LIVE_STREAM_HUB
+        LIVE_STREAM_HUB.subscribe_symbols([item["symbol"] for item in top5])
+    except Exception:
+        pass
 
     result = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),

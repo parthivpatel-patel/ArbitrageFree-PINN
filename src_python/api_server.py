@@ -113,6 +113,7 @@ from src_python.live_ops_v24 import (
     reconcile_alpaca_paper_broker,
     restore_durable_state_snapshot,
 )
+from src_python.realtime_stream_v25 import LIVE_STREAM_HUB
 from src_python.self_improving_engine import (
     SELF_IMPROVER,
     get_self_improvement_status,
@@ -191,7 +192,7 @@ async def _app_lifespan(app: FastAPI):
                             _SCHEDULER_FIRED_SLOTS.add(day_key)
                             await asyncio.to_thread(run_self_improvement_cycle, True, "scheduled_16:20_ET")
 
-                    # Continuous 5-minute Market-Hours Intraday Position Guardian (09:35 - 16:00 ET)
+                    # Continuous 5-minute Market-Hours Intraday Position Guardian Sweep (09:35 - 16:00 ET)
                     mins_since_midnight = now_et.hour * 60 + now_et.minute
                     guardian_key = f"{day_str}_guardian_{hhmm}"
                     if (9 * 60 + 35) <= mins_since_midnight <= (16 * 60) and (now_et.minute % 5 == 0) and guardian_key not in _SCHEDULER_FIRED_SLOTS:
@@ -201,22 +202,24 @@ async def _app_lifespan(app: FastAPI):
                 pass
             await asyncio.sleep(45.0)
 
+    await LIVE_STREAM_HUB.start()
     task = asyncio.create_task(_loop())
     try:
         yield
     finally:
         task.cancel()
+        await LIVE_STREAM_HUB.stop()
 
 
 app = FastAPI(
     title="ArbitrageFree — Quantitative Research & Execution Terminal API",
-    version="24.0.0",
+    version="25.0.0",
     lifespan=_app_lifespan,
     description=(
-        "Production-Ready Institutional Quant Platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
-        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, De-Clustered Top-5 Best-of-Best OTM Options Signal Selector with 3-Agent "
-        "Adversarial Debate Committee, Intraday Position Guardian & Breakeven Trailing-Stop Ratchet, Drawdown-Adaptive Capital Governor, Two-Way "
-        "Alpaca Broker Sync, Signed Durable State Vault Backup/Restore, Autonomous Self-Learning AI Lab (16:20 ET), and Multi-Leg Atomic Options OMS."
+        "Production-Ready Institutional Quant Platform: 1-Second (1 Hz) Multi-Feed Real-Time WebSocket Hub (Alpaca IEX WS + Finnhub WS + "
+        "42-Symbol Batch Snapshot + 24/7 L2 Depth) with Sub-Millisecond C++17 Live Option Re-Pricer & 1-Second Position Guardian Triggering, "
+        "De-Clustered Top-5 Best-of-Best OTM Options Signal Selector with 3-Agent Debate Committee, Drawdown Capital Governor, Two-Way "
+        "Alpaca Broker Sync, Signed State Vault Backup/Restore, Autonomous Self-Learning AI Lab (16:20 ET), and Multi-Leg Atomic Options OMS."
     ),
 )
 
@@ -345,13 +348,14 @@ def serve_frontend():
 def health_check():
     return {
         "status": "healthy",
-        "version": "24.0.0",
+        "version": "25.0.0",
         "cpp_engine": "quant_math v22.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
         "torch_version": torch.__version__,
         "signal_vault_backend": SIGNAL_VAULT.backend,
         "admin_auth_configured": bool(_configured_admin_token()),
         "self_learning": SELF_IMPROVER.get_status_light(),
         "position_guardian_backend": POSITION_GUARDIAN.backend,
+        "realtime_stream_cadence_hz": 1.0,
     }
 
 
@@ -1613,35 +1617,63 @@ app.add_api_route(
 app.add_api_route("/api/system/audit", get_v18_system_audit, methods=["GET"])
 
 
+class StreamSubscribeRequest(BaseModel):
+    symbols: list[str] = Field(default_factory=list)
+
+
+@app.get("/api/stream/snapshot")
+def get_realtime_stream_snapshot(prefer_live: bool = True):
+    return LIVE_STREAM_HUB.get_snapshot(prefer_live=prefer_live)
+
+
+@app.post("/api/stream/subscribe")
+def post_realtime_stream_subscribe(req: StreamSubscribeRequest):
+    tracked = LIVE_STREAM_HUB.subscribe_symbols(req.symbols)
+    return {"status": "SUBSCRIBED", "tracked_count": len(tracked), "tracked_symbols": tracked}
+
+
 @app.websocket("/ws/stream")
 async def live_telemetry_websocket(ws: WebSocket):
-    """Real-time WebSocket pushing live 24/7 Kraken/Coinbase L2 orderbooks + Alpaca IEX equity pulse every 3s."""
+    """
+    Real-Time 1-Second (`1 Hz`) Multi-Feed Fan-Out WebSocket:
+      - Streams live US equity/ETF ticks (Alpaca IEX WS + Finnhub WS + 42-symbol batch snapshots),
+      - Sub-millisecond C++17 `quant_math` live option contract marks & ROI % across Top-5, Signal Vault & OMS,
+      - 24/7 Coinbase/Kraken L2 orderbooks, and 1-second Position Guardian flash alerts.
+      - Accepts client messages `{"action": "subscribe", "symbols": ["NVDA", "SMCI"]}`.
+    """
     await ws.accept()
+    await LIVE_STREAM_HUB.start()
+    sub_q = LIVE_STREAM_HUB.register_subscriber()
+
+    async def _client_reader():
+        try:
+            while True:
+                raw = await ws.receive_text()
+                try:
+                    payload = json.loads(raw)
+                    if isinstance(payload, dict) and payload.get("action") == "subscribe":
+                        syms = payload.get("symbols") or []
+                        if isinstance(syms, list):
+                            LIVE_STREAM_HUB.subscribe_symbols([str(x) for x in syms])
+                except Exception:
+                    pass
+        except Exception:
+            return
+
+    reader_task = asyncio.create_task(_client_reader())
     try:
+        initial = await asyncio.to_thread(LIVE_STREAM_HUB.get_snapshot, True)
+        await ws.send_json(initial)
         while True:
-            INSTITUTIONAL_FEEDS._cache.pop("crypto_l2", None)
-            crypto = INSTITUTIONAL_FEEDS.get_crypto_l2_orderbooks()
-            eq_ticks = []
-            for sym in ("SPY", "QQQ", "NVDA"):
-                q = INSTITUTIONAL_FEEDS.get_alpaca_latest_quote(sym)
-                if q and q.get("bid") and q.get("ask"):
-                    eq_ticks.append({
-                        "symbol": sym,
-                        "mid": round(0.5 * (q["bid"] + q["ask"]), 2),
-                        "bid": round(q["bid"], 2),
-                        "ask": round(q["ask"], 2),
-                    })
-            await ws.send_json({
-                "type": "l2_tick",
-                "timestamp_utc": crypto["timestamp_utc"],
-                "orderbooks": crypto["orderbooks"],
-                "equity_ticks": eq_ticks,
-            })
-            await asyncio.sleep(3.0)
+            frame = await sub_q.get()
+            await ws.send_json(frame)
     except WebSocketDisconnect:
         return
     except Exception:
         return
+    finally:
+        reader_task.cancel()
+        LIVE_STREAM_HUB.unregister_subscriber(sub_q)
 
 
 @app.get("/api/calibrate/sabr")
