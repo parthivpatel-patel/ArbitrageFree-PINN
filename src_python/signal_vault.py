@@ -1086,12 +1086,23 @@ def compute_top5_best_of_best_signals(
     by_theme = adaptive_maps.get("by_theme", {})
     by_tier = adaptive_maps.get("by_tier", {})
 
+    from src_python.live_ops_v24 import (
+        compute_drawdown_capital_governor,
+        decluster_top5_candidates,
+        run_adversarial_pretrade_committee,
+    )
+
     equities.sort(
         key=lambda s: abs(float(s["alpha_zscore"])) + (0.14 if s.get("tier") == "HIGH_POTENTIAL" else 0.0),
         reverse=True,
     )
-    shortlist = equities[:9]
-    risk_budget_usd = max(100.0, float(capital) * (float(risk_pct) / 100.0))
+    shortlist = equities[:11]
+    capital_governor = compute_drawdown_capital_governor(
+        base_capital=capital,
+        base_risk_pct=risk_pct,
+        signal_vault=SIGNAL_VAULT,
+    )
+    risk_budget_usd = float(capital_governor["effective_risk_budget_usd"])
 
     def _deep_validate(sig: dict) -> dict:
         sym = sig["symbol"]
@@ -1253,9 +1264,16 @@ def compute_top5_best_of_best_signals(
         key=lambda x: (x["best_of_best_score"], x["option_play"]["expected_value_roi_pct"]),
         reverse=True,
     )
-    top5 = validated[:5]
+    top5, decluster_diagnostics = decluster_top5_candidates(
+        validated,
+        target_k=5,
+        max_per_theme=2,
+        max_pairwise_corr=0.72,
+        prefer_live=prefer_live,
+    )
     for idx, item in enumerate(top5, start=1):
         item["rank"] = idx
+        item["committee_debate"] = run_adversarial_pretrade_committee(item)
 
     vault_batch = []
     for item in top5:
@@ -1305,6 +1323,8 @@ def compute_top5_best_of_best_signals(
         "dynamic_symbols_merged": dyn_injected,
         "capital_usd": capital,
         "risk_per_trade_pct": risk_pct,
+        "capital_governor": capital_governor,
+        "correlation_decluster": decluster_diagnostics,
         "vault_backend": SIGNAL_VAULT.backend,
         "top5_signals": top5,
         "selection_methodology": (

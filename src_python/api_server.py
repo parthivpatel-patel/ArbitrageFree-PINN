@@ -106,6 +106,13 @@ from src_python.signal_vault import (
     log_intraday_0dte_to_vault,
     scan_live_sec_8k_and_pead_catalysts,
 )
+from src_python.live_ops_v24 import (
+    POSITION_GUARDIAN,
+    compute_drawdown_capital_governor,
+    export_durable_state_snapshot,
+    reconcile_alpaca_paper_broker,
+    restore_durable_state_snapshot,
+)
 from src_python.self_improving_engine import (
     SELF_IMPROVER,
     get_self_improvement_status,
@@ -159,26 +166,37 @@ async def _app_lifespan(app: FastAPI):
         cio_slots = {"09:35", "12:00", "15:45"}
         while True:
             try:
+                if len(_SCHEDULER_FIRED_SLOTS) > 2000:
+                    _SCHEDULER_FIRED_SLOTS.clear()
                 now_et = datetime.now(et)
                 hhmm = now_et.strftime("%H:%M")
-                day_key = f"{now_et.strftime('%Y-%m-%d')}_{hhmm}"
-                if now_et.weekday() < 5 and day_key not in _SCHEDULER_FIRED_SLOTS:
-                    if hhmm in cio_slots:
-                        _SCHEDULER_FIRED_SLOTS.add(day_key)
-                        await asyncio.to_thread(SCHEDULER_V16.run_scheduled_cycle, True, "")
-                    elif hhmm == "09:40":
-                        _SCHEDULER_FIRED_SLOTS.add(day_key)
-                        await asyncio.to_thread(CLOSED_LOOP_GRADER_V19.run_t_plus_1_auto_grader, True)
-                        await asyncio.to_thread(OPTIONS_OMS_V17.close_due_and_t1_positions, False, 45.0, -45.0, True, False)
-                    elif hhmm == "09:50":
-                        _SCHEDULER_FIRED_SLOTS.add(day_key)
-                        await asyncio.to_thread(dispatch_morning_top5_options_alert, "", 100_000.0, 1.0, True)
-                    elif hhmm == "15:30":
-                        _SCHEDULER_FIRED_SLOTS.add(day_key)
-                        await asyncio.to_thread(dispatch_t1_earnings_alert, "", True, 3)
-                    elif hhmm == "16:20":
-                        _SCHEDULER_FIRED_SLOTS.add(day_key)
-                        await asyncio.to_thread(run_self_improvement_cycle, True, "scheduled_16:20_ET")
+                day_str = now_et.strftime("%Y-%m-%d")
+                day_key = f"{day_str}_{hhmm}"
+                if now_et.weekday() < 5:
+                    if day_key not in _SCHEDULER_FIRED_SLOTS:
+                        if hhmm in cio_slots:
+                            _SCHEDULER_FIRED_SLOTS.add(day_key)
+                            await asyncio.to_thread(SCHEDULER_V16.run_scheduled_cycle, True, "")
+                        elif hhmm == "09:40":
+                            _SCHEDULER_FIRED_SLOTS.add(day_key)
+                            await asyncio.to_thread(CLOSED_LOOP_GRADER_V19.run_t_plus_1_auto_grader, True)
+                            await asyncio.to_thread(OPTIONS_OMS_V17.close_due_and_t1_positions, False, 45.0, -45.0, True, False)
+                        elif hhmm == "09:50":
+                            _SCHEDULER_FIRED_SLOTS.add(day_key)
+                            await asyncio.to_thread(dispatch_morning_top5_options_alert, "", 100_000.0, 1.0, True)
+                        elif hhmm == "15:30":
+                            _SCHEDULER_FIRED_SLOTS.add(day_key)
+                            await asyncio.to_thread(dispatch_t1_earnings_alert, "", True, 3)
+                        elif hhmm == "16:20":
+                            _SCHEDULER_FIRED_SLOTS.add(day_key)
+                            await asyncio.to_thread(run_self_improvement_cycle, True, "scheduled_16:20_ET")
+
+                    # Continuous 5-minute Market-Hours Intraday Position Guardian (09:35 - 16:00 ET)
+                    mins_since_midnight = now_et.hour * 60 + now_et.minute
+                    guardian_key = f"{day_str}_guardian_{hhmm}"
+                    if (9 * 60 + 35) <= mins_since_midnight <= (16 * 60) and (now_et.minute % 5 == 0) and guardian_key not in _SCHEDULER_FIRED_SLOTS:
+                        _SCHEDULER_FIRED_SLOTS.add(guardian_key)
+                        await asyncio.to_thread(POSITION_GUARDIAN.run_guardian_scan, True, True, "")
             except Exception:
                 pass
             await asyncio.sleep(45.0)
@@ -192,13 +210,13 @@ async def _app_lifespan(app: FastAPI):
 
 app = FastAPI(
     title="ArbitrageFree — Quantitative Research & Execution Terminal API",
-    version="23.0.0",
+    version="24.0.0",
     lifespan=_app_lifespan,
     description=(
         "Production-Ready Institutional Quant Platform: Live Multi-Provider Feeds, C++17 European/American/Heston/SABR/rBergomi/eSSVI/Bates "
-        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, Top-5 Best-of-Best OTM Options Signal Selector, Dynamic Market-Wide "
-        "Breakout & Analyst Upgrade Discovery, Signal Vault Attribution & Adaptive Bayesian Weights, Live Options Book Greeks & Auto-Roll "
-        "Advisor, Autonomous Self-Learning AI Lab (16:20 ET Evolution Cycle, Champion/Challenger, Alpha Research Agent), 09:50 ET Post-ORB Mobile Alert Push, 15-Pillar Earnings ML, Intraday 0DTE Dealer Flow Desk, and Multi-Leg Atomic Options OMS."
+        "Engine with Analytical Charm/Vanna/Vomma/Speed/Color Greeks, De-Clustered Top-5 Best-of-Best OTM Options Signal Selector with 3-Agent "
+        "Adversarial Debate Committee, Intraday Position Guardian & Breakeven Trailing-Stop Ratchet, Drawdown-Adaptive Capital Governor, Two-Way "
+        "Alpaca Broker Sync, Signed Durable State Vault Backup/Restore, Autonomous Self-Learning AI Lab (16:20 ET), and Multi-Leg Atomic Options OMS."
     ),
 )
 
@@ -327,12 +345,13 @@ def serve_frontend():
 def health_check():
     return {
         "status": "healthy",
-        "version": "23.0.0",
+        "version": "24.0.0",
         "cpp_engine": "quant_math v22.0 (C++17 European/American PDE/Heston/SABR/rBergomi/Hawkes/eSSVI/Bates + Charm/Vanna/Vomma/Speed/Color)",
         "torch_version": torch.__version__,
         "signal_vault_backend": SIGNAL_VAULT.backend,
         "admin_auth_configured": bool(_configured_admin_token()),
         "self_learning": SELF_IMPROVER.get_status_light(),
+        "position_guardian_backend": POSITION_GUARDIAN.backend,
     }
 
 
@@ -1671,3 +1690,65 @@ def get_self_improve_research(limit: int = 60):
 @app.get("/api/self-improve/history")
 def get_self_improve_history(limit: int = 30):
     return {"generations": SELF_IMPROVER.get_history(limit=min(200, max(1, limit)))}
+
+
+# ── Live Trading Operations: Position Guardian, Capital Governor, Alpaca Sync & State Vault ──
+
+class GuardianScanRequest(BaseModel):
+    prefer_live: bool = True
+    auto_execute_oms_exits: bool = True
+    webhook_url: str = ""
+
+
+class AlpacaReconcileRequest(BaseModel):
+    import_missing: bool = True
+
+
+class StateSnapshotRestoreRequest(BaseModel):
+    bundle: dict
+    mode: str = "merge"
+
+
+@app.get("/api/guardian/status")
+def get_position_guardian_status(limit: int = 20):
+    return POSITION_GUARDIAN.get_status(limit=min(100, max(1, limit)))
+
+
+@app.post("/api/guardian/run", dependencies=[Depends(require_admin_token)])
+async def post_position_guardian_run(req: GuardianScanRequest | None = None):
+    prefer_live = True if req is None else bool(req.prefer_live)
+    auto_exec = True if req is None else bool(req.auto_execute_oms_exits)
+    hook = "" if req is None else str(req.webhook_url or "")
+    return await asyncio.to_thread(
+        POSITION_GUARDIAN.run_guardian_scan,
+        prefer_live,
+        auto_exec,
+        hook,
+    )
+
+
+@app.get("/api/risk/capital-governor")
+def get_capital_governor_status(base_capital: float = 100_000.0, base_risk_pct: float = 1.0):
+    return compute_drawdown_capital_governor(
+        base_capital=base_capital,
+        base_risk_pct=base_risk_pct,
+    )
+
+
+@app.post("/api/oms/alpaca/reconcile", dependencies=[Depends(require_admin_token)])
+async def post_alpaca_reconcile(req: AlpacaReconcileRequest | None = None):
+    import_missing = True if req is None else bool(req.import_missing)
+    return await asyncio.to_thread(reconcile_alpaca_paper_broker, import_missing)
+
+
+@app.get("/api/state/snapshot/export", dependencies=[Depends(require_admin_token)])
+def get_export_state_snapshot():
+    return export_durable_state_snapshot()
+
+
+@app.post("/api/state/snapshot/restore", dependencies=[Depends(require_admin_token)])
+def post_restore_state_snapshot(req: StateSnapshotRestoreRequest):
+    try:
+        return restore_durable_state_snapshot(req.bundle, mode=req.mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

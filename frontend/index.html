@@ -214,6 +214,11 @@
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span id="si-running" class="mono text-[10px] text-[#7E8594]"></span>
             <button id="si-run-btn" onclick="runSelfImproveCycle()" class="px-4 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-semibold text-xs tracking-wide transition">RUN SELF-IMPROVEMENT CYCLE</button>
+            <button onclick="exportDurableStateBackup()" title="Download SHA-256 / HMAC-signed JSON backup of all learned generations, research factors, Signal Vault, and OMS ledgers" class="px-3 py-1.5 bg-[#11141B] border border-[#2A303E] hover:border-[#D4AF37] text-[#F2F1EC] mono text-xs transition">Export State Backup</button>
+            <label class="px-3 py-1.5 bg-[#11141B] border border-[#2A303E] hover:border-[#D4AF37] text-[#D4AF37] mono text-xs transition cursor-pointer" title="Verify &amp; restore a previously exported JSON state snapshot">
+              Restore Backup
+              <input type="file" accept="application/json,.json" class="hidden" onchange="restoreDurableStateBackup(this)" />
+            </label>
             <button onclick="loadSelfImproveLab()" class="px-3 py-1.5 bg-[#11141B] border border-[#2A303E] hover:border-[#D4AF37] text-[#D4AF37] mono text-xs transition">Refresh</button>
           </div>
         </div>
@@ -311,7 +316,7 @@
         </div>
 
         <!-- TOP 5 & VAULT KPI STRIP -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mono">
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 mono">
           <div class="panel p-4 border-l-2 border-l-[#D4AF37]">
             <div class="text-[10px] uppercase tracking-wider text-[#D4AF37]">#1 Best-of-Best Option Play</div>
             <div id="top5-kpi-1" class="text-lg font-semibold text-white mt-1">--</div>
@@ -321,6 +326,16 @@
             <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Universe + Dynamic Movers</div>
             <div id="top5-kpi-univ" class="text-lg font-semibold text-white mt-1">72+ Equities</div>
             <div id="top5-kpi-univ-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">40 Core/Growth + Dynamic Breakouts</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Correlation De-Cluster</div>
+            <div id="top5-kpi-decluster" class="text-lg font-semibold text-[#60A5FA] mt-1">5.0 Bets</div>
+            <div id="top5-kpi-decluster-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">Max 2/theme · |ρ| &lt; 0.72</div>
+          </div>
+          <div class="panel p-4">
+            <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Capital Governor</div>
+            <div id="top5-kpi-governor" class="text-lg font-semibold text-[#16C784] mt-1">1.00× Size</div>
+            <div id="top5-kpi-governor-sub" class="text-[11px] text-[#9CA3AF] mt-0.5">Normal Expansion · DD 0.0%</div>
           </div>
           <div class="panel p-4">
             <div class="text-[10px] uppercase tracking-wider text-[#7E8594]">Permanent Signal Vault</div>
@@ -336,7 +351,33 @@
 
         <!-- TOP 5 BEST-OF-BEST CARDS -->
         <div id="top5-cards" class="space-y-4">
-          <div class="panel p-6 mono text-xs text-[#9CA3AF]">Cross-validating Multi-Factor Alpha, Dynamic Market-Wide Breakouts, Kalman Drift, Piotroski/Altman Forensics, and Live Alpaca Options Chains...</div>
+          <div class="panel p-6 mono text-xs text-[#9CA3AF]">Cross-validating Multi-Factor Alpha, Dynamic Market-Wide Breakouts, Kalman Drift, Piotroski/Altman Forensics, 3-Agent Adversarial Debate, and Live Alpaca Options Chains...</div>
+        </div>
+
+        <!-- INTRADAY POSITION GUARDIAN, BREAKEVEN RATCHET & TWO-WAY ALPACA BROKER SYNC -->
+        <div class="panel p-5 space-y-3 border-l-2 border-l-[#D4AF37]">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1C2029] pb-3">
+            <div>
+              <div class="mono text-[10px] uppercase tracking-wider text-[#D4AF37]">5-Minute Market-Hours Position Guardian · Breakeven Profit-Lock Ratchet (+25% → +3% Floor, +40% → Trailing) &amp; Broker Sync</div>
+              <h3 class="serif text-2xl text-white">Intraday Position Guardian, Trailing-Stop Ratchet &amp; Alpaca Reconciliation</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mono text-xs">
+              <span id="guardian-meta" class="text-[10px] text-[#7E8594]">Auto-runs every 5m (09:35–16:00 ET)</span>
+              <button id="guardian-run-btn" onclick="runPositionGuardianNow()" class="px-3 py-1.5 bg-[#D4AF37] hover:bg-[#E5C158] text-[#07080A] font-semibold">Run Guardian Check</button>
+              <button id="alpaca-sync-btn" onclick="reconcileAlpacaBrokerNow()" class="px-3 py-1.5 bg-[#11141B] hover:border-[#D4AF37] border border-[#2A303E] text-[#D4AF37]">Sync Alpaca Paper Book</button>
+            </div>
+          </div>
+          <div id="alpaca-sync-banner" class="hidden panel-inset p-2.5 mono text-[11px] text-[#D1D5DB]"></div>
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+            <div>
+              <div class="mono text-[10px] uppercase text-[#7E8594] mb-1.5">Armed Breakeven &amp; Runner Trailing Floors</div>
+              <div id="guardian-ratchets" class="panel-inset p-3 mono text-xs text-[#9CA3AF] space-y-1.5">No open option tickets have crossed the +25% PT1 ratchet threshold yet.</div>
+            </div>
+            <div>
+              <div class="mono text-[10px] uppercase text-[#7E8594] mb-1.5">Live Intraday Guardian Exit &amp; Target Alerts</div>
+              <div id="guardian-alerts" class="panel-inset p-3 mono text-xs text-[#9CA3AF] space-y-1.5 max-h-44 overflow-y-auto">Monitoring active Signal Vault &amp; Options OMS tickets...</div>
+            </div>
+          </div>
         </div>
 
         <!-- DYNAMIC MARKET-WIDE BREAKOUT, UNUSUAL-RVOL, PRE-MARKET GAP & ANALYST UPGRADE RADAR -->
@@ -2177,7 +2218,7 @@
       });
       if (name === 'top5') {
         if (!window._top5Loaded) { window._top5Loaded = true; loadTop5AndVault(false); }
-        else { loadVaultOnly(); loadVaultAttribution(); loadBookGreeksAndRolls(); loadClosedExitLedger(); }
+        else { loadVaultOnly(); loadVaultAttribution(); loadBookGreeksAndRolls(); loadClosedExitLedger(); loadPositionGuardian(); }
       }
       if (name === 'cio' && !window._cioLoaded) { window._cioLoaded = true; loadCIO(); }
       if (name === 'gex' && !window._gexLoaded) { window._gexLoaded = true; loadGEX(); }
@@ -2410,6 +2451,22 @@
         document.getElementById('top5-kpi-univ').textContent = `${d.total_universe_scanned}${dynCnt > 0 ? ' + ' + dynCnt + ' Dynamic' : ''} Scanned`;
         document.getElementById('top5-kpi-univ-sub').textContent = `${d.high_potential_scanned} High-Potential + Live Movers`;
 
+        const dc = d.correlation_decluster || {};
+        const dcEl = document.getElementById('top5-kpi-decluster');
+        const dcSub = document.getElementById('top5-kpi-decluster-sub');
+        if (dcEl) dcEl.textContent = `${Number(dc.effective_independent_bets || 5.0).toFixed(2)} Eff. Bets`;
+        if (dcSub) dcSub.textContent = `Avg |ρ| ${Number(dc.avg_pairwise_abs_corr || 0).toFixed(2)} · ${(dc.cluster_diversification_grade || 'DIVERSIFIED').replace(/_/g, ' ')}`;
+
+        const cg = d.capital_governor || {};
+        const cgEl = document.getElementById('top5-kpi-governor');
+        const cgSub = document.getElementById('top5-kpi-governor-sub');
+        const cgMult = Number(cg.size_multiplier != null ? cg.size_multiplier : 1.0);
+        if (cgEl) {
+          cgEl.textContent = `${cgMult.toFixed(2)}× Size`;
+          cgEl.className = `text-lg font-semibold mt-1 ${cgMult >= 0.99 ? 'text-[#16C784]' : (cgMult >= 0.60 ? 'text-[#D4AF37]' : 'text-[#EA3943]')}`;
+        }
+        if (cgSub) cgSub.textContent = `${(cg.governor_regime || 'NORMAL_EXPANSION').replace(/_/g, ' ')} · DD ${Number(cg.current_drawdown_pct || 0).toFixed(1)}%`;
+
         if (picks[0]) {
           const p0 = picks[0];
           const op0 = p0.option_play;
@@ -2421,6 +2478,9 @@
           const op = p.option_play;
           const sp = p.spread_alternative;
           const eq = p.equity_levels;
+          const cm = p.committee_debate || {};
+          const ag = cm.agents || {};
+          const volAg = ag.vol_execution || {};
           const isCall = op.option_type === 'CALL';
           const dirBadge = isCall
             ? 'bg-[#16C784]/15 text-[#16C784] border border-[#16C784]/45'
@@ -2429,6 +2489,25 @@
             ? `<span class="mono text-[9px] px-1.5 py-0.5 bg-[#60A5FA]/15 text-[#60A5FA] border border-[#60A5FA]/35">${p.discovery_origin}</span>`
             : '';
           const bayesMult = p.adaptive_theme_multiplier ? `<span class="mono text-[9px] px-1.5 py-0.5 bg-[#11141B] text-[#D4AF37] border border-[#2A303E]">Bayes ${Number(p.adaptive_theme_multiplier).toFixed(2)}x</span>` : '';
+          const cmVerdict = String(cm.consensus_verdict || 'APPROVED_STANDARD_SIZE');
+          const cmCls = cmVerdict.includes('UNANIMOUS')
+            ? 'text-[#16C784] border-[#16C784]/40 bg-[#16C784]/10'
+            : (cmVerdict.includes('SPREAD') ? 'text-[#D4AF37] border-[#D4AF37]/40 bg-[#D4AF37]/10' : 'text-[#60A5FA] border-[#60A5FA]/40 bg-[#60A5FA]/10');
+          const committeeHtml = cm.consensus_verdict ? `
+            <div class="panel-inset p-3 border border-[#1C2029] space-y-1.5 text-[11px]">
+              <div class="flex flex-wrap items-center justify-between gap-2 mono">
+                <span class="text-[10px] uppercase tracking-wider text-[#D4AF37]">3-Agent Pre-Trade Debate Committee</span>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2 py-0.5 border text-[10px] ${cmCls}">${_siEsc(cmVerdict.replace(/_/g, ' '))} · ${_siNum(cm.committee_confidence_pct, 1)}%</span>
+                  <span class="text-[10px] text-[#9CA3AF]">Exec: ${_siEsc(String(cm.recommended_execution_structure || 'SINGLE_LEG_OTM').replace(/_/g, ' '))}</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-2 text-[11px]">
+                <div class="text-[#9CA3AF]"><strong class="mono text-[#EA3943]">BEAR COUNTER-THESIS:</strong> ${_siEsc(cm.primary_counter_thesis || '')}</div>
+                <div class="text-[#9CA3AF]"><strong class="mono text-[#F59E0B]">HARD INVALIDATION:</strong> ${_siEsc(cm.hard_invalidation_trigger || '')}</div>
+                <div class="text-[#9CA3AF]"><strong class="mono text-[#60A5FA]">EXECUTION DESK:</strong> ${_siEsc(volAg.guidance || '')}</div>
+              </div>
+            </div>` : '';
           return `
             <div class="panel p-5 border-l-4 ${isCall ? 'border-l-[#16C784]' : 'border-l-[#EA3943]'} space-y-3.5">
               <div class="flex flex-wrap items-start justify-between gap-3">
@@ -2491,6 +2570,8 @@
                 </div>
               </div>
 
+              ${committeeHtml}
+
               <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#1C2029] text-xs">
                 <div class="space-y-1">
                   <div class="text-[#9CA3AF]"><strong class="mono text-[#D4AF37]">4-GATE + BAYES THESIS:</strong> ${p.rationale}</div>
@@ -2514,10 +2595,110 @@
           loadVaultOnly(),
           loadVaultAttribution(),
           loadSec8kStream(),
-          loadClosedExitLedger()
+          loadClosedExitLedger(),
+          loadPositionGuardian()
         ]);
       } finally {
         if (btn) { btn.textContent = 'SCAN TOP 5 BEST SIGNALS'; btn.disabled = false; }
+      }
+    }
+
+    async function loadPositionGuardian() {
+      try {
+        const res = await fetch('/api/guardian/status?limit=12');
+        const d = await res.json();
+        const meta = document.getElementById('guardian-meta');
+        if (meta) meta.textContent = `Scans: ${d.scans_run || 0} · Armed Ratchets: ${d.ratcheted_positions_count || 0} · ${d.backend || 'SQLITE'}`;
+        const rBox = document.getElementById('guardian-ratchets');
+        const rList = d.ratcheted_positions || [];
+        if (rBox) {
+          rBox.innerHTML = rList.length ? rList.map(r => `
+            <div class="flex items-center justify-between border-b border-[#1C2029] pb-1">
+              <span class="text-[#F2F1EC]">${_siEsc(r.symbol)} <span class="text-[#7E8594]">(${_siEsc(r.occ_symbol)})</span></span>
+              <span class="text-[#16C784]">${_siEsc(r.ratchet_tier)} · Floor +${_siNum(r.ratchet_floor_roi_pct, 1)}% (Peak +${_siNum(r.high_water_roi_pct, 1)}%)</span>
+            </div>`).join('') : 'No open option tickets have crossed the +25% PT1 ratchet threshold yet.';
+        }
+        const aBox = document.getElementById('guardian-alerts');
+        const aList = d.recent_alerts || [];
+        if (aBox) {
+          aBox.innerHTML = aList.length ? aList.map(a => {
+            const col = a.severity === 'CRITICAL' ? 'text-[#EA3943]' : (a.severity === 'HIGH' ? 'text-[#D4AF37]' : 'text-[#16C784]');
+            return `<div class="border-b border-[#1C2029] pb-1"><span class="${col}">[${_siEsc(a.event_type)}]</span> <span class="text-[#D1D5DB]">${_siEsc(a.message)}</span></div>`;
+          }).join('') : 'No intraday exit/ratchet alerts triggered yet. Active positions are being watched.';
+        }
+      } catch (e) {}
+    }
+
+    async function runPositionGuardianNow() {
+      const btn = document.getElementById('guardian-run-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+      try {
+        const res = await fetch('/api/guardian/run', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefer_live: true, auto_execute_oms_exits: true }) });
+        if (res.status === 401) { alert('Admin token required. Click AUTH in the top bar.'); return; }
+        await Promise.all([loadPositionGuardian(), loadBookGreeksAndRolls(), loadClosedExitLedger(), loadVaultOnly()]);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Run Guardian Check'; }
+      }
+    }
+
+    async function reconcileAlpacaBrokerNow() {
+      const btn = document.getElementById('alpaca-sync-btn');
+      const ban = document.getElementById('alpaca-sync-banner');
+      if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+      try {
+        const res = await fetch('/api/oms/alpaca/reconcile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ import_missing: true }) });
+        if (res.status === 401) { alert('Admin token required. Click AUTH in the top bar.'); return; }
+        const d = await res.json();
+        if (ban) {
+          ban.classList.remove('hidden');
+          ban.textContent = d.connected
+            ? `ALPACA PAPER SYNC [${d.sync_status}] · Equity $${Number(d.broker_equity_usd || 0).toLocaleString()} · Buying Power $${Number(d.broker_buying_power_usd || 0).toLocaleString()} · Matched: ${(d.matched_positions || []).length} · Imported: ${d.imported_count || 0} · Local-Only: ${(d.local_only_positions || []).length}`
+            : `ALPACA PAPER OFFLINE (${d.sync_status}) · Local paper ledger active (${(d.local_only_positions || []).length} local symbols).`;
+        }
+        loadBookGreeksAndRolls();
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Sync Alpaca Paper Book'; }
+      }
+    }
+
+    async function exportDurableStateBackup() {
+      const res = await fetch('/api/state/snapshot/export');
+      if (res.status === 401) { alert('Admin token required to export state backup.'); return; }
+      const bundle = await res.json();
+      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `arbitragefree_state_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function restoreDurableStateBackup(fileInput) {
+      const file = fileInput && fileInput.files && fileInput.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const bundle = JSON.parse(text);
+        if (!confirm(`Restore state backup (${file.name}) in non-destructive MERGE mode?`)) return;
+        const res = await fetch('/api/state/snapshot/restore', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bundle, mode: 'merge' })
+        });
+        const d = await res.json();
+        if (!res.ok) {
+          alert(`Restore failed (${res.status}): ${d.detail || JSON.stringify(d)}`);
+          return;
+        }
+        alert(`State Snapshot Restored [SHA-256 verified] · Active Champion: v${d.active_champion_version}`);
+        loadSelfImproveLab();
+      } catch (e) {
+        alert(`Invalid backup JSON: ${e.message || e}`);
+      } finally {
+        fileInput.value = '';
       }
     }
 

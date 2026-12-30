@@ -1,6 +1,6 @@
 # ArbitrageFree Quantitative Terminal — Institutional Research, Derivatives & Execution Workstation
 
-[![Tests](https://img.shields.io/badge/pytest-44%20passing-16C784?style=flat-square)](#quick-start-local-or-docker--render)
+[![Tests](https://img.shields.io/badge/pytest-45%20passing-16C784?style=flat-square)](#quick-start-local-or-docker--render)
 [![C++17](https://img.shields.io/badge/C%2B%2B17-pybind11%20quant__math-D4AF37?style=flat-square)](#c17-quantitative-engine-src_cpppricing_enginecpp--quant_math)
 [![Desks](https://img.shields.io/badge/Workstation-21%20Live%20Desks-60A5FA?style=flat-square)](#architecture--21-institutional-desks--00--19)
 [![Playbook](https://img.shields.io/badge/Manual-Operator%20Playbook-D4AF37?style=flat-square)](OPERATOR_PLAYBOOK.md)
@@ -15,7 +15,7 @@
 
 | Desk | Unified Desk Name | Domain Module (`src_python.domains`) | Institutional Capability |
 | :--- | :--- | :--- | :--- |
-| **★** | **Top 5 Best Signals & Vault** | `signal_vault` / `market_discovery` | **4-Gate + Empirical Bayes Top 5 Best-of-Best Play-Caller** (40 Core/Growth + **Live Market-Wide Alpaca/Polygon/Yahoo Breakouts & Finnhub Analyst Upgrades**), exact **OTM `CALL`/`PUT` Strike, Expiry, OCC Symbol, Breakeven, Quantile EV ROI % & 1-Click Routing**, **Live Options Book Greeks (`Delta`, `SPY` BWD, `Gamma`, `Vega`, `Theta`, `Charm`) + 1-Click Auto-Roll & `SPY` Delta-Hedge**, **Signal Vault Cumulative Equity Attribution + CSV Export**, **Live SEC 8-K Item 2.02 PEAD Streamer**, **09:40 ET Auto-Exit**, and **09:50 ET Morning Alert Push** |
+| **★** | **Top 5 Best Signals & Vault** | `signal_vault` / `market_discovery` / `live_trading_ops` | **De-Clustered 4-Gate + Empirical Bayes Top 5 Best-of-Best Play-Caller** (max 2/theme, pairwise \|ρ\| < 0.72, **3-Agent Adversarial Debate Committee**, **Drawdown-Adaptive Capital Governor**), exact **OTM `CALL`/`PUT` Strike, Expiry, OCC Symbol, Breakeven, Quantile EV ROI % & 1-Click Routing**, **5-Minute Intraday Position Guardian & Breakeven Trailing-Stop Ratchet + Two-Way Alpaca Broker Sync**, **Live Options Book Greeks + 1-Click Auto-Roll & `SPY` Delta-Hedge**, **Signal Vault Cumulative Equity Attribution + CSV Export**, **Live SEC 8-K Item 2.02 PEAD Streamer**, **09:40 ET Auto-Exit**, and **09:50 ET Morning Alert Push** |
 | **00** | **Executive Signal Command** | `executive_command` | Unified 21-Desk Conviction Synthesizer + **6-Gate Safety Veto** + Friction-Realistic Event Backtester + 1-Click Firewall OMS Routing |
 | **01** | **Equity Alpha & Charting** | `equity_alpha` | **72-Stock High-Potential Growth, Dynamic Emerging & Core Universe** (`28 High-Potential Growth + 32 Emerging Mid/Small-Cap Disruptors + 10 Core + 2 ETFs`) with Theme & Dynamic Discovery Selector, Multi-Factor Alpha, Inline **OTM Call/Put Strike & Expiry Ticket**, Ridge ML, 5m VWAP/ORB, TradingView Candlesticks & `Ctrl+K` across **10,354 US Stocks/ETFs** |
 | **02** | **Options Gamma & Payoff** | `dealer_gamma` | Dealer Gamma Exposure (GEX), Call/Put Walls, Zero-Gamma Flip Level & 2D Options Payoff Matrix |
@@ -48,9 +48,10 @@
 ---
 
 ## Production Security, Persistence & Autonomous Schedule
-- **Optional `ADMIN_API_TOKEN` Execution Security:** Setting `ADMIN_API_TOKEN` enforces constant-time `hmac.compare_digest` verification (`X-Admin-Token` or `Authorization: Bearer <token>`) across all OMS order, multi-leg option, option auto-roll, auto-exit, kill-switch, autopilot, scheduler, webhook-alert, and database write endpoints (with a 1-click `AUTH` key prompt in the top bar). Leaving it unset preserves frictionless local research mode.
-- **Dual SQLite / Cloud PostgreSQL Persistence:** `SIGNAL_VAULT`, `SIGNAL_LAKE_V14`, and `CLOSED_LOOP_GRADER_V19` automatically bind to PostgreSQL when `DATABASE_URL` is configured, or local SQLite (`data/`) otherwise — permanently storing every generated signal across scans with live MTM option tracking, cumulative equity attribution, Empirical Bayes strategy multipliers, and 1-click RFC-4180 CSV export.
+- **Optional `ADMIN_API_TOKEN` Execution Security:** Setting `ADMIN_API_TOKEN` enforces constant-time `hmac.compare_digest` verification (`X-Admin-Token` or `Authorization: Bearer <token>`) across all OMS order, multi-leg option, option auto-roll, auto-exit, guardian, broker-sync, state-snapshot, kill-switch, autopilot, scheduler, webhook-alert, and database write endpoints (with a 1-click `AUTH` key prompt in the top bar). Leaving it unset preserves frictionless local research mode.
+- **Dual SQLite / Cloud PostgreSQL + Signed JSON State Backup:** `SIGNAL_VAULT`, `SELF_IMPROVER`, `POSITION_GUARDIAN`, `SIGNAL_LAKE_V14`, and `CLOSED_LOOP_GRADER_V19` automatically bind to PostgreSQL when `DATABASE_URL` is configured, or local SQLite (`data/`) otherwise — plus **1-Click SHA-256 / HMAC-SHA256 Signed JSON State Snapshot Export & Restore** (`/api/state/snapshot/export|restore`) so full learned generations, research factors, Signal Vault history, and OMS ledgers persist even on ephemeral free-tier containers.
 - **Market-Hours Autonomous ET Lifespan Scheduler:**
+  - `Every 5m (09:35–16:00 ET)`: **Intraday Position Guardian & Breakeven Trailing-Stop Ratchet** (arms `+3%` breakeven floor at `+25%` ROI, trails `+20%+` above `+40%` ROI, auto-exits breached floors/targets, and dispatches deduplicated exit alerts)
   - `09:35 ET`, `12:00 ET`, `15:45 ET`: Executive conviction scan & forward-IC snapshot grading
   - `09:40 ET`: **Closed-Loop T+1 Earnings Auto-Grader & Automated Options Exit Manager** (fetches post-print open, computes Brier score & realized structure ROI, updates Shrinkage-Bayesian 15-pillar weights, and closes due T-1/0DTE/target option tickets with 1.5% slippage)
   - `09:50 ET`: **Post-Opening-Range Top-5 Best-of-Best OTM Option & Dynamic Breakout Alert Push** (dispatches the Top 5 cross-validated OTM Call/Put plays + live Pre-Market Gap & Analyst Upgrade radar to Discord/Slack once the 15m ORB settles)
@@ -83,7 +84,7 @@ cp .env.example .env
 # 2. Build the C++17 quant_math extension
 python3 setup.py build_ext --inplace
 
-# 3. Run the full verification suite (43 tests across all 21 desks, 0 warnings)
+# 3. Run the full verification suite (45 tests across all 21 desks & live ops, 0 warnings)
 PYTHONPATH=. pytest -q tests/
 
 # 4. Launch the 21-desk institutional workstation

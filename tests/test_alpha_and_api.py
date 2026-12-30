@@ -540,7 +540,7 @@ def test_v18_kalman_stacking_forensics_kelly_and_routes():
     assert kc["gross_exposure_pct"] > 0.0
 
     aud = audit_platform_live_provenance(prefer_live=False)
-    assert aud["platform_version"] == "v23.0.0"
+    assert aud["platform_version"] == "v24.0.0"
     assert aud["cpp17_kernel_online"] is True
     assert aud["total_execution_desks"] == 21
     assert aud["expanded_universe_size"] == 40
@@ -1100,5 +1100,216 @@ def test_self_improving_engine_research_agent_champion_challenger_aci_and_routes
         "/api/self-improve/history",
     ):
         assert req_path in paths, f"Missing self-learning route: {req_path}"
-    assert srv.health_check()["version"] == "23.0.0"
+    assert srv.health_check()["version"] == "24.0.0"
     assert "champion_version" in srv.get_self_improve_status()
+
+
+def test_v24_committee_decluster_guardian_ratchet_governor_alpaca_sync_and_snapshot(tmp_path, monkeypatch):
+    from src_python import api_server as srv
+    from src_python import domains
+    from src_python.live_ops_v24 import (
+        IntradayPositionGuardian,
+        compute_drawdown_capital_governor,
+        decluster_top5_candidates,
+        export_durable_state_snapshot,
+        reconcile_alpaca_paper_broker,
+        restore_durable_state_snapshot,
+        run_adversarial_pretrade_committee,
+    )
+    from src_python.oms_engine import InstitutionalOMSEngine
+    from src_python.options_oms_and_alerts_v17 import OptionsPaperOMS
+    from src_python.production_firewall_v12 import FIREWALL_V12
+    from src_python.self_improving_engine import SelfImprovingQuantEngine
+    from src_python.signal_vault import SignalVaultStore, compute_top5_best_of_best_signals
+
+    FIREWALL_V12.kill_switch_tripped = False
+
+    # 1. Correlation De-Clusterer + 3-Agent Adversarial Debate Committee
+    synth_candidates = [
+        {"symbol": "NVDA", "theme": "ai_semis_power", "direction": "BULLISH", "best_of_best_score": 92.0, "option_play": {"expected_value_roi_pct": 48.0}},
+        {"symbol": "AMD", "theme": "ai_semis_power", "direction": "BULLISH", "best_of_best_score": 90.0, "option_play": {"expected_value_roi_pct": 44.0}},
+        {"symbol": "AVGO", "theme": "ai_semis_power", "direction": "BULLISH", "best_of_best_score": 89.0, "option_play": {"expected_value_roi_pct": 42.0}},
+        {"symbol": "ARM", "theme": "ai_semis_power", "direction": "BULLISH", "best_of_best_score": 88.0, "option_play": {"expected_value_roi_pct": 40.0}},
+        {"symbol": "CRWD", "theme": "fintech_cyber_cloud", "direction": "BULLISH", "best_of_best_score": 84.0, "option_play": {"expected_value_roi_pct": 36.0}},
+        {"symbol": "RKLB", "theme": "biotech_space_consumer", "direction": "BULLISH", "best_of_best_score": 82.0, "option_play": {"expected_value_roi_pct": 35.0}},
+        {"symbol": "SOFI", "theme": "fintech_cyber_cloud", "direction": "BULLISH", "best_of_best_score": 80.0, "option_play": {"expected_value_roi_pct": 32.0}},
+    ]
+    sel, diag = decluster_top5_candidates(synth_candidates, target_k=5, max_per_theme=2, max_pairwise_corr=0.72, prefer_live=False)
+    assert len(sel) == 5
+    semi_cnt = sum(1 for x in sel if x["theme"] == "ai_semis_power")
+    assert semi_cnt <= 2, f"Theme cap breached: {semi_cnt}"
+    assert diag["effective_independent_bets"] > 1.0
+    assert len(diag["replaced_correlated_symbols"]) >= 1
+
+    # Verify Top-5 offline integration carries committee_debate, capital_governor & correlation_decluster
+    top5_out = compute_top5_best_of_best_signals(capital=100_000.0, risk_pct=1.0, prefer_live=False, include_dynamic_discovery=False)
+    assert "capital_governor" in top5_out and "correlation_decluster" in top5_out
+    first_pick = top5_out["top5_signals"][0]
+    assert "committee_debate" in first_pick
+    cm = first_pick["committee_debate"]
+    assert set(cm["agents"]) == {"bull_catalyst", "bear_auditor", "vol_execution"}
+    assert "Hard exit if" in cm["hard_invalidation_trigger"]
+
+    # Earnings blackout forces committee recommendation toward DEFINED_RISK_DEBIT_SPREAD
+    blackout_pick = {**first_pick, "earnings_blackout": True, "days_to_earnings": 3}
+    cm_bo = run_adversarial_pretrade_committee(blackout_pick)
+    assert cm_bo["recommended_execution_structure"] == "DEFINED_RISK_DEBIT_SPREAD"
+
+    # 2. Intraday Position Guardian + Breakeven & Runner Trailing-Stop Ratchet
+    opt_oms = OptionsPaperOMS(db_path=str(tmp_path / "opt_oms.db"))
+    vault = SignalVaultStore(db_path=str(tmp_path / "vault.db"))
+    guardian = IntradayPositionGuardian(db_path=tmp_path / "guardian.db", use_database_url=False)
+
+    ticket = opt_oms.submit_options_order(
+        underlying="NVDA",
+        option_type="CALL",
+        strike=145.0,
+        contracts=2,
+        limit_price=2.00,
+        structure="TOP5_BEST_OTM",
+        side="BUY",
+        expiry_date="2027-02-19",
+        route_to_alpaca=False,
+    )
+    oid = ticket["id"]
+
+    # Simulate MTM climbing to +30% ROI ($2.60 vs $2.00 entry) -> arms BREAKEVEN_LOCK (+3.0% floor)
+    monkeypatch.setattr(
+        opt_oms,
+        "mark_blotter_to_market",
+        lambda limit=60, prefer_live=True: {
+            "orders": [{
+                "id": oid, "underlying": "NVDA", "occ_symbol": ticket["occ_symbol"],
+                "status": "PAPER_FILLED", "net_type": "DEBIT", "limit_price": 2.00,
+                "contracts": 2, "notional_usd": 400.0, "max_loss_usd": 400.0,
+                "mtm_unit_price": 2.60, "unrealized_pnl_usd": 120.0,
+            }]
+        },
+    )
+    g1 = guardian.run_guardian_scan(prefer_live=False, auto_execute_oms_exits=True, options_oms=opt_oms, signal_vault=vault)
+    assert g1["ratcheted_open_positions_count"] == 1
+    assert g1["ratcheted_open_positions"][0]["ratchet_tier"] == "BREAKEVEN_LOCK"
+    assert g1["ratcheted_open_positions"][0]["ratchet_floor_roi_pct"] == 3.0
+    assert any(a["event_type"] == "PT1_HIT_LOCK_BE" for a in g1["new_alerts"])
+
+    # Simulate MTM retracing to +2.0% ROI ($2.04) -> triggers CLOSED_GUARDIAN_RATCHET profit lock!
+    monkeypatch.setattr(
+        opt_oms,
+        "mark_blotter_to_market",
+        lambda limit=60, prefer_live=True: {
+            "orders": [{
+                "id": oid, "underlying": "NVDA", "occ_symbol": ticket["occ_symbol"],
+                "status": "PAPER_FILLED", "net_type": "DEBIT", "limit_price": 2.00,
+                "contracts": 2, "notional_usd": 400.0, "max_loss_usd": 400.0,
+                "mtm_unit_price": 2.04, "unrealized_pnl_usd": 8.0,
+            }]
+        },
+    )
+    g2 = guardian.run_guardian_scan(prefer_live=False, auto_execute_oms_exits=True, options_oms=opt_oms, signal_vault=vault)
+    assert g2["oms_auto_closed_count"] == 1
+    assert g2["oms_auto_closed"][0]["exit_status"] == "CLOSED_GUARDIAN_RATCHET"
+    assert any(a["event_type"] == "RATCHET_PROFIT_LOCK_EXIT" for a in g2["new_alerts"])
+
+    # 3. Drawdown-Adaptive Capital Governor & Two-Way Alpaca Paper Reconciliation
+    gov_clean = compute_drawdown_capital_governor(100_000.0, 1.0, signal_vault=vault, options_oms=opt_oms)
+    assert gov_clean["governor_regime"] == "NORMAL_EXPANSION" and gov_clean["size_multiplier"] == 1.0
+
+    # Inject 4 consecutive stopped-out vault signals -> loss streak >= 3 triggers CAUTION_THROTTLE (0.65x)
+    for k in range(4):
+        vault.record_signal({
+            "signal_date": f"2026-12-2{k}",
+            "symbol": f"TST{k}",
+            "company_name": "Test Co",
+            "sector": "Tech",
+            "tier": "HIGH_POTENTIAL",
+            "theme": "ai_software",
+            "source_desk": "TOP_5_BEST",
+            "direction": "BULLISH",
+            "conviction_score": 72.0,
+            "win_prob_pct": 58.0,
+            "spot_at_signal": 50.0,
+            "option_type": "CALL",
+            "otm_strike": 52.5,
+            "expiry_date": "2027-01-15",
+            "dte_days": 21,
+            "occ_symbol": f"TST{k}270115C00052500",
+            "option_entry_premium": 1.50,
+            "status": "STOPPED_OUT",
+            "latest_spot": 47.0,
+            "underlying_move_pct": -6.0,
+            "latest_option_mark": 0.60,
+            "est_option_roi_pct": -85.0,
+        })
+    gov_dd = compute_drawdown_capital_governor(100_000.0, 1.0, signal_vault=vault, options_oms=opt_oms)
+    assert gov_dd["governor_regime"] in ("CAUTION_THROTTLE", "DEFENSIVE_PRESERVATION")
+    assert gov_dd["size_multiplier"] <= 0.65
+
+    # Mock Alpaca Paper broker with 1 equity + 1 OCC option contract not yet in local OMS
+    eq_oms = InstitutionalOMSEngine(db_path=tmp_path / "eq_oms.db")
+    opt_oms_sync = OptionsPaperOMS(db_path=str(tmp_path / "opt_sync.db"))
+
+    def _fake_alpaca(path: str, method: str = "GET", payload=None):
+        if path == "/account":
+            return {"equity": "104250.00", "buying_power": "198500.00", "last_equity": "103000.00"}
+        if path == "/positions":
+            return [
+                {"symbol": "PLTR", "qty": "25", "avg_entry_price": "68.40", "current_price": "71.10"},
+                {"symbol": "NVDA270219C00145000", "qty": "3", "avg_entry_price": "4.20", "current_price": "5.10"},
+            ]
+        return []
+
+    monkeypatch.setattr(eq_oms, "_alpaca_request", _fake_alpaca)
+    sync_res = reconcile_alpaca_paper_broker(import_missing=True, oms_engine=eq_oms, options_oms=opt_oms_sync)
+    assert sync_res["connected"] is True
+    assert sync_res["imported_count"] == 2
+    assert sync_res["day_pnl_usd"] == 1250.0
+    assert any(o["symbol"] == "PLTR" for o in eq_oms.get_blotter()["orders"])
+    assert any(o["occ_symbol"] == "NVDA270219C00145000" for o in opt_oms_sync.get_blotter())
+
+    # 4. Signed Durable State Snapshot Export & Restore + Tamper Rejection
+    monkeypatch.setenv("SNAPSHOT_SIGNING_KEY", "unit-test-hmac-secret-key-24")
+    si_src = SelfImprovingQuantEngine(db_path=tmp_path / "si_src.db", use_database_url=False)
+    bundle = export_durable_state_snapshot(
+        self_improver=si_src, signal_vault=vault, options_oms=opt_oms_sync, oms_engine=eq_oms, guardian=guardian
+    )
+    assert bundle["schema_version"] == "24.0.0" and bundle["signed"] is True
+    assert bundle["row_counts"]["signal_vault_rows"] >= 4
+    assert bundle["row_counts"]["option_orders"] >= 1
+
+    # Tamper detection
+    bad_bundle = {**bundle, "hmac_sha256": "0" * 64}
+    try:
+        restore_durable_state_snapshot(bad_bundle, mode="merge", self_improver=si_src, signal_vault=vault, options_oms=opt_oms_sync, oms_engine=eq_oms, guardian=guardian)
+        assert False, "Expected ValueError on tampered HMAC"
+    except ValueError:
+        pass
+
+    # Clean restore into empty target databases
+    si_dst = SelfImprovingQuantEngine(db_path=tmp_path / "si_dst.db", use_database_url=False)
+    vault_dst = SignalVaultStore(db_path=str(tmp_path / "vault_dst.db"))
+    opt_dst = OptionsPaperOMS(db_path=str(tmp_path / "opt_dst.db"))
+    eq_dst = InstitutionalOMSEngine(db_path=tmp_path / "eq_dst.db")
+    guard_dst = IntradayPositionGuardian(db_path=tmp_path / "guard_dst.db", use_database_url=False)
+
+    rest = restore_durable_state_snapshot(
+        bundle, mode="replace", self_improver=si_dst, signal_vault=vault_dst,
+        options_oms=opt_dst, oms_engine=eq_dst, guardian=guard_dst,
+    )
+    assert rest["status"] == "RESTORED" and rest["hmac_verified"] is True
+    assert len(vault_dst.list_signals(refresh_mtm=False)["signals"]) == bundle["row_counts"]["signal_vault_rows"]
+    assert len(opt_dst.get_blotter()) == bundle["row_counts"]["option_orders"]
+    assert len(eq_dst.get_blotter()["orders"]) == bundle["row_counts"]["equity_orders"]
+    monkeypatch.delenv("SNAPSHOT_SIGNING_KEY", raising=False)
+
+    # 5. Domain export & API Route Verification
+    assert hasattr(domains.live_trading_ops, "POSITION_GUARDIAN")
+    paths = {r.path for r in srv.app.routes}
+    for req_path in (
+        "/api/guardian/status",
+        "/api/guardian/run",
+        "/api/risk/capital-governor",
+        "/api/oms/alpaca/reconcile",
+        "/api/state/snapshot/export",
+        "/api/state/snapshot/restore",
+    ):
+        assert req_path in paths, f"Missing v24.0.0 route: {req_path}"
